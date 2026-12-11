@@ -15,7 +15,11 @@ export class SqliteConsentInboxRepository implements ConsentInboxRepository {
     const row = await this.db.queryRow<ReceiptRow>('SELECT * FROM received_consents WHERE id = ? AND owner_user_id = ?', [id.toString(), this.owner]);
     return row ? receiptFromRow(row) : null;
   }
-  public async hasContent(hash: string): Promise<boolean> { return !!await this.db.queryRow('SELECT id FROM received_consents WHERE owner_user_id = ? AND content_hash = ?', [this.owner, hash]); }
+  /** También cuenta como ya visto el documento de un paciente eliminado: no se reimporta. */
+  public async hasContent(hash: string): Promise<boolean> {
+    if (await this.db.queryRow('SELECT id FROM received_consents WHERE owner_user_id = ? AND content_hash = ?', [this.owner, hash])) return true;
+    return !!await this.db.queryRow('SELECT content_hash FROM forgotten_consent_documents WHERE owner_user_id = ? AND content_hash = ?', [this.owner, hash]);
+  }
   public async save(receipt: ReceivedConsent): Promise<void> {
     const p = receipt.toPrimitives();
     await this.db.execute(`INSERT INTO received_consents (id, owner_user_id, content_hash, document_json, received_at, status, suggested_patient_id, patient_id, consent_id, signed_date, reviewed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET status=excluded.status, patient_id=excluded.patient_id, consent_id=excluded.consent_id, signed_date=excluded.signed_date, reviewed_at=excluded.reviewed_at WHERE received_consents.owner_user_id=excluded.owner_user_id`, [p.id, this.owner, p.document.hash, encryptField(JSON.stringify(p.document)), p.receivedAt, p.status, p.suggestedPatientId, p.patientId, p.consentId, p.signedDate, p.reviewedAt]);

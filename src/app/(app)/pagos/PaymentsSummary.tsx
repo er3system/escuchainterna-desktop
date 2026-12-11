@@ -81,7 +81,7 @@ export function PaymentsSummary({
           totals={pending}
           fallbackCurrency={profileCurrency}
           valueClass="text-warning"
-          codeClass="text-warning/70"
+          codeClass="text-warning"
         />
       </div>
 

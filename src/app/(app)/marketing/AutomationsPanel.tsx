@@ -26,17 +26,24 @@ const KIND_META = {
   },
 } as const;
 
-export function AutomationsPanel({ automations }: { automations: MarketingAutomationPrimitives[] }) {
+export function AutomationsPanel({
+  automations,
+  schedulingLink = true,
+}: {
+  automations: MarketingAutomationPrimitives[];
+  /** `false` en el programa de PC: no hay liga pública de reservas que ofrecer. */
+  schedulingLink?: boolean;
+}) {
   return (
     <div className="grid gap-4 md:grid-cols-2">
       {automations.map((automation) => (
-        <AutomationCard key={automation.id} automation={automation} />
+        <AutomationCard key={automation.id} automation={automation} schedulingLink={schedulingLink} />
       ))}
     </div>
   );
 }
 
-function AutomationCard({ automation }: { automation: MarketingAutomationPrimitives }) {
+function AutomationCard({ automation, schedulingLink }: { automation: MarketingAutomationPrimitives; schedulingLink: boolean }) {
   const [editing, setEditing] = useState(false);
   const [state, dispatch, pending] = useActionState(updateAutomationAction, INITIAL);
   const meta = KIND_META[automation.kind];
@@ -99,6 +106,7 @@ function AutomationCard({ automation }: { automation: MarketingAutomationPrimiti
       {editing ? (
         <EditModal
           automation={automation}
+          schedulingLink={schedulingLink}
           pending={pending}
           state={state}
           dispatch={dispatch}
@@ -111,12 +119,14 @@ function AutomationCard({ automation }: { automation: MarketingAutomationPrimiti
 
 function EditModal({
   automation,
+  schedulingLink,
   pending,
   state,
   dispatch,
   onClose,
 }: {
   automation: MarketingAutomationPrimitives;
+  schedulingLink: boolean;
   pending: boolean;
   state: MarketingActionState;
   dispatch: (formData: FormData) => void;
@@ -196,8 +206,17 @@ function EditModal({
             />
           </div>
           <p className="text-xs text-ink-soft">
-            Puedes usar <code>{'{{nombre}}'}</code> para el nombre del paciente, <code>{'{{profesional}}'}</code> para
-            tu nombre y <code>{'{{liga_agenda}}'}</code> para la liga de agendar. Se reemplazan automáticamente.
+            {schedulingLink ? (
+              <>
+                Puedes usar <code>{'{{nombre}}'}</code> para el nombre del paciente, <code>{'{{profesional}}'}</code> para
+                tu nombre y <code>{'{{liga_agenda}}'}</code> para la liga de agendar. Se reemplazan automáticamente.
+              </>
+            ) : (
+              <>
+                Escribe <code>{'{{nombre}}'}</code> donde va el nombre del paciente y <code>{'{{profesional}}'}</code> donde va
+                el tuyo: el programa los cambia al enviar.
+              </>
+            )}
           </p>
           {state.error ? <p className="text-sm text-danger">{state.error}</p> : null}
           {state.ok ? <p className="text-sm text-success">{state.ok}</p> : null}

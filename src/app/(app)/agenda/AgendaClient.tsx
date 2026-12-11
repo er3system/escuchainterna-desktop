@@ -22,6 +22,7 @@ import type {
   CalendarBlockItem,
   CalendarBookingItem,
   PatientOption,
+  PatientReach,
 } from './agendaTypes';
 import { BookingDetailDrawer } from './BookingDetailDrawer';
 import { NewBookingModal } from './NewBookingModal';
@@ -36,6 +37,8 @@ import {
 } from './AgendaSidebar';
 import type { ReminderPatientOption } from '../notificaciones/NewReminderForm';
 import type { FreeGap } from './freeSlots';
+import { isPersonalBusyBlock } from './personalBusyBlocks';
+import type { CalendarSyncView } from '@/components/calendar-sync/calendarSyncView';
 
 const VIEW_OPTIONS: Array<{ value: AgendaView; label: string }> = [
   { value: 'mes', label: 'Mes' },
@@ -62,12 +65,18 @@ export function AgendaClient({
   gcalConnected,
   calendarHref,
   canConfigureCalendar,
+  calendarSync = null,
+  personalBusy = [],
+  openBookingId = '',
+  newBookingPatientId = '',
   nextAppointment,
   reminders,
   reminderPatients,
   freeSlotsToday,
   consultorios = [],
   canUseAiBriefing = true,
+  canTakeNotes,
+  patientReach = 'web',
 }: {
   view: AgendaView;
   anchorIso: string;
@@ -85,6 +94,14 @@ export function AgendaClient({
   gcalConnected: boolean;
   calendarHref?: string;
   canConfigureCalendar?: boolean;
+  /** App de PC: estado de la sincronización con Google Calendar (null = no aplica a esta sesión). */
+  calendarSync?: { initial: CalendarSyncView | null; connected: boolean; busyVersion: string } | null;
+  /** Cita que debe abrirse al llegar (enlace desde Inicio: `?cita=<id>`). */
+  openBookingId?: string;
+  /** Paciente para el que se abre «Nueva cita» al llegar (menú de Pacientes: `?paciente=<id>`). */
+  newBookingPatientId?: string;
+  /** Ocupaciones futuras del calendario personal: aviso previo al crear una reservación. */
+  personalBusy?: ReadonlyArray<{ start: string; end: string }>;
   nextAppointment: SidebarNextAppointment | null;
   reminders: SidebarReminder[];
   reminderPatients: ReminderPatientOption[];
@@ -98,11 +115,23 @@ export function AgendaClient({
    * oculta un botón que fallaría; un call-site nuevo sin dato de rol no rompe.
    */
   canUseAiBriefing?: boolean;
+  /**
+   * ¿La sesión puede abrir el expediente desde la cita («Tomar notas»)? Va aparte del briefing
+   * porque el programa de PC sin clave de IA oculta el briefing pero no las notas. Si se omite,
+   * sigue a `canUseAiBriefing`.
+   */
+  canTakeNotes?: boolean;
+  /** Programa de PC: sin enlaces para el paciente y, sin correo conectado, sin avisos. */
+  patientReach?: PatientReach;
 }) {
   const router = useRouter();
   const anchor = parseISO(anchorIso);
-  const [selected, setSelected] = useState<CalendarBookingItem | null>(null);
-  const [showNewBooking, setShowNewBooking] = useState(false);
+  const [selected, setSelected] = useState<CalendarBookingItem | null>(
+    () => (openBookingId ? (bookings.find((booking) => booking.id === openBookingId) ?? null) : null),
+  );
+  const [showNewBooking, setShowNewBooking] = useState(Boolean(newBookingPatientId));
+  // Solo la primera apertura llega con el paciente elegido; las siguientes empiezan en blanco.
+  const [bookingPatientId, setBookingPatientId] = useState(newBookingPatientId);
   const [showBlock, setShowBlock] = useState(false);
   const [selectedBlock, setSelectedBlock] = useState<CalendarBlockItem | null>(null);
   const [deleting, startDelete] = useTransition();
@@ -130,6 +159,17 @@ export function AgendaClient({
     }
     return pairs;
   }, [bookings]);
+
+  // Huella de las sesiones visibles: si cambia sin cambiar de periodo, Google Calendar se sincroniza.
+  const scheduleVersion = useMemo(
+    () =>
+      bookings
+        .filter((booking) => booking.status !== 'cancelada')
+        .map((booking) => `${booking.id}|${booking.startAt}|${booking.endAt}`)
+        .sort()
+        .join(','),
+    [bookings],
+  );
 
   // Arrastre en la rejilla (Día o Semana): guarda el rango y abre el selector.
   const handleCreateAt = (date: string, start: string, end: string) =>
@@ -333,6 +373,9 @@ export function AgendaClient({
           gcalConnected={gcalConnected}
           calendarHref={calendarHref}
           canConfigureCalendar={canConfigureCalendar}
+          calendarSync={
+            calendarSync ? { ...calendarSync, periodKey: `${view}:${anchorIso}`, scheduleVersion } : null
+          }
           nextAppointment={nextAppointment}
           reminders={reminders}
           reminderPatients={reminderPatients}
@@ -345,6 +388,8 @@ export function AgendaClient({
           booking={selected}
           currency={currency}
           canUseAiBriefing={canUseAiBriefing}
+          canTakeNotes={canTakeNotes ?? canUseAiBriefing}
+          patientReach={patientReach}
           onClose={() => setSelected(null)}
           onChanged={() => router.refresh()}
         />
@@ -392,11 +437,21 @@ export function AgendaClient({
           patients={patients}
           currency={currency}
           consultorios={consultorios}
+          personalBusy={personalBusy}
+          patientReach={patientReach}
           defaultDate={bookingPrefill?.date ?? defaultDate}
           defaultTime={bookingPrefill?.time}
+          defaultPatientId={bookingPatientId}
           onClose={() => {
             setShowNewBooking(false);
             setBookingPrefill(null);
+            if (bookingPatientId) {
+              setBookingPatientId('');
+              // Que recargar la agenda no vuelva a abrir el formulario.
+              const url = new URL(window.location.href);
+              url.searchParams.delete('paciente');
+              window.history.replaceState(null, '', url);
+            }
           }}
           onCreated={() => router.refresh()}
         />
@@ -416,7 +471,10 @@ export function AgendaClient({
       ) : null}
 
       {selectedBlock ? (
-        <Modal title="Espacio bloqueado" onClose={() => setSelectedBlock(null)}>
+        <Modal
+          title={isPersonalBusyBlock(selectedBlock.id) ? 'Ocupado en tu calendario personal' : 'Espacio bloqueado'}
+          onClose={() => setSelectedBlock(null)}
+        >
           <div className="space-y-4">
             <div className="rounded-card border border-line bg-bg p-4 text-sm">
               <p className="font-semibold text-ink">
@@ -431,20 +489,24 @@ export function AgendaClient({
               </p>
             </div>
             <p className="text-xs text-ink-soft">
-              Mientras exista, este rato no se ofrece para reservar en ninguna de tus agendas.
+              {isPersonalBusyBlock(selectedBlock.id)
+                ? 'Viene de tu Google Calendar. Aquí solo se conoce el horario, no de qué se trata. Para cambiarlo o quitarlo, hazlo en Google Calendar; es un aviso y no impide reservar.'
+                : 'Mientras exista, este rato no se ofrece para reservar en ninguna de tus agendas.'}
             </p>
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setSelectedBlock(null)} className={BTN_OUTLINE}>
                 Cerrar
               </button>
-              <button
-                type="button"
-                disabled={deleting}
-                onClick={() => removeBlock(selectedBlock.id)}
-                className={`flex items-center gap-1.5 ${BTN_DANGER}`}
-              >
-                <Trash2 size={15} /> {deleting ? 'Quitando…' : 'Quitar bloqueo'}
-              </button>
+              {isPersonalBusyBlock(selectedBlock.id) ? null : (
+                <button
+                  type="button"
+                  disabled={deleting}
+                  onClick={() => removeBlock(selectedBlock.id)}
+                  className={`flex items-center gap-1.5 ${BTN_DANGER}`}
+                >
+                  <Trash2 size={15} /> {deleting ? 'Quitando…' : 'Quitar bloqueo'}
+                </button>
+              )}
             </div>
           </div>
         </Modal>

@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { HardDrive, Sparkles, TriangleAlert } from 'lucide-react';
+import type { DesktopStorageTexts } from './desktopSettingsTexts';
 
 /** Bytes → texto humano compacto (0 MB, 740 KB, 1.2 GB), sin ceros sobrantes. */
 function formatBytes(bytes: number): string {
@@ -26,11 +27,14 @@ export function StorageUsageCard({
   limitBytes,
   planName,
   desktopEdition = false,
+  texts,
 }: {
   usedBytes: number;
   limitBytes: number | null;
   planName: string;
   desktopEdition?: boolean;
+  /** Programa de PC: los textos de la tarjeta en el idioma elegido. */
+  texts?: DesktopStorageTexts;
 }) {
   const unlimited = limitBytes === null;
   const pct = unlimited || limitBytes === 0 ? 0 : Math.min(100, Math.round((usedBytes / limitBytes) * 100));
@@ -46,25 +50,25 @@ export function StorageUsageCard({
             <HardDrive size={18} />
           </span>
           <div>
-            <h2 className="text-sm font-bold text-ink">Almacenamiento</h2>
-            <p className="text-xs text-ink-soft">Archivos que adjuntas a tus pacientes</p>
+            <h2 className="text-sm font-bold text-ink">{texts?.title ?? 'Almacenamiento'}</h2>
+            <p className="text-xs text-ink-soft">{texts?.subtitle ?? 'Archivos que adjuntas a tus pacientes'}</p>
           </div>
         </div>
         <span className="inline-flex items-center rounded-full bg-bg px-3 py-1 text-xs font-medium text-ink-soft">
-          {desktopEdition ? 'Disco de esta PC' : `Plan ${planName}`}
+          {desktopEdition ? texts?.badge ?? 'Disco de esta PC' : `Plan ${planName}`}
         </span>
       </div>
 
       {unlimited ? (
         <div className="mt-4 flex items-center gap-2 rounded-lg bg-success-soft px-4 py-3 text-sm font-medium text-success">
-          <Sparkles size={16} className="shrink-0" /> {desktopEdition ? `Sin cuota de plan · ${formatBytes(usedBytes)} en uso` : `Almacenamiento ilimitado · ${formatBytes(usedBytes)} en uso`}
+          <Sparkles size={16} className="shrink-0" /> {desktopEdition ? texts?.unlimited(formatBytes(usedBytes)) ?? `Sin cuota de plan · ${formatBytes(usedBytes)} en uso` : `Almacenamiento ilimitado · ${formatBytes(usedBytes)} en uso`}
         </div>
       ) : (
         <div className="mt-4">
           <div className="mb-1.5 flex items-end justify-between gap-3">
             <p className="text-sm text-ink">
               <span className="text-lg font-bold text-ink">{formatBytes(usedBytes)}</span>
-              <span className="text-ink-soft"> de {formatBytes(limitBytes)}</span>
+              <span className="text-ink-soft">{texts?.of(formatBytes(limitBytes)) ?? ` de ${formatBytes(limitBytes)}`}</span>
             </p>
             <span className={`text-sm font-bold ${pctColor}`}>{pct}%</span>
           </div>
@@ -76,19 +80,17 @@ export function StorageUsageCard({
           </div>
           {tone === 'danger' ? (
             <p className="mt-2 flex items-center gap-1.5 text-xs font-medium text-danger">
-              <TriangleAlert size={13} className="shrink-0" /> Estás cerca del límite. Libera espacio borrando
-              archivos que no necesites, o amplía tu plan.
+              <TriangleAlert size={13} className="shrink-0" /> {texts?.nearLimit ?? 'Estás cerca del límite. Libera espacio borrando archivos que no necesites, o amplía tu plan.'}
             </p>
           ) : tone === 'warning' ? (
-            <p className="mt-2 text-xs text-warning">Llevas más de la mitad de tu cuota.</p>
+            <p className="mt-2 text-xs text-warning">{texts?.overHalf ?? 'Llevas más de la mitad de tu cuota.'}</p>
           ) : null}
         </div>
       )}
 
       <p className="mt-3 text-xs text-ink-soft">
-        Aquí cuentan las fotos, PDFs y documentos que subes en cada paciente. El texto de los
-        expedientes, sesiones y notas no ocupa cuota. {desktopEdition ? 'El espacio disponible depende del disco de esta PC.' : ''}
-        {!unlimited && tone !== 'ok' ? (
+        {texts?.note ?? `Aquí cuentan las fotos, PDFs y documentos que subes en cada paciente. El texto de los expedientes, sesiones y notas no ocupa cuota.${desktopEdition ? ' El espacio disponible depende del disco de esta PC.' : ''}`}
+        {!desktopEdition && !unlimited && tone !== 'ok' ? (
           <>
             {' '}
             <Link href="/configuracion/suscripcion" className="font-medium text-primary dark:text-accent-2 hover:underline">

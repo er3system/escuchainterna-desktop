@@ -7,12 +7,14 @@ import { isDesktopEdition } from '@/shared/infrastructure/config/desktopEdition'
 import { createIdentityUseCases } from '@/contexts/identity/infrastructure/createIdentityUseCases';
 import { homePathForRole } from '@/contexts/identity/domain/value-objects/UserRole';
 import { SqlitePractitionerProfileRepository } from '@/contexts/practitioner/infrastructure/persistence/SqlitePractitionerProfileRepository';
+import { desktopHomeTexts } from '@/components/desktopHomeTexts';
+import { requestLanguage } from '@/shared/infrastructure/i18n/requestLanguage';
 
-export function generateMetadata(): Metadata {
-  if (isDesktopEdition()) return {
-    title: 'EscuchaInterna para PC — Tu consulta en tu equipo',
-    description: 'Aplicación local de código abierto para organizar la consulta, con cuentas propias y sin suscripción.',
-  };
+export async function generateMetadata(): Promise<Metadata> {
+  if (isDesktopEdition()) {
+    const texts = desktopHomeTexts[await requestLanguage()];
+    return { title: texts.metaTitle, description: texts.metaDescription };
+  }
   const title = 'EscuchaInterna — Gestión de consulta para Windows';
   const description = 'Tu consulta, tu espacio. Agenda, expedientes y consentimientos en tu PC. EscuchaInterna es gratuito, funciona sin conexión y comparte su código con licencia MIT.';
   return {
@@ -34,5 +36,5 @@ export default async function Home() {
       redirect(context.isReception ? '/recepcion' : homePathForRole(context.role, profile?.onboardingCompleted ?? false));
     }
   }
-  return <DesktopHome authenticated={false} />;
+  return <DesktopHome authenticated={false} language={await requestLanguage()} />;
 }

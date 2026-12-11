@@ -39,6 +39,18 @@ import {
 } from '@/shared/infrastructure/auth/dataOwner';
 import { auditCustodyAccess } from '@/shared/infrastructure/auth/institutionalCustody';
 import { AI_BUDGET_BLOCKED_MESSAGE, resolveAiAccess } from '@/shared/infrastructure/ai-billing/AiBudgetGate';
+import { StartGuidedNote } from '@/contexts/clinical-records/application/start-guided-note/StartGuidedNote';
+import { StartGuidedNoteMessage } from '@/contexts/clinical-records/application/start-guided-note/StartGuidedNoteMessage';
+import { SaveGuidedNote } from '@/contexts/clinical-records/application/save-guided-note/SaveGuidedNote';
+import { SaveGuidedNoteMessage } from '@/contexts/clinical-records/application/save-guided-note/SaveGuidedNoteMessage';
+import { ChangeNoteGuide } from '@/contexts/clinical-records/application/change-note-guide/ChangeNoteGuide';
+import { ChangeNoteGuideMessage } from '@/contexts/clinical-records/application/change-note-guide/ChangeNoteGuideMessage';
+import { FinishGuidedNote } from '@/contexts/clinical-records/application/finish-guided-note/FinishGuidedNote';
+import { SetNoteDefaults } from '@/contexts/clinical-records/application/set-note-defaults/SetNoteDefaults';
+import { SetNoteDefaultsMessage } from '@/contexts/clinical-records/application/set-note-defaults/SetNoteDefaultsMessage';
+import { SqliteNotePreferences } from '@/contexts/clinical-records/infrastructure/persistence/SqliteNotePreferences';
+import { SqlitePatientBookingsReader } from '@/contexts/clinical-records/infrastructure/persistence/SqlitePatientBookingsReader';
+import { createSchedulingUseCases } from '@/contexts/scheduling/infrastructure/createSchedulingUseCases';
 
 export async function createNoteAction(patientId: string, formData: FormData): Promise<void> {
   const ownerUserId = await requireClinicalRecordWriteAccess(patientId);
@@ -305,5 +317,128 @@ export async function generateReportAction(
     return { ok: true, report: generated.report, generatedAt: generated.generatedAt };
   } catch (error) {
     return { ok: false, error: error instanceof Error ? error.message : 'No se pudo generar el reporte.' };
+  }
+}
+
+// ===================== Notas guiadas por modelo (docs/notas-por-modelo.md) =====================
+
+/**
+ * «Tomar notas»: abre (o retoma) la nota guiada de una cita o del expediente y
+ * lleva directo a escribir. Un solo clic desde Inicio, la agenda o la Evolución.
+ */
+export async function startGuidedNoteAction(patientId: string, bookingId: string | null): Promise<void> {
+  const ownerUserId = await requireClinicalRecordWriteAccess(patientId);
+  let noteId: string | null = null;
+  try {
+    const started = await new StartGuidedNote(
+      new SqliteSessionNoteRepository(ownerUserId),
+      new SqliteClinicalRecordRepository(ownerUserId),
+      new SqlitePatientBookingsReader(ownerUserId),
+      new SqliteNotePreferences(ownerUserId),
+    ).execute(new StartGuidedNoteMessage({ patientId, bookingId }));
+    noteId = started.noteId;
+  } catch {
+    // Cita ajena o paciente inexistente: se vuelve a la Evolución sin crear nada.
+    noteId = null;
+  }
+  revalidatePath(`/pacientes/${patientId}/historia`);
+  revalidatePath('/inicio');
+  redirect(
+    noteId
+      ? `/pacientes/${patientId}/sesiones/${noteId}`
+      : `/pacientes/${patientId}/historia?vista=evolucion`,
+  );
+}
+
+/** Autoguardado de la nota guiada: título, texto libre y solo los campos cambiados. */
+export async function saveGuidedNoteAction(
+  noteId: string,
+  patientId: string,
+  payload: { title: string; content: string; answers: unknown },
+): Promise<{ ok: true; savedAt: string } | { ok: false; error: string }> {
+  const ownerUserId = await requireClinicalRecordWriteAccess(patientId);
+  try {
+    const result = await new SaveGuidedNote(new SqliteSessionNoteRepository(ownerUserId)).execute(
+      new SaveGuidedNoteMessage({ noteId, patientId, ...payload }),
+    );
+    // Sin revalidatePath: el autoguardado ocurre mientras se escribe y las vistas
+    // del expediente son dinámicas (se releen al navegar).
+    return { ok: true, savedAt: result.savedAt };
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : 'No se pudo guardar la nota.' };
+  }
+}
+
+/** Cambia el modelo terapéutico y/o el formato de registro de una nota guiada. */
+export async function changeNoteGuideAction(
+  noteId: string,
+  patientId: string,
+  change: { modelKey?: string; noteFormat?: string },
+): Promise<{ ok: boolean; error?: string }> {
+  const ownerUserId = await requireClinicalRecordWriteAccess(patientId);
+  try {
+    await new ChangeNoteGuide(new SqliteSessionNoteRepository(ownerUserId)).execute(
+      new ChangeNoteGuideMessage({ noteId, patientId, ...change }),
+    );
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : 'No se pudo cambiar la guía.' };
+  }
+}
+
+/** Termina la nota guiada o la devuelve a borrador. */
+export async function finishGuidedNoteAction(
+  noteId: string,
+  patientId: string,
+  finished: boolean,
+): Promise<{ ok: boolean; error?: string }> {
+  const ownerUserId = await requireClinicalRecordWriteAccess(patientId);
+  try {
+    await new FinishGuidedNote(new SqliteSessionNoteRepository(ownerUserId)).execute(noteId, patientId, finished);
+    revalidatePath(`/pacientes/${patientId}/historia`);
+    revalidatePath('/inicio');
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : 'No se pudo terminar la nota.' };
+  }
+}
+
+/** Guarda el modelo y/o formato con los que el profesional abre sus notas nuevas. */
+export async function setNoteDefaultsAction(defaults: {
+  modelKey?: string;
+  noteFormat?: string;
+}): Promise<{ ok: boolean; error?: string }> {
+  const ownerUserId = await requireClinicalRecordAccessUserId();
+  try {
+    await new SetNoteDefaults(new SqliteNotePreferences(ownerUserId)).execute(new SetNoteDefaultsMessage(defaults));
+    return { ok: true };
+  } catch (error) {
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : 'No se pudo guardar el predeterminado.',
+    };
+  }
+}
+
+/**
+ * Cierre de sesión desde la nota: marca como realizada la cita ligada a ESTA
+ * nota (el id de la cita sale de la nota, nunca del cliente).
+ */
+export async function completeNoteBookingAction(
+  noteId: string,
+  patientId: string,
+): Promise<{ ok: boolean; error?: string }> {
+  const ownerUserId = await requireClinicalRecordWriteAccess(patientId);
+  try {
+    const note = await new SqliteSessionNoteRepository(ownerUserId).findById(noteId);
+    const bookingId = note && note.belongsTo(patientId) ? note.bookedSessionId() : null;
+    if (!bookingId) return { ok: false, error: 'Esta nota no está ligada a una cita de la agenda.' };
+    await createSchedulingUseCases(ownerUserId).completeBooking.complete(bookingId);
+    revalidatePath('/agenda');
+    revalidatePath('/inicio');
+    revalidatePath(`/pacientes/${patientId}/historia`);
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : 'No se pudo marcar la sesión.' };
   }
 }

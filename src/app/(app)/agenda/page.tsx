@@ -18,14 +18,17 @@ import { SearchPatientsQuery } from '@/contexts/patients/application/search-pati
 import { SqlitePatientRepository } from '@/contexts/patients/infrastructure/persistence/SqlitePatientRepository';
 import { SqlitePractitionerProfileRepository } from '@/contexts/practitioner/infrastructure/persistence/SqlitePractitionerProfileRepository';
 import { SqliteNotificationRepository } from '@/contexts/notifications/infrastructure/persistence/SqliteNotificationRepository';
-import { requireDataOwnerUserId, isAssistantUser, isReceptionUser } from '@/shared/infrastructure/auth/dataOwner';
+import { requireDataOwnerUserId, isAssistantUser, isProfessorUser, isReceptionUser } from '@/shared/infrastructure/auth/dataOwner';
 import { getSessionUserId } from '@/shared/infrastructure/auth/session';
 import { getDatabaseAdapter } from '@/shared/infrastructure/persistence/SqliteAdapter';
 import { redirect } from 'next/navigation';
 import { listIntegrationConnections } from '../configuracion/integraciones/integrationConnections';
-import { isDesktopEdition } from '@/shared/infrastructure/config/desktopEdition';
+import { aiUnavailableLocally, isDesktopEdition, locallyRecordedMessageChannels } from '@/shared/infrastructure/config/desktopEdition';
 import { CalendarOwnerMessage } from '@/contexts/practitioner/application/google-calendar/GoogleCalendarMessages';
 import { createGoogleCalendarConsultation } from '@/contexts/practitioner/infrastructure/google-calendar/createGoogleCalendarConsultation';
+import { calendarSyncJournal, createConnectCalendarFeed } from '@/contexts/practitioner/infrastructure/calendar-feed/createCalendarSync';
+import { toCalendarSyncView } from '@/components/calendar-sync/calendarSyncView';
+import { personalBusyBlocks } from './personalBusyBlocks';
 import { computeFreeGaps } from './freeSlots';
 import { AgendaClient } from './AgendaClient';
 import { parseAgendaView } from './agendaTypes';
@@ -79,7 +82,7 @@ function computeGridRange(
 export default async function AgendaPage({
   searchParams,
 }: {
-  searchParams: Promise<{ vista?: string; fecha?: string }>;
+  searchParams: Promise<{ vista?: string; fecha?: string; cita?: string; paciente?: string }>;
 }) {
   // La recepción multi-consultorio (§5) agenda por profesional destino en /recepcion, no
   // tiene agenda propia: se la envía allí (defensa por URL, además de ocultarlo del menú).
@@ -118,7 +121,7 @@ export default async function AgendaPage({
   );
 
   // Espacios bloqueados del periodo visible (almuerzo, citas personales…).
-  const blocks: CalendarBlockItem[] = (await useCases.listBlockedSlots.between(from, endOfDay(to))).map(
+  const ownBlocks: CalendarBlockItem[] = (await useCases.listBlockedSlots.between(from, endOfDay(to))).map(
     (slot) => ({ id: slot.id, startAt: slot.startAt, endAt: slot.endAt, title: slot.title }),
   );
 
@@ -127,8 +130,33 @@ export default async function AgendaPage({
   const availability = (await new SqliteSchedulingSettings(ownerUserId).getDefaults()).availability;
   const { startHour: gridStartHour, endHour: gridEndHour } = computeGridRange(availability, [
     ...bookings,
-    ...blocks,
+    ...ownBlocks,
   ]);
+
+  // Google Calendar (app de PC): último resultado de la sincronización de fondo. Las
+  // ocupaciones personales viven solo en memoria y se pintan como bloques de solo
+  // lectura; no estiran la rejilla (se recortan al horario visible).
+  const desktop = isDesktopEdition();
+  const showCalendarSync =
+    desktop && canUseAiBriefing && !(sessionUserId && (await isProfessorUser(sessionUserId)));
+  const calendarOwner = new CalendarOwnerMessage(ownerUserId);
+  const calendarSummary = desktop ? await createGoogleCalendarConsultation().summary(calendarOwner) : null;
+  const syncReport = showCalendarSync ? calendarSyncJournal().last(calendarOwner.owner) : null;
+  const syncView = syncReport ? toCalendarSyncView(syncReport) : null;
+  const personalBusy = syncReport?.busy ?? [];
+  const blocks: CalendarBlockItem[] = [
+    ...ownBlocks,
+    ...personalBusyBlocks(personalBusy, from, endOfDay(to), gridStartHour, gridEndHour),
+  ];
+  const calendarSync = showCalendarSync
+    ? {
+        initial: syncView,
+        connected:
+          Boolean(calendarSummary?.connected) ||
+          (await createConnectCalendarFeed().status(calendarOwner.owner)).connected,
+        busyVersion: syncView && syncView.busyPeriods > 0 ? syncView.busyVersion : '',
+      }
+    : null;
 
   const profile = await new SqlitePractitionerProfileRepository().findByUserId(ownerUserId);
   const currency = profile?.currency ?? 'MXN';
@@ -164,9 +192,8 @@ export default async function AgendaPage({
   const nameById = new Map(patients.map((patient) => [patient.id, patient.fullName]));
 
   // Sugerir conectar Google Calendar solo si la integración está desconectada.
-  const desktop = isDesktopEdition();
-  const gcalConnected = desktop
-    ? (await createGoogleCalendarConsultation().summary(new CalendarOwnerMessage(ownerUserId))).connected
+  const gcalConnected = calendarSummary
+    ? calendarSummary.connected
     : (await listIntegrationConnections(ownerUserId)).some(c => c.provider === 'google_calendar' && c.status !== 'desconectado');
 
   // Recordatorios operativos próximos del titular (mismo dueño que la agenda y los
@@ -203,6 +230,11 @@ export default async function AgendaPage({
       .filter((booking) => booking.status !== 'cancelada')
       .map((booking) => ({ start: minutesOfDay(booking.startAt), end: minutesOfDay(booking.endAt) })),
     ...todaysBlocks.map((slot) => ({ start: minutesOfDay(slot.startAt), end: minutesOfDay(slot.endAt) })),
+    // Un hueco no está libre si el calendario personal dice que hay un compromiso.
+    ...personalBusyBlocks(personalBusy, startOfDay(now), endOfDay(now), 0, 24).map((block) => ({
+      start: minutesOfDay(block.startAt),
+      end: minutesOfDay(block.endAt),
+    })),
   ];
   const freeSlotsToday = computeFreeGaps(todayRanges, busyToday, now.getHours() * 60 + now.getMinutes()).slice(
     0,
@@ -244,12 +276,18 @@ export default async function AgendaPage({
       gcalConnected={gcalConnected}
       calendarHref={desktop ? '/configuracion/google-calendar' : '/configuracion/integraciones'}
       canConfigureCalendar={canUseAiBriefing}
+      openBookingId={typeof params.cita === 'string' ? params.cita : ''}
+      newBookingPatientId={patients.some((patient) => patient.id === params.paciente) ? (params.paciente ?? '') : ''}
+      calendarSync={calendarSync}
+      personalBusy={personalBusy.filter((period) => Date.parse(period.end) > now.getTime())}
       nextAppointment={nextAppointment}
       reminders={reminders}
       reminderPatients={reminderPatients}
       freeSlotsToday={freeSlotsToday}
       consultorios={consultorios}
-      canUseAiBriefing={canUseAiBriefing}
+      canUseAiBriefing={canUseAiBriefing && !(await aiUnavailableLocally(ownerUserId))}
+      canTakeNotes={canUseAiBriefing}
+      patientReach={!desktop ? 'web' : (await locallyRecordedMessageChannels(ownerUserId)).includes('email') ? 'local' : 'correo'}
     />
   );
 }

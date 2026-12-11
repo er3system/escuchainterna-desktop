@@ -101,7 +101,12 @@ describe('SuggestRecordUpdates · snapshot de la historia consolidada', () => {
     } as unknown as SessionInsights;
     const notes = {
       findById: () =>
-        Promise.resolve({ belongsTo: () => true, currentContent: () => 'lo trabajado en sesión' }),
+        Promise.resolve({
+          belongsTo: () => true,
+          currentContent: () => 'lo trabajado en sesión',
+          // La IA lee la nota completa (texto libre + campos de una nota guiada).
+          narrative: () => 'lo trabajado en sesión',
+        }),
     } as unknown as SessionNoteRepository;
     const templates = { findById: () => Promise.resolve(null) } as unknown as ClinicalTemplateRepository;
     const suggestions = new InMemorySuggestions(null);

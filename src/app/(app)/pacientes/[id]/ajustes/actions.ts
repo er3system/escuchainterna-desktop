@@ -17,6 +17,7 @@ import {
   memberConsultorio,
 } from '@/shared/infrastructure/auth/patientShares';
 import { sameConsultorio } from '@/contexts/identity/domain/value-objects/accessPolicy';
+import { logPatientLifecycle } from '@/shared/infrastructure/audit/recordAccessLog';
 import { ownerOrganizationId } from './sharing';
 
 /**
@@ -161,6 +162,7 @@ export async function deletePatientAction(
     try {
       await new ArchivePatient(repo).archive(patientId);
       await revokeAllSharesOfPatient(patientId, ownerUserId);
+      await logPatientLifecycle(ownerUserId, patientId, 'paciente_archivado');
     } catch {
       return { ok: false, error: 'No se pudo archivar el paciente.' };
     }

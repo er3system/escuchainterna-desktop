@@ -616,6 +616,8 @@ body {
 :root.dark[data-palette='lavanda'] { --color-primary: #80619f; --color-primary-dark: #9070af; --color-primary-light: #392e47; --color-accent: #b49bce; --color-accent-2: #dfceef; --color-accent-strong: #d1b8e7; --color-bg: #1a1521; --color-surface: #282132; --color-cream: #282132; --color-ink: #eee8f5; --color-ink-soft: #b9acc7; --color-line: #44394f; }
 :root.dark[data-palette='terracota'] { --color-primary: #a45b40; --color-primary-dark: #b56b4d; --color-primary-light: #432e24; --color-accent: #d89e7f; --color-accent-2: #efcbb5; --color-accent-strong: #e7b597; --color-bg: #201712; --color-surface: #30231c; --color-cream: #30231c; --color-ink: #f2eae4; --color-ink-soft: #c2ada0; --color-line: #4c3b30; }
 .dark .text-primary { color: var(--color-accent-strong); }
+/* Leyendas de gráficas: Recharts pinta el texto con el color de la serie, que en Noche no se lee sobre la tarjeta. */
+.recharts-legend-item-text { color: var(--color-ink) !important; }
 .ei-workspace { background-image: radial-gradient(ellipse at 95% 0%, color-mix(in srgb, var(--ei-companion) 9%, transparent), transparent 55%); }
 .ei-sidebar { background-color: var(--ei-sidebar); background-image: linear-gradient(155deg, color-mix(in srgb, var(--color-surface) 30%, transparent), transparent 50%); }
 .ei-nav-group[data-nav-group='Consulta'] .ei-nav-icon { color: var(--ei-leaf); }
@@ -637,6 +639,74 @@ body {
 .ei-button:hover { transform: translateY(-1px); box-shadow: var(--shadow-elev-sm); }
 .ei-button:active { transform: translateY(0); }
 .ei-option:focus-visible, .ei-button:focus-visible, a:focus-visible, button:focus-visible { outline: 2px solid var(--color-accent-strong); outline-offset: 3px; }
+/* Selector de idioma: el radio de verdad está oculto a la vista; el foco se dibuja en su tarjeta. */
+.ei-language-option:has(input:focus-visible) { outline: 2px solid var(--color-accent-strong); outline-offset: 3px; }
+/* Etiquetas de paciente: seis colores bien distintos entre sí, fijos por nombre (TagChips.tsx). Una sola línea. */
+.ei-tag { --tag: #5a6b7d; display: inline-flex; align-items: center; gap: .375rem; max-width: 11rem; padding: .125rem .5rem; border-radius: .5rem; font-size: .75rem; line-height: 1.25rem; font-weight: 500; white-space: nowrap; background: color-mix(in srgb, var(--tag) 13%, var(--color-surface)); color: color-mix(in srgb, var(--tag) 60%, var(--color-ink)); }
+.ei-tag::before { content: ''; flex: none; width: .4rem; height: .4rem; border-radius: 9999px; background: var(--tag); }
+.ei-tag > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ei-tag[data-hue='0'] { --tag: #2f6fb5; }
+.ei-tag[data-hue='1'] { --tag: #7a55b0; }
+.ei-tag[data-hue='2'] { --tag: #b7791f; }
+.ei-tag[data-hue='3'] { --tag: #1f8a80; }
+.ei-tag[data-hue='4'] { --tag: #c2476b; }
+.ei-tag[data-hue='5'] { --tag: #5a6b7d; }
+.ei-tags-row { display: flex; align-items: center; gap: .25rem; min-width: 0; max-width: 100%; }
+.ei-tags-row > .ei-tag { flex: 0 1 auto; min-width: 0; }
+.ei-tags-row > .ei-tag-more { flex: none; }
+/* Etiqueta que se pulsa (filtros): la elegida se marca con borde y más color, no solo con el tono. */
+button.ei-tag { cursor: pointer; }
+button.ei-tag:hover { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tag) 55%, transparent); }
+button.ei-tag[aria-pressed='true'] { font-weight: 700; box-shadow: inset 0 0 0 2px var(--tag); background: color-mix(in srgb, var(--tag) 26%, var(--color-surface)); }
+.dark button.ei-tag[aria-pressed='true'] { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--tag) 65%, white); background: color-mix(in srgb, var(--tag) 42%, var(--color-surface)); }
+.ei-tag-more { background: transparent; color: var(--color-ink-soft); box-shadow: inset 0 0 0 1px var(--color-line); }
+.ei-tag-more::before { display: none; }
+.dark .ei-tag { background: color-mix(in srgb, var(--tag) 26%, var(--color-surface)); color: color-mix(in srgb, var(--tag) 35%, white); }
+.dark .ei-tag::before { background: color-mix(in srgb, var(--tag) 65%, white); }
+.dark .ei-tag-more { background: transparent; color: var(--color-ink-soft); }
+
+/* ===== Programa de PC (docs/desktop-simple.md): fondos neutros y un color fijo por sección ===== */
+:root[data-edition='pc'] {
+  --sec-hoy: #2f6fb5; --sec-agenda: #1f8a80; --sec-pacientes: #3d8b4a; --sec-cobros: #b7791f;
+  --sec-biblioteca: #7a55b0; --sec-asistente: #c2476b; --sec-ajustes: #5a6b7d;
+  --section: var(--sec-ajustes);
+}
+/* Bosque y sus variantes dejan de teñir de verde el fondo: el color queda para lo que orienta. */
+:root[data-edition='pc']:not([data-palette='oceano'], [data-palette='lavanda'], [data-palette='terracota']) {
+  --color-bg: #f4f4f1; --color-line: #dfe1dc; --color-cream: #eeefeb; --color-canvas: #e8e9e5; --ei-sidebar: #ebece8; --ei-companion: #c98a2b;
+}
+:root.dark[data-edition='pc']:not([data-palette='oceano'], [data-palette='lavanda'], [data-palette='terracota']) {
+  --color-bg: #15171a; --color-surface: #1f2226; --color-line: #373c42; --color-cream: #262a2e; --color-canvas: #101214; --ei-sidebar: #1a1d20;
+  --color-ink: #eceef0; --color-ink-soft: #b4bbc3; --ei-companion: #d9a857;
+}
+/* Segundo color de cada paleta: contrasta con el principal en vez de repetirlo. */
+:root[data-edition='pc'][data-palette='oceano'] { --ei-companion: #d9734e; }
+:root[data-edition='pc'][data-palette='lavanda'] { --ei-companion: #2f9a8f; }
+:root[data-edition='pc'][data-palette='terracota'] { --ei-companion: #2f6fb5; }
+[data-section='hoy'] { --section: var(--sec-hoy); }
+[data-section='agenda'] { --section: var(--sec-agenda); }
+[data-section='pacientes'] { --section: var(--sec-pacientes); }
+[data-section='cobros'] { --section: var(--sec-cobros); }
+[data-section='biblioteca'] { --section: var(--sec-biblioteca); }
+[data-section='asistente'] { --section: var(--sec-asistente); }
+[data-section='ajustes'] { --section: var(--sec-ajustes); }
+/* La sección abierta en el menú da su color a toda la pantalla. */
+:root[data-edition='pc']:has(.ei-nav-active[data-section='hoy']) { --section: var(--sec-hoy); }
+:root[data-edition='pc']:has(.ei-nav-active[data-section='agenda']) { --section: var(--sec-agenda); }
+:root[data-edition='pc']:has(.ei-nav-active[data-section='pacientes']) { --section: var(--sec-pacientes); }
+:root[data-edition='pc']:has(.ei-nav-active[data-section='cobros']) { --section: var(--sec-cobros); }
+:root[data-edition='pc']:has(.ei-nav-active[data-section='biblioteca']) { --section: var(--sec-biblioteca); }
+:root[data-edition='pc']:has(.ei-nav-active[data-section='asistente']) { --section: var(--sec-asistente); }
+:root[data-edition='pc'] .ei-nav-link[data-section] .ei-nav-icon { color: color-mix(in srgb, var(--section) 85%, var(--color-ink)); }
+:root.dark[data-edition='pc'] .ei-nav-link[data-section] .ei-nav-icon { color: color-mix(in srgb, var(--section) 55%, white); }
+:root[data-edition='pc'] .ei-nav-active[data-section] { background: color-mix(in srgb, var(--section) 15%, var(--color-surface)); color: var(--color-ink); font-weight: 600; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--section) 32%, transparent); }
+:root.dark[data-edition='pc'] .ei-nav-active[data-section] { background: color-mix(in srgb, var(--section) 28%, var(--color-surface)); color: #fff; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--section) 55%, transparent); }
+:root[data-edition='pc'] .ei-nav-active[data-section]::before { height: 20px; width: 4px; background: var(--section); }
+:root.dark[data-edition='pc'] .ei-nav-active[data-section]::before { background: color-mix(in srgb, var(--section) 65%, white); }
+:root[data-edition='pc'] .ei-workspace { background-image: radial-gradient(ellipse at 95% 0%, color-mix(in srgb, var(--section) 12%, transparent), transparent 55%); }
+:root[data-edition='pc'] .ei-page-title { position: relative; padding-left: .95rem; }
+:root[data-edition='pc'] .ei-page-title::before { content: ''; position: absolute; left: 0; top: .18em; bottom: .18em; width: 5px; border-radius: 5px; background: var(--section); }
+:root.dark[data-edition='pc'] .ei-page-title::before { background: color-mix(in srgb, var(--section) 65%, white); }
 @keyframes consultation-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 .ei-route-enter { animation: consultation-enter 300ms ease-out both; }
 .ei-home { position: relative; isolation: isolate; overflow: hidden; }
@@ -660,6 +730,9 @@ body {
     --color-accent-2: #226347 !important;
   }
   html, body { background: white !important; }
+  /* La hoja entera, márgenes incluidos: sin esto Chromium la rellena con el color de fondo
+     de la vista del programa (el del tema) y el PDF sale con un marco oscuro en Noche. */
+  @page { background: #fff; }
   .ei-route-enter { animation: none !important; transform: none !important; }
   [id$='-imprimible'] { max-width: none !important; background: white !important; }
 }

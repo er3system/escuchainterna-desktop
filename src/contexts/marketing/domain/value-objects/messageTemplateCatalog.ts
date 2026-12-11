@@ -1,3 +1,5 @@
+import { withoutSchedulingLink } from './schedulingLinkSentence';
+
 /**
  * Catálogo de plantillas de mensajes integradas (módulo PURO: importable
  * desde client components). Estas son las plantillas "de fábrica"; el
@@ -421,9 +423,11 @@ export function findTemplateDefinition(key: string): MessageTemplateDefinition |
 /**
  * Sustituye los tokens {{token}} de un contenido de plantilla y limpia los
  * saltos de línea sobrantes cuando alguna variable viene vacía. Función pura.
+ * Si la liga de reservas viene vacía (programa de PC), la frase que la ofrecía se
+ * cambia por una invitación a escribir.
  */
 export function renderTemplateContent(content: string, variables: Record<string, string>): string {
-  let rendered = content;
+  let rendered = variables.liga_agenda !== undefined && variables.liga_agenda.trim() === '' ? withoutSchedulingLink(content) : content;
   for (const [token, value] of Object.entries(variables)) {
     rendered = rendered.split(`{{${token}}}`).join(value);
   }

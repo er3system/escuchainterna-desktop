@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowRight, BookOpen, Check, Clock } from 'lucide-react';
 import { PageHeader } from '@/components/ui';
@@ -7,12 +8,22 @@ import { readCompletedTutorials } from './helpProgress';
 import { isDesktopEdition } from '@/shared/infrastructure/config/desktopEdition';
 import { DesktopQuickGuide } from '@/components/desktop/DesktopQuickGuide';
 import { SupportProject } from '@/components/project/SupportProject';
+import { desktopGuideTexts } from '@/components/desktop/desktopGuideTexts';
+import { createIdentityUseCases } from '@/contexts/identity/infrastructure/createIdentityUseCases';
+import { requestLanguage } from '@/shared/infrastructure/i18n/requestLanguage';
 
-export const metadata = { title: 'Ayuda · EscuchaInterna' };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: desktopGuideTexts[await requestLanguage()].pageTitle };
+}
 
 export default async function AyudaPage() {
   const userId = await requireSessionUserId();
   const desktopEdition = isDesktopEdition();
+  const language = await requestLanguage();
+  const texts = desktopGuideTexts[language];
+  // El recorrido de bienvenida trata de la copia de la consulta: se ofrece a quien es titular.
+  const context = desktopEdition ? await createIdentityUseCases().getSessionContext.get(userId) : null;
+  const ownsConsultation = Boolean(context) && !context?.isAssistant && !context?.isReception && context?.role !== 'professor';
   const tutorials = tutorialsForEdition(desktopEdition);
   const completed = new Set(await readCompletedTutorials(userId));
   const doneCount = tutorials.filter((tutorial) => completed.has(tutorial.id)).length;
@@ -21,12 +32,14 @@ export default async function AyudaPage() {
   return (
     <div>
       <PageHeader
-        title="Ayuda"
-        subtitle={desktopEdition ? 'Respaldo, sincronización, lecturas y atajos para tu consulta local.' : 'Tutoriales cortos e interactivos para sacarle todo el provecho a EscuchaInterna. Avanza a tu ritmo.'}
+        title={texts.title}
+        subtitle={desktopEdition ? texts.subtitle : 'Tutoriales cortos e interactivos para sacarle todo el provecho a EscuchaInterna. Avanza a tu ritmo.'}
       />
 
-      {desktopEdition ? <><DesktopQuickGuide /><SupportProject /><h2 className="mb-4 font-display text-xl font-bold">Tutoriales de consulta</h2></> : null}
+      {desktopEdition ? <><DesktopQuickGuide language={language} tour={ownsConsultation} /><SupportProject language={language} /><h2 className="mb-4 font-display text-xl font-bold">{texts.tutorialsTitle}</h2></> : null}
 
+      {/* Los tutoriales siguen en español: con el programa en inglés se marcan para el lector de pantalla. */}
+      <div lang={language === 'es' ? undefined : 'es'}>
       {/* Progreso general */}
       <div className="mb-6 rounded-card border border-line bg-surface p-5 shadow-card">
         <div className="flex items-end justify-between gap-3">
@@ -96,6 +109,7 @@ export default async function AyudaPage() {
         >
           Ir a la Biblioteca →
         </Link>
+      </div>
       </div>
     </div>
   );

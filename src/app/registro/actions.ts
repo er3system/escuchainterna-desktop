@@ -7,6 +7,19 @@ import { createSession } from '@/shared/infrastructure/auth/session';
 import { getAppBaseUrl } from '@/shared/infrastructure/config/appBaseUrl';
 import { getDatabaseAdapter } from '@/shared/infrastructure/persistence/SqliteAdapter';
 import { isDesktopEdition } from '@/shared/infrastructure/config/desktopEdition';
+import { requestLanguage } from '@/shared/infrastructure/i18n/requestLanguage';
+import { EmailAlreadyRegisteredError } from '@/contexts/identity/domain/errors/EmailAlreadyRegisteredError';
+import { TermsNotAcceptedError } from '@/contexts/identity/domain/errors/TermsNotAcceptedError';
+import { WeakPasswordError } from '@/contexts/identity/domain/errors/WeakPasswordError';
+import { registerErrorText, type RegisterRule } from './registerTexts';
+
+/** Regla del dominio que impidió el registro, si es una de las que el programa sabe decir en inglés. */
+function brokenRule(error: unknown): RegisterRule | null {
+  if (error instanceof TermsNotAcceptedError) return 'TermsNotAcceptedError';
+  if (error instanceof WeakPasswordError) return 'WeakPasswordError';
+  if (error instanceof EmailAlreadyRegisteredError) return 'EmailAlreadyRegisteredError';
+  return null;
+}
 
 export interface RegisterFormState {
   error?: string;
@@ -32,7 +45,7 @@ export async function registerAction(
       identity.registerPractitioner.register(message),
     );
   } catch (error) {
-    return { error: error instanceof Error ? error.message : 'No se pudo crear la cuenta.' };
+    return { error: registerErrorText(error, await requestLanguage(), brokenRule(error)) };
   }
   // Doble opt-in NO bloqueante: se envía el correo de verificación pero el alta no
   // depende de su éxito. La cuenta queda usable; el banner recuerda confirmar.
@@ -44,6 +57,6 @@ export async function registerAction(
     }
   }
   await createSession(userId);
-  if (isDesktopEdition() && formData.get('synchronization') === 'drive') redirect('/sincronizacion?registro=1');
+  // En el programa de PC, `/onboarding` abre antes el recorrido de bienvenida (copia en Drive incluida).
   redirect('/onboarding');
 }

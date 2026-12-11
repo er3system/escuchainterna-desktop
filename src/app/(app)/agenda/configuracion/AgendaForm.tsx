@@ -78,9 +78,12 @@ function SectionToggle({
 export function AgendaForm({
   initial,
   globals,
+  publicBooking = true,
 }: {
   initial: AgendaFormInitial;
   globals: AgendaFormGlobals;
+  /** false en el programa de PC: sin liga pública ni opciones de la página de reservas. */
+  publicBooking?: boolean;
 }) {
   const isEdit = Boolean(initial.id);
   const [name, setName] = useState(initial.name);
@@ -243,7 +246,7 @@ export function AgendaForm({
               disponibles dejarán este margen antes de la siguiente reserva.
             </p>
           </label>
-          <label className="block">
+          <label className={publicBooking ? 'block' : 'hidden'}>
             <FieldLabel>Liga pública</FieldLabel>
             <div className="flex items-center gap-1">
               <span className="text-sm text-ink-soft">/reservar/</span>
@@ -324,7 +327,7 @@ export function AgendaForm({
               />
               Mostrar el precio al paciente al agendar
             </label>
-            <label className="flex items-center gap-2 text-sm text-ink">
+            <label className={publicBooking ? 'flex items-center gap-2 text-sm text-ink' : 'hidden'}>
               <input
                 type="checkbox"
                 checked={showStripeLink}

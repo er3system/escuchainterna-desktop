@@ -14,8 +14,9 @@ function pdfFileName(value) {
   return `${/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(name) ? 'Documento-' : ''}${name}.pdf`;
 }
 
-async function savePagePdf({ window, origin, dialog, defaultDirectory, suggestedName, writeFile = writeAtomicFile }) {
-  const contents = window.webContents;
+// `contents` es la página de la consulta; la ventana solo ancla el selector de archivos.
+// `labels` trae los rótulos del selector en el idioma del programa.
+async function savePagePdf({ window, contents = window.webContents, origin, dialog, defaultDirectory, suggestedName, writeFile = writeAtomicFile, labels = { title: 'Guardar PDF', filter: 'Documento PDF' } }) {
   const source = contents.getURL();
   if (!isLocalUrl(source, origin)) throw new Error('Abre el documento en EscuchaInterna antes de guardarlo.');
   // Capture only the page selected by the user, even if navigation occurs while
@@ -30,9 +31,9 @@ async function savePagePdf({ window, origin, dialog, defaultDirectory, suggested
   };
   try {
     const selected = await dialog.showSaveDialog(window, {
-      title: 'Guardar PDF', buttonLabel: 'Guardar PDF',
+      title: labels.title, buttonLabel: labels.title,
       defaultPath: path.join(defaultDirectory, pdfFileName(suggestedName)),
-      filters: [{ name: 'Documento PDF', extensions: ['pdf'] }],
+      filters: [{ name: labels.filter, extensions: ['pdf'] }],
       properties: ['dontAddToRecent', 'showOverwriteConfirmation'],
     });
     if (selected.canceled || !selected.filePath) return { canceled: true };

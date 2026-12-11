@@ -2,6 +2,7 @@
 
 import { redirect } from 'next/navigation';
 import { createIdentityUseCases } from '@/contexts/identity/infrastructure/createIdentityUseCases';
+import { AccountSuspendedError } from '@/contexts/identity/domain/errors/AccountSuspendedError';
 import { InvalidCredentialsError } from '@/contexts/identity/domain/errors/InvalidCredentialsError';
 import { homePathForRole, isUserRole } from '@/contexts/identity/domain/value-objects/UserRole';
 import { SqlitePractitionerProfileRepository } from '@/contexts/practitioner/infrastructure/persistence/SqlitePractitionerProfileRepository';
@@ -21,15 +22,11 @@ import {
 import { totpEnabled, verifyUserTotp } from '@/shared/infrastructure/auth/totp';
 import { getDatabaseAdapter } from '@/shared/infrastructure/persistence/SqliteAdapter';
 import { rememberAccount } from '@/shared/infrastructure/auth/rememberedAccount';
+import { requestLanguage } from '@/shared/infrastructure/i18n/requestLanguage';
+import { loginErrorText, loginTexts } from './loginTexts';
 
 export interface AuthFormState {
   error?: string;
-}
-
-function lockedMessage(minutesLeft: number): string {
-  return `Demasiados intentos fallidos. Por seguridad, vuelve a intentarlo en ${minutesLeft} ${
-    minutesLeft === 1 ? 'minuto' : 'minutos'
-  }.`;
 }
 
 async function destinationFor(userId: string): Promise<string> {
@@ -48,8 +45,10 @@ export async function loginAction(_prev: AuthFormState, formData: FormData): Pro
 
   // Bloqueo por intentos (v3 §1.3): aplica ANTES de validar, sin revelar si
   // el correo existe.
+  const language = await requestLanguage();
+  const texts = loginTexts[language];
   const lock = await lockStatus(email);
-  if (lock.locked) return { error: lockedMessage(lock.minutesLeft) };
+  if (lock.locked) return { error: texts.locked(lock.minutesLeft) };
 
   let userId: string;
   try {
@@ -58,13 +57,10 @@ export async function loginAction(_prev: AuthFormState, formData: FormData): Pro
   } catch (error) {
     if (error instanceof InvalidCredentialsError) {
       const after = await registerFailedAttempt(email);
-      return {
-        error: after.locked
-          ? lockedMessage(after.minutesLeft)
-          : 'Correo o contraseña incorrectos.',
-      };
+      return { error: after.locked ? texts.locked(after.minutesLeft) : texts.wrongCredentials };
     }
-    return { error: error instanceof Error ? error.message : 'No se pudo iniciar sesión.' };
+    // La regla se reconoce por su clase: en la construcción final el nombre se minifica.
+    return { error: loginErrorText(error, language, error instanceof AccountSuspendedError ? 'AccountSuspendedError' : null) };
   }
 
   await clearLoginAttempts(email);
@@ -100,7 +96,7 @@ export async function verifyTotpAction(_prev: AuthFormState, formData: FormData)
       await clearTotpChallenge();
       redirect('/login');
     }
-    return { error: 'Código incorrecto. Revisa tu app de autenticación e inténtalo de nuevo.' };
+    return { error: loginTexts[await requestLanguage()].totp.wrongCode };
   }
 
   await clearLoginAttempts(userRow.email);

@@ -12,6 +12,7 @@ import {
   CreditCard,
   Gift,
   MapPin,
+  NotebookPen,
   TrendingDown,
   TrendingUp,
   UserPlus,
@@ -36,8 +37,16 @@ import {
 import { SqliteBillingProfileRepository } from '@/contexts/billing/infrastructure/persistence/SqliteBillingProfileRepository';
 import { SqliteDashboardMetricsReader } from '@/contexts/billing/infrastructure/persistence/SqliteDashboardMetricsReader';
 import { formatMoney } from '@/shared/domain/currencies';
-import { forbidAssistantRole, forbidProfessorRole } from '@/shared/infrastructure/auth/dataOwner';
+import {
+  forbidAssistantRole,
+  forbidProfessorRole,
+  ownerCanActuallyCharge,
+} from '@/shared/infrastructure/auth/dataOwner';
 import { Card, EmptyState } from '@/components/ui';
+import { SqliteDraftSessionNotesReader } from '@/contexts/clinical-records/infrastructure/persistence/SqliteDraftSessionNotesReader';
+import type { DraftSessionNote } from '@/contexts/clinical-records/domain/repositories/DraftSessionNotesReader';
+import { startGuidedNoteAction } from '../pacientes/[id]/sesiones/actions';
+import { greetingName } from './greetingName';
 import { HistoryChart } from './HistoryChart';
 import { OnboardingChecklist } from './OnboardingChecklist';
 import { getOnboardingState, isOnboardingDismissed } from './onboarding';
@@ -130,9 +139,14 @@ const BOOKING_STATUS_LABEL: Record<string, string> = {
 interface TodayBookingItem {
   id: string;
   startAt: string;
+  patientId: string;
+  /** Nota de la cita, si ya se empezó: para continuarla o verla desde aquí. */
+  note: { noteId: string; draft: boolean } | null;
   patientName: string;
   modality: 'presencial' | 'virtual';
   status: string;
+  /** Sesión ya realizada y aún sin cobrar (solo si el profesional registra cobros). */
+  paymentPending: boolean;
   agendaColor: string;
   agendaName: string;
 }
@@ -167,10 +181,11 @@ function TodayAgenda({ bookings, todayIso }: { bookings: TodayBookingItem[]; tod
             const start = parseISO(booking.startAt);
             const cancelled = booking.status === 'cancelada';
             return (
-              <li key={booking.id}>
+              <li key={booking.id} className="flex items-center gap-2">
                 <Link
-                  href={dayLink}
-                  className="flex items-center gap-4 py-3 transition hover:bg-bg"
+                  href={`${dayLink}&cita=${booking.id}`}
+                  title="Abrir la cita en la agenda"
+                  className="flex min-w-0 flex-1 items-center gap-4 py-3 transition hover:bg-bg"
                 >
                   <span
                     className={`flex w-14 items-center gap-1 text-sm font-bold tabular-nums ${
@@ -198,6 +213,11 @@ function TodayAgenda({ bookings, todayIso }: { bookings: TodayBookingItem[]; tod
                     {booking.modality === 'virtual' ? <Video size={13} /> : <MapPin size={13} />}
                     {booking.modality === 'virtual' ? 'Virtual' : 'Presencial'}
                   </span>
+                  {booking.paymentPending ? (
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-warning-soft px-2.5 py-0.5 text-xs font-medium text-warning">
+                      <Coins size={12} /> Por cobrar
+                    </span>
+                  ) : null}
                   <span
                     className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${
                       BOOKING_STATUS_TONE[booking.status] ?? 'bg-bg text-ink-soft'
@@ -206,11 +226,68 @@ function TodayAgenda({ bookings, todayIso }: { bookings: TodayBookingItem[]; tod
                     {BOOKING_STATUS_LABEL[booking.status] ?? booking.status}
                   </span>
                 </Link>
+                {/* Del paciente de hoy a su nota en un clic: empezar, continuar o ver. */}
+                {booking.note ? (
+                  <Link
+                    href={`/pacientes/${booking.patientId}/sesiones/${booking.note.noteId}`}
+                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
+                      booking.note.draft
+                        ? 'border-warning/50 bg-warning-soft text-warning hover:border-warning'
+                        : 'border-line bg-surface text-ink-soft hover:border-primary hover:text-ink'
+                    }`}
+                  >
+                    <NotebookPen size={13} /> {booking.note.draft ? 'Continuar nota' : 'Ver nota'}
+                  </Link>
+                ) : cancelled ? null : (
+                  <form action={startGuidedNoteAction.bind(null, booking.patientId, booking.id)} className="shrink-0">
+                    <button
+                      type="submit"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-primary-light px-3 py-1.5 text-xs font-semibold text-primary transition hover:bg-primary hover:text-white"
+                    >
+                      <NotebookPen size={13} /> Tomar notas
+                    </button>
+                  </form>
+                )}
               </li>
             );
           })}
         </ul>
       )}
+    </Card>
+  );
+}
+
+/** «Notas por terminar»: borradores de notas guiadas, para retomarlos en un clic. */
+function DraftNotes({ drafts }: { drafts: DraftSessionNote[] }) {
+  if (drafts.length === 0) return null;
+  return (
+    <Card className="mb-6">
+      <h2 className="mb-1 flex items-center gap-2 text-lg font-bold text-ink">
+        <NotebookPen size={18} className="text-primary dark:text-accent-2" /> Notas por terminar
+      </h2>
+      <p className="mb-3 text-sm text-ink-soft">
+        Se guardaron solas como borrador. Retómalas cuando quieras: nada se pierde.
+      </p>
+      <ul className="divide-y divide-line">
+        {drafts.map((draft) => (
+          <li key={draft.noteId}>
+            <Link
+              href={`/pacientes/${draft.patientId}/sesiones/${draft.noteId}`}
+              className="flex items-center gap-3 py-2.5 transition hover:bg-bg"
+            >
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-semibold text-ink">{draft.patientName}</span>
+                <span className="block truncate text-xs text-ink-soft">
+                  {draft.title} · editada {format(parseISO(draft.updatedAt), "d 'de' MMM, HH:mm", { locale: es })}
+                </span>
+              </span>
+              <span className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-primary dark:text-accent-2">
+                Continuar <ArrowRight size={14} />
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
     </Card>
   );
 }
@@ -231,7 +308,8 @@ export default async function InicioPage() {
   const metrics = await new GetDashboardMetrics(new SqliteDashboardMetricsReader(ownerUserId)).get();
 
   const now = new Date();
-  const firstName = (profile?.fullName ?? '').trim().split(/\s+/)[0] || '';
+  const firstName = greetingName(profile?.fullName ?? '');
+  const todayLabel = format(now, "EEEE d 'de' MMMM 'de' yyyy", { locale: es });
   const monthLabel = format(now, 'LLLL yyyy', { locale: es });
 
   // Banner del programa de referidos (v3 §11).
@@ -240,20 +318,32 @@ export default async function InicioPage() {
   );
 
   // «Tu agenda de hoy»: reservas del profesional para el día en curso, por hora.
-  const todayBookings: TodayBookingItem[] = (
-    await new CalendarBookings(new SqliteBookingCalendarReadModel(ownerUserId)).list(
-      new CalendarBookingsQuery({
-        fromIso: startOfDay(now).toISOString(),
-        toIso: endOfDay(now).toISOString(),
-      }),
-    )
-  )
+  const todayCalendar = await new CalendarBookings(new SqliteBookingCalendarReadModel(ownerUserId)).list(
+    new CalendarBookingsQuery({
+      fromIso: startOfDay(now).toISOString(),
+      toIso: endOfDay(now).toISOString(),
+    }),
+  );
+  // Notas guiadas: la de cada cita de hoy y los borradores pendientes (sin contenido clínico).
+  const noteReader = new SqliteDraftSessionNotesReader(ownerUserId);
+  const noteByBooking = new Map(
+    (await noteReader.notesForBookings(todayCalendar.map((booking) => booking.id))).map((state) => [
+      state.bookingId,
+      { noteId: state.noteId, draft: state.draft },
+    ]),
+  );
+  const draftNotes = await noteReader.listDrafts(5);
+  const canCharge = todayCalendar.length > 0 && (await ownerCanActuallyCharge(ownerUserId));
+  const todayBookings: TodayBookingItem[] = todayCalendar
     .map((booking) => ({
       id: booking.id,
       startAt: booking.startAt,
+      patientId: booking.patientId,
+      note: noteByBooking.get(booking.id) ?? null,
       patientName: booking.patientName,
       modality: booking.modality,
       status: booking.status,
+      paymentPending: canCharge && booking.status === 'completada' && booking.paymentStatus === 'pendiente',
       agendaColor: booking.agendaColor,
       agendaName: booking.agendaName,
     }))
@@ -265,8 +355,8 @@ export default async function InicioPage() {
       <div className="ei-welcome mb-6 rounded-[1.5rem] border border-line p-6">
         <p className="mb-2 text-xs font-medium uppercase tracking-[0.15em] text-accent-strong">Un nuevo día en tu consulta</p>
         <h1 className="font-display text-3xl font-bold tracking-tight text-ink">{firstName ? `Hola, ${firstName}` : 'Hola'}</h1>
-        <p className="mt-1 text-sm capitalize text-ink-soft">
-          {format(now, "EEEE d 'de' MMMM 'de' yyyy", { locale: es })}
+        <p className="mt-1 text-sm text-ink-soft">
+          {todayLabel.charAt(0).toLocaleUpperCase('es') + todayLabel.slice(1)}
         </p>
       </div>
 
@@ -293,6 +383,8 @@ export default async function InicioPage() {
       </Link> : null}
 
       <TodayAgenda bookings={todayBookings} todayIso={todayIso} />
+
+      <DraftNotes drafts={draftNotes} />
 
       {showOnboarding && desktopEdition ? <OnboardingChecklist state={onboarding} compact /> : null}
 

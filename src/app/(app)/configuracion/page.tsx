@@ -26,6 +26,7 @@ import { createIdentityUseCases } from '@/contexts/identity/infrastructure/creat
 import { getStorageUsage } from '@/shared/infrastructure/storage-billing/StorageQuotaGate';
 import { listPlans } from '@/shared/infrastructure/persistence/PlanCatalog';
 import { StorageUsageCard } from './StorageUsageCard';
+import { DesktopSettings } from './DesktopSettings';
 import { logoutAction } from './actions';
 import { desktopDataLocations, isDesktopEdition } from '@/shared/infrastructure/config/desktopEdition';
 
@@ -147,12 +148,14 @@ export default async function ConfiguracionPage() {
     ...(assistantView ? ASSISTANT_LINKS : professorView ? PROFESSOR_LINKS : SETTINGS_LINKS),
   ]
     .filter((link) => !desktopEdition || link.href !== '/configuracion/suscripcion')
-    .map((link) => desktopEdition && link.href === '/configuracion/integraciones' ? { ...link, title: 'Servicios opcionales', description: 'Activa correo o IA con tu propia clave y revisa qué requiere conexión.' } : desktopEdition && link.href === '/configuracion/perfil' ? { ...link, description: 'Tu nombre, foto, datos de contacto y tarifas de la consulta local.' } : link);
+    .map((link) => desktopEdition && link.href === '/configuracion/integraciones' ? { ...link, title: 'Conexiones', description: 'Activa correo o IA con tu propia clave y revisa qué requiere conexión.' } : desktopEdition && link.href === '/configuracion/perfil' ? { ...link, description: 'Tu nombre, foto, datos de contacto y tarifas de la consulta local.' } : link);
 
   // Guía de almacenamiento: solo para roles con cartera propia (no asistente/profesor, que
   // no suben adjuntos). Admin = sin límite. El plan resuelve la cuota (default 15 GB).
   const showStorage = !assistantView && !professorView;
   const storage = showStorage ? await getStorageUsage(sessionUserId) : null;
+  // Programa de PC, consulta propia: Ajustes en tres bloques (docs/desktop-simple.md).
+  if (desktopEdition && showStorage && !context?.isReception) return <DesktopSettings ownerUserId={sessionUserId} storage={storage} />;
   const planName =
     desktopEdition ? 'Edición PC' : context?.role === 'admin'
       ? 'Plataforma'

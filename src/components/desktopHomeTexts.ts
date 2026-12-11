@@ -1,0 +1,53 @@
+import { translations } from '@/shared/domain/language';
+
+/** Portada del programa de PC (antes de iniciar sesión). */
+export const desktopHomeTexts = translations(
+  {
+    metaTitle: 'EscuchaInterna para PC — Tu consulta en tu equipo',
+    metaDescription: 'Aplicación local de código abierto para organizar la consulta, con cuentas propias y sin suscripción.',
+    edition: 'PARA PC',
+    badge: 'Tu consulta, bajo tu control',
+    headline: 'Un espacio para',
+    headlineAccent: 'escuchar mejor.',
+    lead: 'Menos ruido. Más atención. Organiza tu consulta a tu ritmo, con tus datos en tu equipo y una apariencia que se adapta a ti.',
+    open: 'Abrir mi consulta',
+    create: 'Crear cuenta local',
+    signIn: 'Iniciar sesión',
+    facts: 'Sin suscripción · Funciona sin conexión · Código abierto',
+    otherPc: 'Continuar desde otra PC',
+    features: [
+      { title: 'Todo en su lugar', text: 'Agenda, pacientes y pagos, con espacio para concentrarte.' },
+      { title: 'Tu memoria clínica', text: 'Historias, notas y documentos siempre a mano.' },
+      { title: 'Privacidad desde el inicio', text: 'Cuenta propia y contenido clínico cifrado en esta PC.' },
+    ],
+    license: 'EscuchaInterna · Licencia MIT',
+    terms: 'Condiciones de uso',
+    privacy: 'Privacidad local',
+    support: 'Apoyar en Ko-fi ↗',
+    made: 'Hecho para tu forma de trabajar',
+  },
+  {
+    metaTitle: 'EscuchaInterna for PC — Your practice on your computer',
+    metaDescription: 'Open-source local application to organize your practice, with accounts of your own and no subscription.',
+    edition: 'FOR PC',
+    badge: 'Your practice, under your control',
+    headline: 'A space to',
+    headlineAccent: 'listen better.',
+    lead: 'Less noise. More attention. Organize your practice at your own pace, with your data on your computer and a look that adapts to you.',
+    open: 'Open my practice',
+    create: 'Create local account',
+    signIn: 'Sign in',
+    facts: 'No subscription · Works offline · Open source',
+    otherPc: 'Continue from another PC',
+    features: [
+      { title: 'Everything in its place', text: 'Calendar, patients and payments, with room to focus.' },
+      { title: 'Your clinical memory', text: 'Histories, notes and documents always at hand.' },
+      { title: 'Privacy from the start', text: 'An account of your own and clinical content encrypted on this PC.' },
+    ],
+    license: 'EscuchaInterna · MIT License',
+    terms: 'Terms of use',
+    privacy: 'Local privacy',
+    support: 'Support on Ko-fi ↗',
+    made: 'Made for the way you work',
+  },
+);

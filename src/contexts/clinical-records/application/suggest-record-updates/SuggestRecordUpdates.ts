@@ -40,7 +40,7 @@ export class SuggestRecordUpdates {
     }
 
     const snapshot = await this.buildSnapshot(record.toPrimitives());
-    const proposals = await this.insights.suggestRecordUpdates(note.currentContent(), snapshot);
+    const proposals = await this.insights.suggestRecordUpdates(note.narrative(), snapshot);
 
     // Solo se aceptan propuestas sobre campos reales del snapshot.
     const validFieldIds = new Map(snapshot.fields.map((field) => [field.fieldId, field]));

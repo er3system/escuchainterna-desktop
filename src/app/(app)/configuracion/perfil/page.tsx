@@ -2,6 +2,7 @@ import { PageHeader } from '@/components/ui';
 import { SqlitePractitionerProfileRepository } from '@/contexts/practitioner/infrastructure/persistence/SqlitePractitionerProfileRepository';
 import { createIdentityUseCases } from '@/contexts/identity/infrastructure/createIdentityUseCases';
 import { forbidAssistantRole } from '@/shared/infrastructure/auth/dataOwner';
+import { isDesktopEdition } from '@/shared/infrastructure/config/desktopEdition';
 import { PerfilForm } from './PerfilForm';
 
 export default async function PerfilPage() {
@@ -28,10 +29,12 @@ export default async function PerfilPage() {
         subtitle={
           basic
             ? 'Tu nombre, foto y datos de contacto profesionales.'
-            : 'Esta información alimenta tu página pública de reservas y los mensajes a tus pacientes.'
+            : isDesktopEdition()
+              ? 'Tus datos profesionales, tus tarifas y tus horas de atención.'
+              : 'Esta información alimenta tu página pública de reservas y los mensajes a tus pacientes.'
         }
       />
-      <PerfilForm profile={profile} appUrl={process.env.APP_URL ?? 'http://localhost:3000'} basic={basic} />
+      <PerfilForm profile={profile} appUrl={process.env.APP_URL ?? 'http://localhost:3000'} basic={basic} publicBooking={!isDesktopEdition()} />
     </div>
   );
 }

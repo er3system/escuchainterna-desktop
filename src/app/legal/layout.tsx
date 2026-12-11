@@ -4,7 +4,8 @@ import { Logo } from '@/components/Logo';
 
 export default function LegalLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-bg">
+    // Los textos legales están en español aunque el programa de PC se lea en inglés.
+    <div lang="es" className="min-h-screen bg-bg">
       <header className="sticky top-0 z-50 border-b border-line bg-surface/85 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-3xl items-center justify-between px-4 sm:px-6">
           <Link href="/" aria-label="EscuchaInterna — inicio">

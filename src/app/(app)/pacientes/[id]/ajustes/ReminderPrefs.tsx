@@ -38,11 +38,14 @@ export function ReminderPrefs({
   initialWhatsapp,
   initialEmail,
   hasPhone,
+  emailOnly = false,
 }: {
   patientId: string;
   initialWhatsapp: boolean;
   initialEmail: boolean;
   hasPhone: boolean;
+  /** Programa de PC: el único canal posible es el correo conectado. */
+  emailOnly?: boolean;
 }) {
   const [whatsapp, setWhatsapp] = useState(initialWhatsapp);
   const [email, setEmail] = useState(initialEmail);
@@ -65,6 +68,7 @@ export function ReminderPrefs({
 
   return (
     <div className="flex flex-col gap-3">
+      {emailOnly ? null : (
       <Row
         icon={<MessageCircle size={18} className="text-success" />}
         title="Recordatorios por WhatsApp"
@@ -83,10 +87,11 @@ export function ReminderPrefs({
           }}
         />
       </Row>
+      )}
       <Row
         icon={<Mail size={18} className="text-primary" />}
         title="Recordatorios por correo"
-        description="Los mismos recordatorios, enviados al correo del paciente."
+        description={emailOnly ? 'Recordatorios de sesión y de pago, enviados al correo del paciente.' : 'Los mismos recordatorios, enviados al correo del paciente.'}
       >
         <Toggle
           checked={email}

@@ -6,6 +6,7 @@ import { SqlitePaymentReminderTemplateRepository } from '@/contexts/billing/infr
 import { SqlitePaymentsLedger } from '@/contexts/billing/infrastructure/persistence/SqlitePaymentsLedger';
 import { requireDataOwnerUserId } from '@/shared/infrastructure/auth/dataOwner';
 import { PageHeader } from '@/components/ui';
+import { isDesktopEdition, locallyRecordedMessageChannels } from '@/shared/infrastructure/config/desktopEdition';
 import { AutoRemindersToggle } from './AutoRemindersToggle';
 import { PaymentsFilters } from './PaymentsFilters';
 import { PaymentsSummary } from './PaymentsSummary';
@@ -40,17 +41,25 @@ export default async function PagosPage({
     new SqlitePaymentReminderTemplateRepository(ownerUserId),
   ).get();
 
+  // Programa de PC (docs/desktop-simple.md): sin correo conectado no sale ningún aviso,
+  // así que no se ofrecen recordatorios ni recibos; con correo, van por ese correo.
+  const desktop = isDesktopEdition();
+  const mail = desktop && !(await locallyRecordedMessageChannels(ownerUserId)).includes('email');
+
   return (
     <div>
       <PageHeader
-        title="Pagos"
-        subtitle="Estado de cobro de tus sesiones"
+        title={desktop ? 'Cobros' : 'Pagos'}
+        subtitle={desktop ? 'Qué sesiones están pagadas y cuáles faltan por cobrar' : 'Estado de cobro de tus sesiones'}
         actions={
-          <AutoRemindersToggle
-            initialEnabled={profile?.autoPaymentReminders ?? true}
-            templateName={reminderTemplate.name}
-            templateBody={reminderTemplate.body}
-          />
+          desktop && !mail ? undefined : (
+            <AutoRemindersToggle
+              initialEnabled={profile?.autoPaymentReminders ?? true}
+              templateName={reminderTemplate.name}
+              templateBody={reminderTemplate.body}
+              channel={desktop ? 'correo' : 'WhatsApp'}
+            />
+          )
         }
       />
 
@@ -62,7 +71,7 @@ export default async function PagosPage({
 
       <PaymentsFilters knownTags={knownTags} />
 
-      <PaymentsTable entries={page.entries} knownTags={knownTags} nowIso={new Date().toISOString()} />
+      <PaymentsTable entries={page.entries} knownTags={knownTags} nowIso={new Date().toISOString()} simple={desktop} mail={mail} />
     </div>
   );
 }

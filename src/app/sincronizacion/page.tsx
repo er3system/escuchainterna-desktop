@@ -3,10 +3,13 @@ import { notFound } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import { PageHeader } from '@/components/ui';
 import { SynchronizationPanel } from '@/components/desktop/SynchronizationPanel';
+import { synchronizationTexts } from '@/components/desktop/synchronizationTexts';
 import { isDesktopEdition } from '@/shared/infrastructure/config/desktopEdition';
+import { requestLanguage } from '@/shared/infrastructure/i18n/requestLanguage';
 
-export default async function SincronizacionInicialPage({ searchParams }: { searchParams: Promise<{ registro?: string }> }) {
+/** Sincronización sin sesión iniciada: sirve para traer una consulta que ya existe en Drive. */
+export default async function SincronizacionInicialPage() {
   if (!isDesktopEdition()) notFound();
-  const registering = (await searchParams).registro === '1';
-  return <main className="mx-auto max-w-5xl px-6 py-10"><Link href={registering ? '/onboarding' : '/'} className="mb-6 inline-flex items-center gap-2 text-sm text-accent-strong"><ArrowLeft size={16} /> {registering ? 'Continuar con mi perfil · puedo configurar Drive después' : 'Volver a mi consulta'}</Link><PageHeader title={registering ? 'Tu cuenta está lista · prepara Drive' : 'Sincronización con Drive'} subtitle="Conecta esta instalación o continúa una consulta desde otra PC." /><SynchronizationPanel />{registering ? <Link href="/onboarding" className="mt-6 inline-flex rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-white">Continuar con mi perfil</Link> : null}</main>;
+  const texts = synchronizationTexts[await requestLanguage()];
+  return <main className="mx-auto max-w-5xl px-6 py-10"><Link href="/" className="mb-6 inline-flex items-center gap-2 text-sm text-accent-strong"><ArrowLeft size={16} aria-hidden="true" /> {texts.back}</Link><PageHeader title={texts.pageTitle} subtitle={texts.initialSubtitle} /><SynchronizationPanel /></main>;
 }

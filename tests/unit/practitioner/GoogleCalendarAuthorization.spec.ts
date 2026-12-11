@@ -19,7 +19,7 @@ const grant = (): GoogleCalendarGrant => GoogleCalendarGrant.create('fixture-acc
 function setup() {
   let saved: GoogleCalendarConnection | null = null;
   const repository: GoogleCalendarConnectionRepository = { find: vi.fn(async () => saved), save: vi.fn(async (_owner, connection) => { saved = connection; }), disconnect: vi.fn(async () => { saved = null; }), ownerIsActive: vi.fn(async () => true) };
-  const google: GoogleCalendarGateway = { exchange: vi.fn(async () => grant()), account: vi.fn(async () => new Email('fixture@example.test')), createCalendar: vi.fn(async () => GoogleCalendarReference.create('fixture-calendar@group.calendar.google.com')), refresh: vi.fn(async () => grant()), publish: vi.fn(async () => ({ published: 1, removed: 0 })), busy: vi.fn(async () => []) };
+  const google: GoogleCalendarGateway = { exchange: vi.fn(async () => grant()), account: vi.fn(async () => new Email('fixture@example.test')), createCalendar: vi.fn(async () => GoogleCalendarReference.create('fixture-calendar@group.calendar.google.com')), refresh: vi.fn(async () => grant()), publish: vi.fn(async () => ({ published: 1, removed: 0, unchanged: 0 })), busy: vi.fn(async () => []) };
   const flows = new LoopbackGoogleAuthorization(); const schedule = { slots: vi.fn(async (): Promise<readonly CalendarSessionSlot[]> => []) };
   return { repository, google, flows, schedule, useCase: new GoogleCalendarConsultation(repository, google, schedule, flows) };
 }
@@ -56,7 +56,7 @@ describe('OAuth real de Calendar en PC', () => {
       await useCase.complete(new CompleteGoogleCalendarMessage(url.searchParams.get('state')!, 'fixture-code', origin));
     }
     expect(google.createCalendar).toHaveBeenCalledTimes(1); expect(repository.save).toHaveBeenCalledTimes(2);
-    const summary = await useCase.summary(new CalendarOwnerMessage(owner.toString())); expect(summary).toEqual({ connected: true, account: 'fixture@example.test', lastPublishedAt: null, authorizedAt: expect.any(String) });
+    const summary = await useCase.summary(new CalendarOwnerMessage(owner.toString())); expect(summary).toEqual({ connected: true, account: 'fixture@example.test', lastPublishedAt: null, authorizedAt: expect.any(String), autoPublish: false });
     expect(JSON.stringify(summary)).not.toMatch(/fixture-access|fixture-refresh|client_secret/);
   });
   it('una cuenta suspendida no recibe tokens ni calendario, ni se sustituye una conexión si Google falla', async () => {

@@ -66,6 +66,9 @@ export const ENCRYPTED_CLINICAL_COLUMNS: EncryptedColumn[] = [
   { table: 'report_signature_requests', column: 'note' },
   { table: 'report_signature_requests', column: 'resolution_note' },
   { table: 'relational_cases', column: 'profile_json' },
+  // La foto de un paciente en la papelera (v63): el repo la cifra entera al guardarla. Sus
+  // campos clínicos van además cifrados por dentro, tal como estaban en sus tablas.
+  { table: 'deleted_patients', column: 'snapshot' },
   // PII solo-display de la ficha del paciente (fuente única en patientPiiEncryption). Incluirlas
   // aquí hace que el pase de arranque cifre los residuos en claro Y que la exportación de habeas
   // data las descifre al volcarlas.

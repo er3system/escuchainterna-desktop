@@ -5,6 +5,8 @@ import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { AlarmClock, CalendarClock, CalendarPlus, Clock, ExternalLink, UserRound } from 'lucide-react';
 import { NewReminderForm, type ReminderPatientOption } from '../notificaciones/NewReminderForm';
+import { CalendarSyncCard } from '@/components/calendar-sync/CalendarSyncCard';
+import type { CalendarSyncView } from '@/components/calendar-sync/calendarSyncView';
 import type { FreeGap } from './freeSlots';
 
 export interface SidebarReminder {
@@ -36,6 +38,7 @@ export function AgendaSidebar({
   gcalConnected,
   calendarHref = '/configuracion/integraciones',
   canConfigureCalendar = true,
+  calendarSync = null,
   nextAppointment,
   reminders,
   reminderPatients,
@@ -44,6 +47,14 @@ export function AgendaSidebar({
   gcalConnected: boolean;
   calendarHref?: string;
   canConfigureCalendar?: boolean;
+  /** App de PC: estado vivo de Google Calendar. Si llega, sustituye a la sugerencia simple. */
+  calendarSync?: {
+    initial: CalendarSyncView | null;
+    connected: boolean;
+    busyVersion: string;
+    periodKey: string;
+    scheduleVersion: string;
+  } | null;
   nextAppointment: SidebarNextAppointment | null;
   reminders: SidebarReminder[];
   reminderPatients: ReminderPatientOption[];
@@ -51,8 +62,10 @@ export function AgendaSidebar({
 }) {
   return (
     <aside className="space-y-4">
-      {/* Sugerencia: conectar Google Calendar (solo si está desconectado) */}
-      {canConfigureCalendar && (!gcalConnected || calendarHref === '/configuracion/google-calendar') ? (
+      {/* Google Calendar: estado vivo en la app de PC; sugerencia simple en el resto. */}
+      {calendarSync ? (
+        <CalendarSyncCard {...calendarSync} />
+      ) : canConfigureCalendar && (!gcalConnected || calendarHref === '/configuracion/google-calendar') ? (
         <div className="rounded-card border border-primary/30 bg-primary-light/30 p-4 dark:border-accent-2/25 dark:bg-primary/15">
           <div className="flex items-center gap-2">
             <CalendarPlus size={17} className="shrink-0 text-primary dark:text-accent-2" />

@@ -59,6 +59,14 @@ export interface BookingMessage {
 
 export type { CalendarBookingItem, BookingDetail };
 
+/**
+ * Qué puede llegarle al paciente desde esta instalación (docs/desktop-simple.md):
+ * - 'web': edición web (enlaces públicos, videollamada, WhatsApp y correo).
+ * - 'correo': programa de PC con el correo conectado (recordatorios por correo, sin enlaces).
+ * - 'local': programa de PC sin conexiones (nada sale de esta PC).
+ */
+export type PatientReach = 'web' | 'correo' | 'local';
+
 /** Monto con formato local y código ISO visible para divisas con símbolos compartidos. */
 export function formatMoney(amount: number, currency = 'MXN'): string {
   return formatMoneyWithCode(amount, currency);

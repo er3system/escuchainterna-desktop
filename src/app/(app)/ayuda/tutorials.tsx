@@ -135,7 +135,7 @@ export const TUTORIALS: Tutorial[] = [
       },
       {
         title: 'Registra cada sesión',
-        body: 'La Evolución es la línea de tiempo: la historia abre el flujo y debajo van las sesiones. Registra una entrevista inicial, un seguimiento, una nota o una atención en crisis.',
+        body: 'La Evolución es la línea de tiempo: la historia abre el flujo y debajo van las sesiones. Con «Tomar notas» (también en Inicio y en la cita de la agenda) abres una nota guiada por tu modelo terapéutico, con su esquema visual y el formato que prefieras: libre, SOAP, DAP o BIRP. Se guarda sola como borrador.',
         icon: CalendarDays,
         accent: 'success',
       },
@@ -221,24 +221,31 @@ export const TUTORIALS: Tutorial[] = [
   },
 ];
 
-const DESKTOP_COPY: Record<string, { subtitle?: string; steps: Record<number, Partial<TutorialStep>> }> = {
+// Programa de PC (docs/desktop-simple.md): mismos nombres que el menú (Hoy, Cobros, Ajustes)
+// y ninguna promesa de algo que necesite una página pública.
+const DESKTOP_COPY: Record<string, { title?: string; subtitle?: string; steps: Record<number, Partial<TutorialStep>> }> = {
   bienvenida: { steps: {
-    2: { title: 'Respalda tu consulta', body: 'En Archivo › Crear respaldo cifrado puedes guardar una copia de tu consulta. En Sincronización puedes publicar una versión para continuar en otra PC con Drive. Conserva la contraseña que elegiste.', icon: ShieldCheck },
-    3: { body: 'En Pacientes › Nuevo registras a quien atiendes. Con eso puedes abrir su expediente y agendarle. Los avisos reales por correo necesitan un proveedor configurado.' },
+    0: { body: 'El menú de la izquierda tiene cinco secciones: Hoy, Agenda, Pacientes, Cobros y Biblioteca. Abajo están Ajustes y Ayuda. Empecemos por dejarlo a tu medida.' },
+    1: { body: 'En Ajustes › Perfil pon tu foto, tu descripción, tus tarifas y tu tarjeta profesional. Esa tarjeta es la que te permite firmar documentos clínico-legales.' },
+    2: { title: 'Respalda tu consulta', body: 'En Archivo › Crear respaldo cifrado puedes guardar una copia de tu consulta. En Ajustes › Respaldo y sincronización puedes publicar una versión para continuar en otra PC con Drive. Conserva la contraseña que elegiste.', icon: ShieldCheck },
+    3: { body: 'En Pacientes › Nuevo registras a quien atiendes. Con eso puedes abrir su expediente y agendarle. Si quieres avisos por correo, se activan en Ajustes › Conexiones.' },
   } },
   agenda: { subtitle: 'Organiza tus sesiones y disponibilidad desde esta PC.', steps: {
     0: { body: 'En Agenda › Configuración eliges los días y horas en que recibes, la duración de las sesiones y los descansos. Estos ajustes organizan tu agenda local.' },
-    1: { title: 'Agenda desde esta PC', body: 'Abre la agenda y crea una cita en el horario elegido. Selecciona el paciente y el tipo de sesión. Las direcciones locales del programa solo funcionan en esta PC; no ofrecen reservas públicas por Internet.', icon: CalendarDays },
-    3: { body: 'Bloquea espacios para almuerzo, pendientes o vacaciones, y reagenda una cita arrastrándola. Los avisos quedan registrados; enviar correo real requiere Resend configurado y conexión.' },
+    1: { title: 'Agenda desde esta PC', body: 'Abre la agenda y crea una cita en el horario elegido. Selecciona el paciente y el tipo de sesión. Las citas las creas tú: el programa no ofrece reservas por Internet.', icon: CalendarDays },
+    2: { body: 'Cambia entre las vistas Día y Semana. En la vista Día puedes arrastrar para crear una cita o un bloqueo en el horario exacto. Si conectas Google Calendar desde la tarjeta de la agenda, tus compromisos personales aparecen como «Ocupado» y el programa te avisa cuando una sesión se cruza con ellos.' },
+    3: { body: 'Bloquea espacios para almuerzo, pendientes o vacaciones, y reagenda una cita arrastrándola. Con el correo conectado (Ajustes › Conexiones), el paciente recibe el aviso del cambio.' },
   } },
-  pagos: { subtitle: 'Registra lo cobrado y lo pendiente de tu consulta.', steps: {
-    1: { title: 'Revisa los pagos pendientes', body: 'El panel de Pagos permite revisar lo pendiente y solicitar recordatorios. Sin proveedor, son registros locales sin enviar. El correo real requiere tu clave; los cobros automáticos y ligas de pago necesitan una integración adicional.' },
+  pagos: { title: 'Cobros', subtitle: 'Registra lo cobrado y lo pendiente de tu consulta.', steps: {
+    0: { body: 'Cada sesión tiene su estado de pago. Márcala como pagada con un clic; en Cobros ves al instante lo cobrado y lo pendiente.' },
+    1: { title: 'Revisa los pagos pendientes', body: 'En Cobros revisas lo pendiente. El programa no cobra en línea: registra aquí cada pago que recibas. Los recordatorios de pago solo se envían con el correo conectado (Ajustes › Conexiones).' },
+    2: { body: 'Emite un recibo con folio por cada pago. Queda en el historial del paciente, listo para cualquier consulta.' },
   } },
-  mensajes: { subtitle: 'Distingue los registros locales de los correos enviados con tu proveedor.', steps: {
-    0: { title: 'Recordatorios y conexión', body: 'Desde la agenda puedes solicitar un recordatorio. El envío real necesita tu proveedor y conexión. Sin clave, queda como registro local sin enviar. El programa no ejecuta recordatorios cuando está cerrado.' },
-    1: { body: 'En Mensajes › Plantillas eliges el tema visual y personalizas cada plantilla. La vista previa muestra el diseño; el envío depende del proveedor que hayas configurado.' },
-    2: { body: 'En Marketing eliges destinatarios, escribes el mensaje y revisas su vista previa. Para enviar correo real, conecta Resend con tu propia clave y autoriza el tratamiento indicado. Las automatizaciones se revisan al abrir Marketing.' },
-    3: { body: 'Mensajes registra los intentos y su estado. Revisa cuáles están pendientes, tienen errores o fueron enviados. Un registro local sin proveedor no confirma que el paciente haya recibido un mensaje.' },
+  mensajes: { title: 'Avisos por correo', subtitle: 'Opcional: con tu correo conectado, tus pacientes reciben recordatorios.', steps: {
+    0: { title: 'Recordatorios y conexión', body: 'Los recordatorios salen por correo, y solo si conectaste tu correo en Ajustes › Conexiones. Sin esa conexión el programa no envía nada. El programa no ejecuta recordatorios cuando está cerrado.' },
+    1: { title: 'Cuándo y con qué texto', body: 'Con el correo conectado, en Ajustes aparece «Recordatorios por correo»: ahí eliges con cuánta anticipación se avisa de una sesión o de un pago, y el texto de cada aviso.' },
+    2: { title: 'Un correo para varios pacientes', body: 'Opcional: escribes un aviso una sola vez (vacaciones, cambio de horario) y cada paciente lo recibe por separado. Hace falta un servicio de envío de correo; en Pacientes › ⋯ › «Correo a varios pacientes» se explica qué es, qué servicios sirven y cómo empezar. No hay WhatsApp ni reservas por Internet.' },
+    3: { title: 'Qué se envió', body: 'En Ajustes › Conexiones, «Mensajes enviados» muestra cada correo y su estado: enviado, pendiente o con error.' },
   } },
 };
 
@@ -247,7 +254,7 @@ export function tutorialsForEdition(desktopEdition = false): Tutorial[] {
   return TUTORIALS.map(tutorial => {
     const copy = DESKTOP_COPY[tutorial.id];
     if (!copy) return tutorial;
-    return { ...tutorial, subtitle: copy.subtitle ?? tutorial.subtitle, steps: tutorial.steps.map((step, index) => ({ ...step, ...copy.steps[index] })) };
+    return { ...tutorial, title: copy.title ?? tutorial.title, subtitle: copy.subtitle ?? tutorial.subtitle, steps: tutorial.steps.map((step, index) => ({ ...step, ...copy.steps[index] })) };
   });
 }
 

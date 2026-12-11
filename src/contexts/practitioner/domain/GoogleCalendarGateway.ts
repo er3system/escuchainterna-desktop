@@ -5,7 +5,8 @@ import type { GoogleCalendarReference } from './value-objects/GoogleCalendarRefe
 import type { CalendarTimeWindow } from './value-objects/CalendarTimeWindow';
 import type { GoogleCalendarConnection } from './GoogleCalendarConnection';
 import type { CalendarSessionSlot } from './CalendarSessionSlot';
-export interface CalendarPublicationResult { published: number; removed: number }
+/** `published`: creados o actualizados; `unchanged`: ya estaban al día y no se tocaron. */
+export interface CalendarPublicationResult { published: number; removed: number; unchanged: number }
 export interface GoogleCalendarGateway {
   exchange(client: DesktopGoogleCalendarClient, code: string, redirect: string, verifier: string): Promise<GoogleCalendarGrant>;
   account(grant: GoogleCalendarGrant): Promise<Email>;

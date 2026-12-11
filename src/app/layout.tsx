@@ -5,6 +5,8 @@ import { PwaRegister } from '@/components/PwaRegister';
 import { isDesktopEdition } from '@/shared/infrastructure/config/desktopEdition';
 import { AppearanceProvider } from '@/components/appearance/AppearanceProvider';
 import { appearanceBootstrap, parseAppearance } from '@/components/appearance/appearancePreferences';
+import { LanguageProvider } from '@/components/language/LanguageProvider';
+import { requestLanguage } from '@/shared/infrastructure/i18n/requestLanguage';
 import './globals.css';
 
 // Tipografía de marca (Reverberación): display con carácter para titulares + Inter
@@ -50,13 +52,15 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   // Preferencias validadas desde cookies. El bootstrap resuelve el modo automático
   // en <html> antes de pintar y el proveedor sigue los cambios de Windows.
-  const jar = await cookies();
+  const [jar, language] = await Promise.all([cookies(), requestLanguage()]);
   const appearance = parseAppearance(jar.get('ei-theme')?.value, jar.get('ei-palette')?.value, jar.get('ei-motion')?.value);
   return (
-    <html lang="es" suppressHydrationWarning className={`${display.variable} ${sans.variable}${appearance.mode === 'dark' ? ' dark' : ''}`} data-palette={appearance.palette} data-motion={appearance.motion}>
+    <html lang={language} suppressHydrationWarning className={`${display.variable} ${sans.variable}${appearance.mode === 'dark' ? ' dark' : ''}`} data-palette={appearance.palette} data-motion={appearance.motion} data-edition={isDesktopEdition() ? 'pc' : undefined}>
       <head><script dangerouslySetInnerHTML={{ __html: appearanceBootstrap(appearance) }} /></head>
       <body className="antialiased">
-        <AppearanceProvider initial={appearance}>{children}</AppearanceProvider>
+        <LanguageProvider initial={language}>
+          <AppearanceProvider initial={appearance}>{children}</AppearanceProvider>
+        </LanguageProvider>
         {isDesktopEdition() ? null : <PwaRegister />}
       </body>
     </html>

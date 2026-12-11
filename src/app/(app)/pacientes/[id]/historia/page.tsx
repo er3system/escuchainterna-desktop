@@ -15,6 +15,7 @@ import {
   History,
   Layers,
   Lock,
+  NotebookPen,
   Plus,
 } from 'lucide-react';
 import { SqliteClinicalRecordRepository } from '@/contexts/clinical-records/infrastructure/persistence/SqliteClinicalRecordRepository';
@@ -29,13 +30,13 @@ import { GetLatestPatientConsent } from '@/contexts/clinical-records/application
 import { SqlitePatientConsentRepository } from '@/contexts/clinical-records/infrastructure/persistence/SqlitePatientConsentRepository';
 import { isConsentGranted } from '@/contexts/clinical-records/domain/value-objects/consentStatus';
 import type { SessionNotePrimitives } from '@/contexts/clinical-records/domain/SessionNote';
-import type { ClinicalSection } from '@/shared/infrastructure/persistence/builtinTemplates';
 import {
   SESSION_KIND_LABELS,
   SESSION_KINDS,
   sessionKindForTemplateId,
   sessionTemplateForKind,
 } from '@/contexts/clinical-records/domain/sessionTemplates';
+import { guidedNoteLabel, sessionNotePreview, sessionNoteSections } from '@/contexts/clinical-records/domain/guidedNote';
 import { requireSessionUserId } from '@/shared/infrastructure/auth/session';
 import { Badge, Button, Card } from '@/components/ui';
 import { RecordForm } from './RecordForm';
@@ -46,13 +47,16 @@ import { DeleteRecordButton } from './DeleteRecordButton';
 import { SessionArchiveButton } from './SessionArchiveButton';
 import { ChangeModelButton } from './ChangeModelButton';
 import { OpenNewExpedienteButton } from './OpenNewExpedienteButton';
-import { createNoteAction } from '../sesiones/actions';
+import { createNoteAction, startGuidedNoteAction } from '../sesiones/actions';
+import { GuidedNoteWorkspace } from '../sesiones/[noteId]/GuidedNoteWorkspace';
+import { loadGuidedNoteWorkspaceData } from '../sesiones/[noteId]/guidedNoteWorkspaceData';
 
 type Vista = 'evolucion' | 'documento';
 
 /** Resumen breve de una sesión para la línea de tiempo de Evolución. */
 function evolucionPreview(note: SessionNotePrimitives): string {
-  const flat = note.content.replace(/\s+/g, ' ').trim();
+  // Nota guiada: el resumen sale de lo escrito en el formato y en la guía, no solo del texto libre.
+  const flat = sessionNotePreview(note).replace(/\s+/g, ' ').trim();
   if (flat) return flat.length > 180 ? `${flat.slice(0, 180)}…` : flat;
   const values = Object.values(note.answers)
     .map((value) => (Array.isArray(value) ? value.join(', ') : value).trim())
@@ -268,6 +272,8 @@ export default async function ExpedientePage({
         title: note.title,
         sessionKind: note.sessionKind,
         hasTemplate: note.templateId !== null,
+        guideLabel: guidedNoteLabel(note),
+        draft: note.draft === true,
         createdAt: note.createdAt,
         preview: evolucionPreview(note),
         tecnicas,
@@ -326,16 +332,19 @@ export default async function ExpedientePage({
     } else if (detailKind === 'sesion' && selectedNote) {
       const noteKind = sessionKindForTemplateId(selectedNote.templateId);
       const template = noteKind ? sessionTemplateForKind(noteKind) : null;
-      const noteSections: ClinicalSection[] = [
-        ...(template?.sections ?? []),
-        ...(selectedNote.sections ?? []),
-      ];
+      const noteSections = sessionNoteSections(selectedNote);
+      const selectedGuideLabel = guidedNoteLabel(selectedNote);
+      const guidedData =
+        selectedNote.noteFormat && selectedNote.modelKey
+          ? await loadGuidedNoteWorkspaceData(ownerUserId, selectedNote)
+          : null;
       detail = (
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="flex min-w-0 items-center gap-2 text-base font-bold text-ink">
               <span className="truncate">{selectedNote.title}</span>
               {noteKind ? <Badge tone="primary">{SESSION_KIND_LABELS[noteKind]}</Badge> : null}
+              {selectedGuideLabel ? <Badge tone="primary">{selectedGuideLabel}</Badge> : null}
               {selectedArchived ? <Badge tone="neutral">Archivada</Badge> : null}
             </h2>
             <div className="flex items-center gap-2">
@@ -357,6 +366,27 @@ export default async function ExpedientePage({
               expediente.
             </div>
           ) : null}
+          {guidedData && selectedNote.modelKey && selectedNote.noteFormat ? (
+            <GuidedNoteWorkspace
+              key={selectedNote.id}
+              compact
+              noteId={selectedNote.id}
+              patientId={id}
+              patientName={guidedData.patientName}
+              createdAt={selectedNote.createdAt}
+              initialTitle={selectedNote.title}
+              initialContent={selectedNote.content}
+              initialAnswers={selectedNote.answers}
+              initialModel={selectedNote.modelKey}
+              initialFormat={selectedNote.noteFormat}
+              initialDraft={selectedNote.draft === true}
+              defaults={guidedData.defaults}
+              booking={guidedData.booking}
+              nextToday={guidedData.nextToday}
+              blocks={selectedNote.sections ?? []}
+              backHref={`${base}?vista=evolucion`}
+            />
+          ) : (
           <SessionEditor
             // key por nota: al cambiar de sesión en el maestro-detalle (navegación suave
             // ?sesion=), remonta el editor para re-sembrar título/contenido/respuestas desde
@@ -377,6 +407,7 @@ export default async function ExpedientePage({
             initialContent={selectedNote.content}
             createdAt={selectedNote.createdAt}
           />
+          )}
         </div>
       );
     } else if (detailKind === 'historia' && primaryPrimitives) {
@@ -436,7 +467,26 @@ export default async function ExpedientePage({
         {hasHistory ? <OpenNewExpedienteButton patientId={id} /> : null}
 
         <div className="rounded-card border border-line bg-surface p-3.5">
-          <form action={createNoteAction.bind(null, id)} className="space-y-2">
+          {/* Camino corto: un clic abre la nota guiada con el modelo y formato del paciente. */}
+          <form action={startGuidedNoteAction.bind(null, id, null)}>
+            <Button type="submit" className="w-full">
+              <NotebookPen size={16} /> Tomar notas de sesión
+            </Button>
+          </form>
+          <p className="mt-1.5 text-xs text-ink-soft">
+            Abre una nota guiada por modelo terapéutico, con su ayuda visual.
+          </p>
+          {proxima ? (
+            <p className="mt-2 inline-flex items-center gap-1.5 text-xs text-ink-soft">
+              <CalendarClock size={13} className="text-primary dark:text-accent-2" /> Próxima cita:{' '}
+              {format(new Date(proxima.startAt), 'EEE d MMM · HH:mm', { locale: es })}
+            </p>
+          ) : null}
+          <details className="mt-3 border-t border-line pt-2.5">
+            <summary className="cursor-pointer list-none text-xs font-medium text-ink-soft hover:text-ink">
+              Otro tipo de registro (primera sesión, valoración, crisis…)
+            </summary>
+          <form action={createNoteAction.bind(null, id)} className="mt-2 space-y-2">
             <select
               name="sessionKind"
               defaultValue="seguimiento"
@@ -455,16 +505,11 @@ export default async function ExpedientePage({
               placeholder="Título (opcional)"
               className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink focus:border-primary focus:outline-none"
             />
-            <Button type="submit" className="w-full">
+            <Button type="submit" variant="outline" className="w-full">
               <Plus size={16} /> Registrar sesión
             </Button>
           </form>
-          {proxima ? (
-            <p className="mt-2 inline-flex items-center gap-1.5 text-xs text-ink-soft">
-              <CalendarClock size={13} className="text-primary dark:text-accent-2" /> Próxima cita:{' '}
-              {format(new Date(proxima.startAt), 'EEE d MMM · HH:mm', { locale: es })}
-            </p>
-          ) : null}
+          </details>
         </div>
 
         <SessionTimeline

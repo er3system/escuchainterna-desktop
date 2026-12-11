@@ -18,6 +18,16 @@ export class CalendarOwnerMessage {
   public readonly owner: UUID;
   public constructor(ownerUserId: string) { this.owner = new UUID(ownerUserId); }
 }
+export class ReconnectGoogleCalendarMessage extends CalendarOwnerMessage {
+  public constructor(ownerUserId: string, public readonly origin: string) { super(ownerUserId); }
+}
+export class AutoPublishCalendarMessage extends CalendarOwnerMessage {
+  /** Activar exige el consentimiento explícito de publicar horarios; desactivar no. */
+  public constructor(ownerUserId: string, public readonly enabled: boolean, authorized: boolean) {
+    super(ownerUserId);
+    if (enabled && !authorized) throw new GoogleCalendarAccessError('Confirma que quieres publicar tus horarios antes de activar la sincronización automática.');
+  }
+}
 export class PublishCalendarMessage extends CalendarOwnerMessage {
   public readonly window: CalendarTimeWindow;
   public constructor(ownerUserId: string, start: string, end: string, authorized: boolean) {

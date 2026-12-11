@@ -1,6 +1,7 @@
 import { PageHeader } from '@/components/ui';
 import { SqlitePractitionerProfileRepository } from '@/contexts/practitioner/infrastructure/persistence/SqlitePractitionerProfileRepository';
 import { requireClinicalConfigAccess } from '@/shared/infrastructure/auth/dataOwner';
+import { isDesktopEdition } from '@/shared/infrastructure/config/desktopEdition';
 import { AgendaForm } from '../AgendaForm';
 import type { AgendaFormGlobals, AgendaFormInitial } from '../AgendaForm';
 
@@ -38,7 +39,7 @@ export default async function NuevaAgendaPage() {
         title="Nueva agenda"
         subtitle="Define el tipo de sesión: duración, color y, si lo necesitas, valores propios de disponibilidad, pago y ubicación."
       />
-      <AgendaForm initial={initial} globals={globals} />
+      <AgendaForm initial={initial} globals={globals} publicBooking={!isDesktopEdition()} />
     </div>
   );
 }

@@ -25,6 +25,10 @@ export interface ExpedienteSession {
   answers: ClinicalAnswers;
   /** Secciones de la sesión: formulario base (1ª/seguimiento) + bloques añadidos. */
   sections: ClinicalSection[];
+  /** Nota guiada: etiqueta «modelo · formato» que sustituye al tipo de sesión. */
+  guideLabel?: string | null;
+  /** Nota guiada aún en borrador (se avisa antes de firmar el expediente). */
+  draft?: boolean;
 }
 
 export interface ExpedienteDiagnosis {
@@ -90,6 +94,9 @@ export function expedienteGaps(input: ExpedienteInput): string[] {
   const gaps: string[] = [];
   if (answeredCount(input.history) === 0) gaps.push('El núcleo de la historia clínica está vacío.');
   if (input.evolucion.length === 0) gaps.push('No hay sesiones registradas en la Evolución.');
+  const drafts = input.evolucion.filter((session) => session.draft).length;
+  if (drafts === 1) gaps.push('Hay 1 nota de sesión en borrador (sin terminar).');
+  else if (drafts > 1) gaps.push(`Hay ${drafts} notas de sesión en borrador (sin terminar).`);
   if (input.diagnoses.length === 0) gaps.push('No consta un diagnóstico CIE-11 registrado.');
   if (!input.birthDate) gaps.push('No consta la fecha de nacimiento del paciente.');
   if (!input.professionalLicense.trim())
@@ -134,7 +141,8 @@ export function buildExpedienteMarkdown(input: ExpedienteInput): string {
   } else {
     for (const session of input.evolucion) {
       lines.push('');
-      lines.push(`### ${shortDate(session.date)} · ${session.title} (${SESSION_KIND_LABELS[session.kind]})`);
+      const kindLabel = session.guideLabel ?? SESSION_KIND_LABELS[session.kind];
+      lines.push(`### ${shortDate(session.date)} · ${session.title} (${kindLabel})`);
       const free = session.content.replace(/\s+/g, ' ').trim();
       if (free) lines.push(free);
       for (const section of session.sections) {

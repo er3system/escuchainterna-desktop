@@ -23,6 +23,8 @@ import { SqliteSchedulingSettings } from './persistence/SqliteSchedulingSettings
 import { SqliteBookingCalendarReadModel } from './persistence/SqliteBookingCalendarReadModel';
 import { OutboxBookingNotifier } from './notifications/OutboxBookingNotifier';
 import { LocalMeetingLinkProvider } from './meetings/LocalMeetingLinkProvider';
+import { NoMeetingLinkProvider } from './meetings/NoMeetingLinkProvider';
+import { isDesktopEdition } from '@/shared/infrastructure/config/desktopEdition';
 
 /**
  * Composición del contexto de agendamiento (adaptadores locales) acotada al
@@ -37,7 +39,7 @@ export function createSchedulingUseCases(ownerUserId: string) {
   const patients = new SqlitePatientDirectory(ownerUserId);
   const settings = new SqliteSchedulingSettings(ownerUserId);
   const notifier = new OutboxBookingNotifier(ownerUserId);
-  const meetingLinks = new LocalMeetingLinkProvider();
+  const meetingLinks = isDesktopEdition() ? new NoMeetingLinkProvider() : new LocalMeetingLinkProvider();
   const createBooking = new CreateBooking(agendas, bookings, patients, meetingLinks, notifier, settings, blockedSlots);
 
   return {

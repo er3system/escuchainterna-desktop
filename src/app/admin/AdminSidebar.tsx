@@ -39,17 +39,24 @@ const ITEMS: AdminNavItem[] = [
   { href: '/admin/auditoria', label: 'Auditoría', icon: ScrollText },
 ];
 
-/** Sidebar oscuro exclusivo del hub de administración. */
+/**
+ * Sidebar oscuro exclusivo del hub de administración. Es oscuro en Día y en Noche:
+ * `bg-ink` se aclara en modo Noche (es el color del texto), así que ahí el fondo
+ * pasa a `surface`; el texto blanco y el acento claro (`accent-2`) leen en ambos.
+ */
 export function AdminSidebar({ adminEmail }: { adminEmail: string }) {
   const pathname = usePathname();
 
   return (
-    <aside className="fixed inset-y-0 left-0 z-20 flex w-60 flex-col border-r border-white/10 bg-ink text-white">
+    <aside
+      data-admin-sidebar
+      className="fixed inset-y-0 left-0 z-20 flex w-60 flex-col border-r border-white/10 bg-ink text-white dark:bg-surface"
+    >
       <div className="px-6 pb-3 pt-5">
         <Link href="/admin" className="text-xl font-bold tracking-tight text-white">
-          escucha<span className="text-primary-light">interna</span>
+          escucha<span className="text-accent-2">interna</span>
         </Link>
-        <p className="mt-1 flex items-center gap-1.5 text-xs font-medium text-white/50">
+        <p className="mt-1 flex items-center gap-1.5 text-xs font-medium text-white/70">
           <ShieldCheck size={13} />
           Administración de la plataforma
         </p>
@@ -63,8 +70,11 @@ export function AdminSidebar({ adminEmail }: { adminEmail: string }) {
               key={href}
               href={href}
               className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
-                active ? 'bg-primary text-white' : 'text-white/60 hover:bg-white/10 hover:text-white'
+                active
+                  ? 'bg-primary text-white ring-1 ring-inset ring-white/15'
+                  : 'text-white/75 hover:bg-white/10 hover:text-white'
               }`}
+              aria-current={active ? 'page' : undefined}
             >
               <Icon size={18} strokeWidth={2} />
               {label}
@@ -76,12 +86,12 @@ export function AdminSidebar({ adminEmail }: { adminEmail: string }) {
       <div className="border-t border-white/10 px-3 py-4">
         <Link
           href="/inicio"
-          className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-white/60 transition-colors hover:bg-white/10 hover:text-white"
+          className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-white/75 transition-colors hover:bg-white/10 hover:text-white"
         >
           <ArrowLeft size={18} strokeWidth={2} />
           Volver a mi consulta
         </Link>
-        <p className="mt-2 truncate px-3 text-xs text-white/40" title={adminEmail}>
+        <p className="mt-2 truncate px-3 text-xs text-white/60" title={adminEmail}>
           {adminEmail}
         </p>
       </div>

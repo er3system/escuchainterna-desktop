@@ -1,7 +1,7 @@
 'use client';
 
 import type { ComponentType } from 'react';
-import { useState, useTransition } from 'react';
+import { useEffect, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { differenceInYears, format, formatDistanceToNow } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -244,6 +244,8 @@ export function ResumenPanel({
   sedeCard = null,
   clinicalAccess = true,
   readOnly = false,
+  startEditing = false,
+  aiBriefing = true,
 }: {
   patient: PatientSummary;
   activeDiagnosis?: ActiveDiagnosisProps | null;
@@ -263,8 +265,20 @@ export function ResumenPanel({
   clinicalAccess?: boolean;
   /** true = acceso de cobertura (§2.4): solo lectura, sin botón de editar. */
   readOnly?: boolean;
+  /** true = la ficha se abre ya en edición («Editar datos» desde la lista: `?editar=1`). */
+  startEditing?: boolean;
+  /** false en el programa de PC sin clave personal de IA: no se ofrece el briefing. */
+  aiBriefing?: boolean;
 }) {
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(startEditing);
+  // Al terminar de editar, la dirección deja de pedir «editar»: recargar ya no reabre el formulario.
+  useEffect(() => {
+    if (editing || !startEditing) return;
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has('editar')) return;
+    url.searchParams.delete('editar');
+    window.history.replaceState(null, '', url);
+  }, [editing, startEditing]);
   const [error, setError] = useState<string | null>(null);
   const [duplicateWarning, setDuplicateWarning] = useState<string | null>(null);
   // Valores pendientes de confirmar cuando el documento choca con otro paciente (§5.6).
@@ -729,7 +743,7 @@ export function ResumenPanel({
         </div>
       ) : null}
 
-      {clinicalAccess && !readOnly ? <SessionBriefingCard patientId={patient.id} /> : null}
+      {clinicalAccess && !readOnly && aiBriefing ? <SessionBriefingCard patientId={patient.id} /> : null}
 
       <div className="grid items-start gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">

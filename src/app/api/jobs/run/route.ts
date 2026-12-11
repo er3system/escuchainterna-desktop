@@ -12,6 +12,7 @@ import { createSchedulingUseCases } from '@/contexts/scheduling/infrastructure/c
 import { SqliteBookingRepository } from '@/contexts/scheduling/infrastructure/persistence/SqliteBookingRepository';
 import { SendDueSessionReminders } from '@/contexts/scheduling/application/send-due-session-reminders/SendDueSessionReminders';
 import { ownerHasActiveAppAccess } from '@/shared/infrastructure/auth/dataOwner';
+import { isDesktopEdition } from '@/shared/infrastructure/config/desktopEdition';
 
 /**
  * Disparador de JOBS programados (re-plataforma 0f). Lo invoca un scheduler
@@ -108,7 +109,7 @@ async function sweepOwnerJobs(): Promise<{
         new SqliteMessageTemplateOverrideRepository(ownerUserId),
       ).run({
         senderName: profile?.fullName || 'Tu profesional',
-        scheduleLink: `${baseUrl}/reservar/${profile?.publicSlug ?? ''}`,
+        scheduleLink: isDesktopEdition() ? '' : `${baseUrl}/reservar/${profile?.publicSlug ?? ''}`,
       });
     } catch {
       automationErrors += 1;

@@ -17,6 +17,7 @@ export const metadata: Metadata = {
   title: 'Aviso de privacidad — EscuchaInterna',
   description:
     'Aviso de privacidad de EscuchaInterna: cómo tratamos los datos de los profesionales y la información clínica de sus pacientes.',
+  alternates: { canonical: 'https://escuchainterna.com/legal/privacidad' },
 };
 
 export default function PrivacidadPage() {

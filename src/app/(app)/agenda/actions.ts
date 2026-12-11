@@ -7,6 +7,7 @@ import {
 } from '@/shared/infrastructure/auth/dataOwner';
 import { getDatabaseAdapter } from '@/shared/infrastructure/persistence/SqliteAdapter';
 import { getAppBaseUrl } from '@/shared/infrastructure/config/appBaseUrl';
+import { isDesktopEdition } from '@/shared/infrastructure/config/desktopEdition';
 import { wrapEmailBodyForOwner } from '@/shared/infrastructure/email-themes/wrapEmailBodyForOwner';
 import { writeOutboxMessage } from '@/shared/infrastructure/outbox/OutboxWriter';
 import { writeWhatsappOrOmit } from '@/shared/infrastructure/message-billing/WaBudgetGate';
@@ -158,6 +159,8 @@ export async function sendReminderAction(bookingId: string): Promise<AgendaActio
  */
 export async function resendManagementLinkAction(bookingId: string): Promise<AgendaActionState> {
   const ownerUserId = await requireDataOwnerUserId();
+  // Programa de PC: la página de la sesión solo abre en esta máquina; no hay liga que enviar.
+  if (isDesktopEdition()) return { ok: false, error: 'El programa de PC no tiene página para pacientes. Reagenda o cancela la cita desde aquí.' };
   try {
     const detail = await new GetBookingDetail(
       new SqliteBookingRepository(ownerUserId),

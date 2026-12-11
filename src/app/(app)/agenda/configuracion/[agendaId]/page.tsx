@@ -3,6 +3,7 @@ import { PageHeader } from '@/components/ui';
 import { SqliteAgendaRepository } from '@/contexts/scheduling/infrastructure/persistence/SqliteAgendaRepository';
 import { SqlitePractitionerProfileRepository } from '@/contexts/practitioner/infrastructure/persistence/SqlitePractitionerProfileRepository';
 import { requireClinicalConfigAccess } from '@/shared/infrastructure/auth/dataOwner';
+import { isDesktopEdition } from '@/shared/infrastructure/config/desktopEdition';
 import { AgendaForm } from '../AgendaForm';
 import type { AgendaFormGlobals, AgendaFormInitial } from '../AgendaForm';
 
@@ -48,9 +49,9 @@ export default async function EditarAgendaPage({
     <div className="mx-auto max-w-3xl">
       <PageHeader
         title={`Editar agenda · ${primitives.name}`}
-        subtitle={`Liga pública: /reservar/${primitives.slug}`}
+        subtitle={isDesktopEdition() ? 'Duración, precio y horario de este tipo de sesión.' : `Liga pública: /reservar/${primitives.slug}`}
       />
-      <AgendaForm initial={initial} globals={globals} />
+      <AgendaForm initial={initial} globals={globals} publicBooking={!isDesktopEdition()} />
     </div>
   );
 }

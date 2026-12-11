@@ -21,7 +21,9 @@ if (!fs.existsSync(reportPath)) throw new Error(`La aplicación no generó evide
 const report = JSON.parse(fs.readFileSync(reportPath));
 fs.mkdirSync(path.join(root, 'release'), { recursive: true });
 fs.copyFileSync(reportPath, path.join(root, 'release', 'desktop-smoke.json'));
-const screenshot = path.join(directory, 'desktop-smoke.png');
-if (fs.existsSync(screenshot)) fs.copyFileSync(screenshot, path.join(root, 'release', 'desktop-smoke.png'));
+for (const name of ['desktop-smoke.png', 'desktop-smoke-titlebar.png']) {
+  const screenshot = path.join(directory, name);
+  if (fs.existsSync(screenshot)) fs.copyFileSync(screenshot, path.join(root, 'release', name));
+}
 console.log(JSON.stringify({ ...report, temporaryWorkspace: directory }, null, 2));
 if (code !== 0 || !report.ok) process.exit(1);

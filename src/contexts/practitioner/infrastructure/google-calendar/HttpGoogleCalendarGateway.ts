@@ -8,6 +8,7 @@ import { CalendarTimeWindow } from '../../domain/value-objects/CalendarTimeWindo
 import type { GoogleCalendarConnection } from '../../domain/GoogleCalendarConnection';
 import type { CalendarSessionSlot } from '../../domain/CalendarSessionSlot';
 import { GoogleCalendarAccessError } from '../../domain/errors/GoogleCalendarAccessError';
+import { GoogleCalendarReauthorizationRequiredError } from '../../domain/errors/GoogleCalendarReauthorizationRequiredError';
 const API = 'https://www.googleapis.com/calendar/v3';
 type GoogleObject = Record<string, unknown>;
 function object(value: unknown): GoogleObject {
@@ -24,7 +25,8 @@ export class HttpGoogleCalendarGateway implements GoogleCalendarGateway {
     try {
       const response = await this.send(url, { ...init, redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(15_000) });
       if (!response.ok) {
-        const hint = response.status === 401 ? 'El acceso de Google caducó o fue revocado. Vuelve a conectar.' : response.status === 403 ? 'Google rechazó el acceso. Revisa Calendar API y los permisos concedidos.' : response.status === 429 ? 'Google limitó las solicitudes. Espera un momento y reintenta.' : 'Google no pudo completar la operación. Revisa la configuración y reintenta.';
+        if (response.status === 401) throw new GoogleCalendarReauthorizationRequiredError();
+        const hint = response.status === 403 ? 'Google rechazó el acceso. Revisa Calendar API y los permisos concedidos.' : response.status === 429 ? 'Google limitó las solicitudes. Espera un momento y reintenta.' : 'Google no pudo completar la operación. Revisa la configuración y reintenta.';
         throw new GoogleRequestError(response.status, hint);
       }
       if (response.status === 204) return {};
@@ -50,7 +52,14 @@ export class HttpGoogleCalendarGateway implements GoogleCalendarGateway {
   }
   public async refresh(client: DesktopGoogleCalendarClient, grant: GoogleCalendarGrant): Promise<GoogleCalendarGrant> {
     const params = new URLSearchParams({ ...client.toPrimitives(), refresh_token: grant.toPrimitives().refresh_token, grant_type: 'refresh_token' });
-    return this.token(await this.request('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: params.toString() }), grant);
+    let body: GoogleObject;
+    try { body = await this.request('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: params.toString() }); }
+    catch (error) {
+      // Google responde 400 (invalid_grant) cuando el permiso renovable caducó o se revocó.
+      if (error instanceof GoogleRequestError && error.status === 400) throw new GoogleCalendarReauthorizationRequiredError();
+      throw error;
+    }
+    return this.token(body, grant);
   }
   public async account(grant: GoogleCalendarGrant): Promise<Email> {
     const profile = await this.request('https://openidconnect.googleapis.com/v1/userinfo', { headers: this.headers(grant) });
@@ -74,7 +83,7 @@ export class HttpGoogleCalendarGateway implements GoogleCalendarGateway {
     const ownerMarker = createHash('sha256').update(owner.toString()).digest('hex');
     const eventsUrl = `${API}/calendars/${encodeURIComponent(connection.calendar.toString())}/events`;
     const headers = this.headers(connection.grant); const period = window.toPrimitives();
-    const existing = new Set<string>(); let page = ''; let pages = 0;
+    const existing = new Map<string, string>(); let page = ''; let pages = 0;
     do {
       checkDeadline();
       if (++pages > 4) throw new GoogleCalendarAccessError('Hay demasiados horarios remotos. Elige un intervalo menor.');
@@ -85,17 +94,19 @@ export class HttpGoogleCalendarGateway implements GoogleCalendarGateway {
       for (const item of result.items) {
         const event = object(item);
         const marker = event.extendedProperties ? object(object(event.extendedProperties).private) : null;
-        if (typeof event.id === 'string' && /^ei[0-9a-f]{64}$/.test(event.id) && marker?.ei_owner === ownerMarker && marker.ei_version === '1') existing.add(event.id);
+        if (typeof event.id === 'string' && /^ei[0-9a-f]{64}$/.test(event.id) && marker?.ei_owner === ownerMarker && marker.ei_version === '1') existing.set(event.id, typeof marker.ei_stamp === 'string' ? marker.ei_stamp : '');
       }
       page = typeof result.nextPageToken === 'string' ? result.nextPageToken : '';
       if (existing.size > 2000 || page.length > 4096) throw new GoogleCalendarAccessError('Hay demasiados horarios remotos. Elige un intervalo menor.');
     } while (page);
-    const expected = new Set<string>(); let published = 0; let removed = 0;
+    const expected = new Set<string>(); let published = 0; let removed = 0; let unchanged = 0;
     for (const slot of slots) {
       checkDeadline();
       const id = `ei${createHash('sha256').update(`${owner.toString()}:${slot.booking.toString()}`).digest('hex')}`;
       expected.add(id); const time = slot.time.toPrimitives();
-      const body = JSON.stringify({ id, summary: 'Sesión de consulta', status: 'confirmed', start: { dateTime: time.start }, end: { dateTime: time.end }, visibility: 'private', transparency: 'opaque', reminders: { useDefault: false }, guestsCanInviteOthers: false, guestsCanSeeOtherGuests: false, extendedProperties: { private: { ei_owner: ownerMarker, ei_version: '1' } } });
+      const stamp = createHash('sha256').update(`${time.start}|${time.end}`).digest('hex').slice(0, 24);
+      if (existing.get(id) === stamp) { unchanged++; continue; }
+      const body = JSON.stringify({ id, summary: 'Sesión de consulta', status: 'confirmed', start: { dateTime: time.start }, end: { dateTime: time.end }, visibility: 'private', transparency: 'opaque', reminders: { useDefault: false }, guestsCanInviteOthers: false, guestsCanSeeOtherGuests: false, extendedProperties: { private: { ei_owner: ownerMarker, ei_version: '1', ei_stamp: stamp } } });
       const update = (): Promise<GoogleObject> => this.request(`${eventsUrl}/${id}?sendUpdates=none`, { method: 'PUT', headers, body });
       if (existing.has(id)) await update();
       else {
@@ -112,11 +123,11 @@ export class HttpGoogleCalendarGateway implements GoogleCalendarGateway {
       published++;
     }
     // Solo elimina horarios gestionados por esta cuenta dentro del intervalo explícito.
-    for (const id of existing) if (!expected.has(id)) {
+    for (const id of existing.keys()) if (!expected.has(id)) {
       checkDeadline();
       try { await this.request(`${eventsUrl}/${id}?sendUpdates=none`, { method: 'DELETE', headers }); } catch (error) { if (!(error instanceof GoogleRequestError) || ![404, 410].includes(error.status)) throw error; }
       removed++;
     }
-    return { published, removed };
+    return { published, removed, unchanged };
   }
 }

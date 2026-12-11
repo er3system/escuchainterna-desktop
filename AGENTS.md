@@ -2,7 +2,7 @@
 
 Lee docs/guia-para-ias.md antes de implementar, verificar, publicar o configurar Google.
 
-- Interfaz y dominio en español.
+- Dominio y código en español; la interfaz en español y, en el programa de PC, también en inglés (docs/idiomas.md).
 - Arquitectura DDD por contextos en src/contexts/<contexto>/{domain,application,infrastructure}.
 - Value objects y mensajes de aplicación convierten los primitivos en la frontera.
 - Repositorios: interfaz de dominio y adaptadores de infraestructura.

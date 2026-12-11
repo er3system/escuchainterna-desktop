@@ -13,9 +13,13 @@ import {
   CONSENT_STATUS_LABELS,
   isConsentGranted,
 } from '@/contexts/clinical-records/domain/value-objects/consentStatus';
-import { resolveConsentVariables } from '@/contexts/clinical-records/domain/value-objects/defaultConsentBody';
+import {
+  resolveConsentVariables,
+  splitConsentClosing,
+} from '@/contexts/clinical-records/domain/value-objects/defaultConsentBody';
 import { requireDataOwnerUserId } from '@/shared/infrastructure/auth/dataOwner';
 import { Badge } from '@/components/ui';
+import { PrintedPageHeader } from '@/components/desktop/PrintedPageHeader';
 import { PrintButton } from './PrintButton';
 
 function formatDay(value: string | Date): string {
@@ -60,6 +64,8 @@ export default async function ConsentimientoDetallePage({
   const granted = consent ? isConsentGranted(consent.status) : false;
   const signDate = granted && consent?.signedAt ? formatDay(consent.signedAt) : null;
   const resolvedBody = resolveConsentVariables(body, { fecha: signDate ?? formatDay(new Date()) });
+  // La cláusula final viaja con la firma: su hoja nunca sale con la firma sola.
+  const parts = splitConsentClosing(resolvedBody);
 
   const attachmentIsImage =
     consent?.filePath != null && /\.(webp|png|jpe?g|gif)$/i.test(consent.filePath);
@@ -74,6 +80,7 @@ export default async function ConsentimientoDetallePage({
           @page { margin: 18mm; }
         }
       `}</style>
+      <PrintedPageHeader documentName={`${title} · Paciente: ${patient.fullName}`} />
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 print:hidden">
         <Link
@@ -102,65 +109,73 @@ export default async function ConsentimientoDetallePage({
         <p className="mt-1 text-center text-sm text-ink-soft">Paciente: {patient.fullName}</p>
         <div className="mx-auto mt-3 mb-6 h-0.5 w-16 rounded-full bg-primary" />
 
-        <div className="whitespace-pre-wrap text-justify text-sm leading-relaxed text-ink">
-          {resolvedBody}
+        <div data-consent-body className="whitespace-pre-wrap text-justify text-sm leading-relaxed text-ink print:leading-normal">
+          {parts.body}
         </div>
 
-        <div className="mt-10 break-inside-avoid border-t border-line pt-6">
-          {consent && consent.status === 'firmado' ? (
-            <div className="flex items-start gap-2">
-              <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-success" />
+        <div data-consent-closing className="break-inside-avoid">
+          {parts.closing ? (
+            // El margen de una línea equivale a la línea en blanco que las separaba.
+            <div className="mt-[1lh] whitespace-pre-wrap text-justify text-sm leading-relaxed text-ink print:leading-normal">
+              {parts.closing}
+            </div>
+          ) : null}
+          <div className="mt-10 border-t border-line pt-6">
+            {consent && consent.status === 'firmado' ? (
+              <div className="flex items-start gap-2">
+                <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-success" />
+                <div>
+                  <p className="text-sm font-semibold text-ink">
+                    Firmado digitalmente por {consent.signedName}
+                  </p>
+                  <p className="text-xs text-ink-soft">
+                    {signDate ? `Fecha de firma: ${signDate}. ` : ''}
+                    Aceptado desde la liga privada de firma de EscuchaInterna, con registro de fecha y
+                    hora ({consent.signedAt ? new Date(consent.signedAt).toISOString() : '—'}).
+                  </p>
+                </div>
+              </div>
+            ) : consent && consent.status === 'papel_adjunto' ? (
               <div>
                 <p className="text-sm font-semibold text-ink">
-                  Firmado digitalmente por {consent.signedName}
+                  Consentimiento firmado en papel{signDate ? ` — adjuntado el ${signDate}` : ''}.
                 </p>
-                <p className="text-xs text-ink-soft">
-                  {signDate ? `Fecha de firma: ${signDate}. ` : ''}
-                  Aceptado desde la liga privada de firma de EscuchaInterna, con registro de fecha y
-                  hora ({consent.signedAt ? new Date(consent.signedAt).toISOString() : '—'}).
-                </p>
+                {consent.filePath ? (
+                  attachmentIsImage ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={`/api/pacientes/${id}/consentimiento`}
+                      alt="Consentimiento firmado en papel"
+                      className="mt-3 max-h-[480px] rounded-lg border border-line"
+                    />
+                  ) : (
+                    <a
+                      href={`/api/pacientes/${id}/consentimiento`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="mt-2 inline-block text-sm text-primary dark:text-accent-2 hover:underline print:hidden"
+                    >
+                      Ver documento adjunto (PDF)
+                    </a>
+                  )
+                ) : null}
               </div>
-            </div>
-          ) : consent && consent.status === 'papel_adjunto' ? (
-            <div>
-              <p className="text-sm font-semibold text-ink">
-                Consentimiento firmado en papel{signDate ? ` — adjuntado el ${signDate}` : ''}.
-              </p>
-              {consent.filePath ? (
-                attachmentIsImage ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={`/api/pacientes/${id}/consentimiento`}
-                    alt="Consentimiento firmado en papel"
-                    className="mt-3 max-h-[480px] rounded-lg border border-line"
-                  />
-                ) : (
-                  <a
-                    href={`/api/pacientes/${id}/consentimiento`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="mt-2 inline-block text-sm text-primary dark:text-accent-2 hover:underline print:hidden"
-                  >
-                    Ver documento adjunto (PDF)
-                  </a>
-                )
-              ) : null}
-            </div>
-          ) : (
-            <div className="grid gap-10 pt-8 sm:grid-cols-2">
-              <div>
-                <div className="border-t border-ink/60 pt-2" />
-                <p className="text-xs text-ink-soft">Firma del paciente / consultante</p>
-                <p className="mt-4 text-xs text-ink-soft">Nombre: ____________________________</p>
-                <p className="mt-2 text-xs text-ink-soft">Documento: ________________________</p>
+            ) : (
+              <div className="grid gap-10 pt-8 sm:grid-cols-2">
+                <div>
+                  <div className="border-t border-ink/60 pt-2" />
+                  <p className="text-xs text-ink-soft">Firma del paciente / consultante</p>
+                  <p className="mt-4 text-xs text-ink-soft">Nombre: ____________________________</p>
+                  <p className="mt-2 text-xs text-ink-soft">Documento: ________________________</p>
+                </div>
+                <div>
+                  <div className="border-t border-ink/60 pt-2" />
+                  <p className="text-xs text-ink-soft">Firma del profesional</p>
+                  <p className="mt-4 text-xs text-ink-soft">Fecha: ______________________________</p>
+                </div>
               </div>
-              <div>
-                <div className="border-t border-ink/60 pt-2" />
-                <p className="text-xs text-ink-soft">Firma del profesional</p>
-                <p className="mt-4 text-xs text-ink-soft">Fecha: ______________________________</p>
-              </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       </article>
     </div>

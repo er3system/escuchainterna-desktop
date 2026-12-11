@@ -3,13 +3,14 @@
 import { useEffect, useMemo, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { format } from 'date-fns';
-import { CheckCircle2, Search, UserPlus, Video } from 'lucide-react';
+import { CalendarClock, CheckCircle2, Search, UserPlus, Video } from 'lucide-react';
 import { SUPPORTED_CURRENCIES } from '@/shared/domain/currencies';
 import { createBookingAction, getAvailableSlotsAction } from './actions';
-import type { AgendaOption, PatientOption } from './agendaTypes';
+import type { AgendaOption, PatientOption, PatientReach } from './agendaTypes';
 import { formatMoney } from './agendaTypes';
 import { Button, Input, Select, Textarea } from '@/components/ui';
 import { FieldLabel, Modal } from './Modal';
+import { overlapsPersonalBusy } from './personalBusyBlocks';
 
 type RecurrenceChoice = 'no_repite' | 'semanal' | 'quincenal';
 
@@ -19,18 +20,25 @@ export function NewBookingModal({
   currency,
   defaultDate,
   defaultTime,
+  defaultPatientId = '',
   onClose,
   onCreated,
   createBooking = createBookingAction,
   getSlots = getAvailableSlotsAction,
   consultorios = [],
+  personalBusy = [],
+  patientReach = 'web',
 }: {
+  /** Programa de PC: sin videollamada automática y, sin correo, sin confirmación al paciente. */
+  patientReach?: PatientReach;
   agendas: AgendaOption[];
   patients: PatientOption[];
   currency: string;
   defaultDate: string;
   /** Hora 'HH:mm' prellenada (p. ej. al crear desde el arrastre en el Día). */
   defaultTime?: string;
+  /** Paciente ya elegido al abrir (p. ej. «Agendar cita» desde la lista de pacientes). */
+  defaultPatientId?: string;
   onClose: () => void;
   onCreated: () => void;
   /**
@@ -42,13 +50,15 @@ export function NewBookingModal({
   getSlots?: typeof getAvailableSlotsAction;
   /** Sedes para elegir la del a sesión (Modo Sedes, MS3); vacío = no se muestra (modo aislado). */
   consultorios?: { id: string; name: string }[];
+  /** Ocupaciones del calendario personal (Google): solo para avisar antes de guardar. */
+  personalBusy?: ReadonlyArray<{ start: string; end: string }>;
 }) {
   const activeAgendas = agendas.filter((agenda) => agenda.active);
   const [agendaId, setAgendaId] = useState(activeAgendas[0]?.id ?? '');
   const agenda = activeAgendas.find((option) => option.id === agendaId) ?? null;
 
   const [patientSearch, setPatientSearch] = useState('');
-  const [patientId, setPatientId] = useState('');
+  const [patientId, setPatientId] = useState(defaultPatientId);
   const [quickCreate, setQuickCreate] = useState(false);
   const [quickName, setQuickName] = useState('');
   const [quickPhone, setQuickPhone] = useState('');
@@ -83,7 +93,12 @@ export function NewBookingModal({
 
   const filteredPatients = useMemo(() => {
     const term = patientSearch.trim().toLowerCase();
-    if (!term) return patients.slice(0, 8);
+    if (!term) {
+      // Quien llega desde «Agendar cita» de un paciente lo ve arriba y ya marcado.
+      const preselected = patients.find((patient) => patient.id === defaultPatientId);
+      if (!preselected) return patients.slice(0, 8);
+      return [preselected, ...patients.filter((patient) => patient.id !== defaultPatientId).slice(0, 7)];
+    }
     return patients
       .filter(
         (patient) =>
@@ -92,7 +107,7 @@ export function NewBookingModal({
           patient.phone.includes(term),
       )
       .slice(0, 8);
-  }, [patients, patientSearch]);
+  }, [patients, patientSearch, defaultPatientId]);
 
   // Precio precargado del efectivo de la agenda (editable).
   useEffect(() => {
@@ -119,6 +134,11 @@ export function NewBookingModal({
       active = false;
     };
   }, [agendaId, date]);
+
+  const clashesWithPersonalCalendar = useMemo(
+    () => overlapsPersonalBusy(personalBusy, date, time, agenda?.durationMinutes ?? 0),
+    [personalBusy, date, time, agenda?.durationMinutes],
+  );
 
   const canSubmit =
     Boolean(agendaId) &&
@@ -164,13 +184,17 @@ export function NewBookingModal({
         <div className="py-6 text-center">
           <CheckCircle2 size={48} className="mx-auto text-success" />
           <p className="mt-3 text-lg font-bold text-ink">¡Reservación creada!</p>
+          {patientReach === 'local' ? (
+            <p className="mx-auto mt-1 max-w-sm text-sm text-ink-soft">Ya aparece en tu agenda.</p>
+          ) : (
           <p className="mx-auto mt-1 max-w-sm text-sm text-ink-soft">
-            La confirmación por WhatsApp y correo quedó registrada en{' '}
+            {patientReach === 'correo' ? 'La confirmación por correo quedó registrada en' : 'La confirmación por WhatsApp y correo quedó registrada en'}{' '}
             <Link href="/mensajes" className="font-medium text-primary hover:underline dark:text-accent-2">
               Mensajes
             </Link>
             .
           </p>
+          )}
           <Button type="button" onClick={onClose} className="mt-5">
             Listo
           </Button>
@@ -374,6 +398,18 @@ export function NewBookingModal({
             </label>
           </div>
 
+          {clashesWithPersonalCalendar ? (
+            <p
+              role="status"
+              className="flex items-start gap-1.5 rounded-lg border border-warning/40 bg-warning-soft px-3 py-2 text-xs text-warning"
+            >
+              <CalendarClock size={14} className="mt-0.5 shrink-0" />
+              <span>
+                A esa hora tienes algo en tu calendario personal de Google. Puedes guardarla igual si es correcto.
+              </span>
+            </p>
+          ) : null}
+
           {slots !== null ? (
             slots.length > 0 ? (
               <div>
@@ -430,7 +466,7 @@ export function NewBookingModal({
                 🎥 Virtual
               </button>
             </div>
-            {modality === 'virtual' ? (
+            {patientReach === 'web' && modality === 'virtual' ? (
               <p className="mt-1 flex items-center gap-1 text-xs text-ink-soft">
                 <Video size={12} /> Se generará una liga de videollamada automáticamente.
               </p>

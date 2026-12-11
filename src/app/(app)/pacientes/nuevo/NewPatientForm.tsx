@@ -19,7 +19,7 @@ function Label({ htmlFor, children, required }: { htmlFor: string; children: str
   );
 }
 
-export function NewPatientForm() {
+export function NewPatientForm({ whatsapp = true }: { /** false en el programa de PC: no hay WhatsApp. */ whatsapp?: boolean }) {
   const router = useRouter();
   const [phone, setPhone] = useState({ dialCode: '+57', number: '' });
   const [emergencyPhone, setEmergencyPhone] = useState({ dialCode: '+57', number: '' });
@@ -102,8 +102,7 @@ export function NewPatientForm() {
             placeholder="Número de teléfono"
           />
           <p className="mt-1 text-xs text-ink-soft">
-            Elige la lada del país y escribe el número sin prefijo. Sin un teléfono válido no llegarán
-            mensajes de WhatsApp.
+            Elige la lada del país y escribe el número sin prefijo.{whatsapp ? ' Sin un teléfono válido no llegarán mensajes de WhatsApp.' : ''}
           </p>
         </div>
         <div>

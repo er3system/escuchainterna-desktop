@@ -16,6 +16,7 @@ export const metadata: Metadata = {
   title: 'Términos y condiciones — EscuchaInterna',
   description:
     'Términos y condiciones de uso de EscuchaInterna, la plataforma de gestión de consulta para profesionales de la salud mental.',
+  alternates: { canonical: 'https://escuchainterna.com/legal/terminos' },
 };
 
 export default function TerminosPage() {

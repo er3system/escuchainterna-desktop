@@ -4,7 +4,7 @@ Disponible desde la versión 0.3.0 de Windows. Es una transferencia explícita d
 
 ## Uso
 
-Desde 0.4.0 puedes elegir **Preparar Google Drive** al registrarte. Primero se crea la cuenta local y luego se abre el asistente de sincronización, con la opción de continuar al perfil y configurarlo después. Si la consulta ya existe en Drive, usa **Traerla antes de registrarme**; recibir el espacio completo incluye sus cuentas existentes. Esta opción no es un inicio de sesión con Google en EscuchaInterna.
+Una instalación nueva llega a esta función por el **recorrido de bienvenida** (`/bienvenida`, ver `docs/desktop-simple.md`): justo después de crear la cuenta guía, paso a paso, la instalación de Google Drive, la carpeta y la primera copia. La opción «Preparar Google Drive» que el registro ofrecía desde 0.4.0 se retiró en favor de ese recorrido, que se puede saltar y reabrir desde Ayuda. Si la consulta ya existe en Drive, usa **Traerla antes de registrarme**; recibir el espacio completo incluye sus cuentas existentes. Esta opción no es un inicio de sesión con Google en EscuchaInterna.
 
 La pantalla comprueba solo los puntos de montaje `A:\\My Drive` / `A:\\Mi unidad` y sus equivalentes por letra en Windows; no accede a tokens ni configuración privada de Google. Si hay un único punto de montaje, el selector empieza allí. Las carpetas reflejadas o ubicaciones personalizadas se eligen manualmente. Encontrar una carpeta no acredita una entrega a la nube.
 
@@ -55,12 +55,15 @@ Las versiones son inmutables, con uno o varios padres. Los padres deben estar de
 | Método / canal IPC | Entrada | Efecto |
 | --- | --- | --- |
 | `synchronizationStatus` / `desktop:sync-status` | ninguna | Estado local de carpeta y hojas, sin contraseña ni claves |
+| `driveStatus` / `desktop:drive-status` | ninguna | Puntos de montaje «Mi unidad» detectados en esta PC |
 | `connectSynchronization` / `desktop:sync-connect` | ninguna | Selector nativo de carpeta y diálogo nativo de contraseña; configuración protegida |
+| `connectDriveSynchronization` / `desktop:sync-connect-drive` | ninguna | Exige una única «Mi unidad»; diálogo nativo de contraseña, crea `Mi unidad\EscuchaInterna` si no existe y la conecta. La ruta la decide el programa, nunca la página |
+| `openSynchronizationFolder` / `desktop:sync-open-folder` | ninguna | Abre en el Explorador la carpeta ya conectada |
 | `publishSynchronization` / `desktop:sync-publish` | ninguna | Confirmación nativa, snapshot cifrado y avance de revisión base |
 | `receiveSynchronization` / `desktop:sync-receive` | UUID de una hoja | Confirmación nativa, validación y sustitución del espacio con copia anterior y rollback |
 | `disconnectSynchronization` / `desktop:sync-disconnect` | ninguna | Confirmación nativa y eliminación de configuración local; los datos se conservan |
 
-El emisor debe ser el frame principal de la ventana, con el origen loopback exacto y ruta `/sincronizacion` o `/configuracion/sincronizacion`. Se rechazan subframes, otras rutas y orígenes. Las operaciones de datos comparten exclusión local con los respaldos. La primera ruta permite recuperar una instalación vacía mediante confirmación física en el programa; no es una API pública de restauración por HTTP.
+El emisor debe ser el frame principal de la ventana, con el origen loopback exacto y ruta `/sincronizacion`, `/configuracion/sincronizacion` o `/bienvenida` (el recorrido de bienvenida). Tras publicar o recibir, la ventana vuelve a la pantalla desde la que se pidió. Se rechazan subframes, otras rutas y orígenes. Las operaciones de datos comparten exclusión local con los respaldos. La primera ruta permite recuperar una instalación vacía mediante confirmación física en el programa; no es una API pública de restauración por HTTP.
 
 Compatibilidad: el formato de respaldos 0.2.0 se conserva; 0.2.0 no interpreta `.eisync`. Todas las PCs que compartan una carpeta deben usar 0.3.0 o una versión posterior compatible. No hay cambio de contraseña en el mismo canal: para cambiarla, publica desde una nueva carpeta y vuelve a conectar los equipos.
 

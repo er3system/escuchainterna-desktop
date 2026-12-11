@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import type { DatabaseAdapter } from '../persistence/DatabaseAdapter';
 import { getDatabaseAdapter } from '../persistence/SqliteAdapter';
 
 /**
@@ -82,7 +83,7 @@ export function parseExpedientePath(pathname: string): { patientId: string; area
   const match = /^\/pacientes\/([^/]+)(?:\/([^/?]+))?/.exec(pathname);
   if (!match) return null;
   const patientId = decodeURIComponent(match[1] ?? '');
-  if (!patientId || ['nuevo', 'importar', 'exportar'].includes(patientId)) return null;
+  if (!patientId || ['nuevo', 'importar', 'exportar', 'papelera'].includes(patientId)) return null;
   const segment = match[2] ?? '';
   if (segment === '' || segment === 'resumen') return { patientId, area: 'resumen' };
   const area = (Object.keys(RECORD_ACCESS_AREA_LABELS) as RecordAccessArea[]).find((item) => item === segment);
@@ -122,6 +123,46 @@ export async function logRecordAccess(
     `INSERT INTO record_access_log (id, actor_user_id, patient_id, area, action, created_at)
      VALUES (?, ?, ?, ?, ?, ?)`,
     [randomUUID(), actorUserId, patientId, area, action, new Date().toISOString()],
+  );
+}
+
+/**
+ * Lo que le pasa al paciente como tal (no una vista de su expediente): archivarlo,
+ * reactivarlo, mandarlo a la papelera, recuperarlo o borrarlo del todo.
+ */
+export type PatientLifecycleAction =
+  | 'paciente_archivado'
+  | 'paciente_reactivado'
+  | 'paciente_a_papelera'
+  | 'paciente_recuperado'
+  | 'paciente_eliminado'
+  | 'paciente_eliminado_por_plazo';
+
+export const PATIENT_LIFECYCLE_LABELS: Record<PatientLifecycleAction, string> = {
+  paciente_archivado: 'Paciente archivado',
+  paciente_reactivado: 'Paciente reactivado',
+  paciente_a_papelera: 'Paciente enviado a la papelera',
+  paciente_recuperado: 'Paciente recuperado de la papelera',
+  paciente_eliminado: 'Paciente eliminado definitivamente',
+  paciente_eliminado_por_plazo: 'Paciente eliminado al vencer la papelera',
+};
+
+/**
+ * Deja en la bitácora un cambio de estado del paciente. SIN throttle (cada uno es un hecho
+ * distinto y auditable) y con el adaptador de quien llama, para que quede dentro de su misma
+ * transacción: si el cambio se revierte, el registro también.
+ */
+export async function logPatientLifecycle(
+  actorUserId: string,
+  patientId: string,
+  action: PatientLifecycleAction,
+  at: Date = new Date(),
+  db: DatabaseAdapter = getDatabaseAdapter(),
+): Promise<void> {
+  await db.execute(
+    `INSERT INTO record_access_log (id, actor_user_id, patient_id, area, action, created_at)
+     VALUES (?, ?, ?, 'ajustes', ?, ?)`,
+    [randomUUID(), actorUserId, patientId, action, at.toISOString()],
   );
 }
 

@@ -18,6 +18,8 @@ import {
 import { formatMoney } from '@/shared/domain/currencies';
 import { Badge, EmptyState } from '@/components/ui';
 import { MessageBodyView } from '@/components/MessageBodyView';
+import { TagChip, tagHue } from '@/components/TagChips';
+import { MoreMenu } from '@/components/MoreMenu';
 import {
   getInvoiceMessageAction,
   markBookingPaidAction,
@@ -44,11 +46,17 @@ export function PaymentsTable({
   entries,
   knownTags,
   nowIso,
+  simple = false,
+  mail = false,
 }: {
   entries: PaymentsLedgerEntry[];
   knownTags: string[];
   /** Momento de referencia (del servidor) para marcar pagos vencidos sin desajuste de hidratación. */
   nowIso: string;
+  /** Programa de PC: una acción por fila («Registrar pago») y el resto bajo «⋯». */
+  simple?: boolean;
+  /** Programa de PC: hay un correo conectado, así que recordatorios y recibos pueden salir. */
+  mail?: boolean;
 }) {
   const [payTarget, setPayTarget] = useState<PaymentsLedgerEntry | null>(null);
   const [unpayTarget, setUnpayTarget] = useState<PaymentsLedgerEntry | null>(null);
@@ -57,24 +65,32 @@ export function PaymentsTable({
   const [remindedIds, setRemindedIds] = useState<Set<string>>(new Set());
   const [invoicedIds, setInvoicedIds] = useState<Map<string, string>>(new Map());
   const [error, setError] = useState<string | null>(null);
+  // Con el menú «⋯» el botón ya no puede cambiar de texto: el resultado se dice arriba.
+  const [notice, setNotice] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
   const sendReminder = (entry: PaymentsLedgerEntry) => {
     setError(null);
+    setNotice(null);
     startTransition(async () => {
       const result = await sendPaymentReminderAction({ bookingId: entry.bookingId });
       if (!result.ok) setError(result.error ?? 'No se pudo enviar el recordatorio.');
-      else setRemindedIds((prev) => new Set(prev).add(entry.bookingId));
+      else {
+        setRemindedIds((prev) => new Set(prev).add(entry.bookingId));
+        setNotice(`Recordatorio de pago enviado a ${entry.patientName}.`);
+      }
     });
   };
 
   const sendInvoice = (entry: PaymentsLedgerEntry) => {
     setError(null);
+    setNotice(null);
     startTransition(async () => {
       const result = await sendInvoiceAction({ bookingId: entry.bookingId });
       if (!result.ok) setError(result.error ?? 'No se pudo enviar el recibo.');
       else if (result.folio) {
         setInvoicedIds((prev) => new Map(prev).set(entry.bookingId, result.folio ?? ''));
+        setNotice(`Recibo ${result.folio} enviado a ${entry.patientName}.`);
       }
     });
   };
@@ -93,6 +109,9 @@ export function PaymentsTable({
       {error ? (
         <div className="border-b border-line bg-danger-soft px-4 py-2 text-sm text-danger">{error}</div>
       ) : null}
+      {simple && notice && !error ? (
+        <div role="status" className="border-b border-line bg-success-soft px-4 py-2 text-sm text-success">{notice}</div>
+      ) : null}
       <table className="w-full min-w-[920px] text-left text-sm">
         <thead>
           <tr className="border-b border-line bg-bg text-xs font-semibold uppercase tracking-wide text-ink-soft">
@@ -102,7 +121,7 @@ export function PaymentsTable({
             <th className="px-4 py-3">Sesión</th>
             <th className="px-4 py-3">Pago</th>
             <th className="px-4 py-3">Etiquetas</th>
-            <th className="px-4 py-3 text-right">Acciones</th>
+            <th className="px-4 py-3 text-right">{simple ? <span className="sr-only">Acciones</span> : 'Acciones'}</th>
           </tr>
         </thead>
         <tbody>
@@ -178,18 +197,40 @@ export function PaymentsTable({
                             {tag}
                           </button>
                         ) : (
-                          <span
-                            key={tag}
-                            className="rounded-full bg-primary-light px-2 py-0.5 text-xs font-medium text-primary"
-                          >
-                            {tag}
-                          </span>
+                          <TagChip key={tag} tag={tag} />
                         ),
                       )
                     )}
                   </div>
                 </td>
                 <td className="px-4 py-3">
+                  {simple ? (
+                    <div className="flex items-center justify-end gap-1">
+                      {paid ? null : (
+                        <button
+                          type="button"
+                          disabled={pending}
+                          onClick={() => setPayTarget(entry)}
+                          className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-primary-dark disabled:opacity-50"
+                        >
+                          <Receipt size={13} /> Registrar pago
+                        </button>
+                      )}
+                      <MoreMenu
+                        label={`Más acciones para la sesión de ${entry.patientName}`}
+                        items={[
+                          ...(paid && mail
+                            ? [{ label: sentFolio || entry.invoiceFolio ? 'Reenviar recibo por correo' : 'Enviar recibo por correo', icon: <FileText />, onSelect: () => sendInvoice(entry) }]
+                            : []),
+                          ...(!paid && mail
+                            ? [{ label: remindedIds.has(entry.bookingId) ? 'Volver a enviar recordatorio' : 'Enviar recordatorio por correo', icon: <BellRing />, onSelect: () => sendReminder(entry) }]
+                            : []),
+                          { label: 'Etiquetas del paciente', icon: <Tags />, onSelect: () => setTagsTarget(entry) },
+                          ...(paid ? [{ label: 'Quitar pago', icon: <Undo2 />, tone: 'danger' as const, onSelect: () => setUnpayTarget(entry) }] : []),
+                        ]}
+                      />
+                    </div>
+                  ) : (
                   <div className="flex flex-wrap items-center justify-end gap-1.5">
                     {paid ? (
                       <>
@@ -245,6 +286,7 @@ export function PaymentsTable({
                       <Tags size={13} /> Etiquetas
                     </button>
                   </div>
+                  )}
                 </td>
               </tr>
             );
@@ -253,7 +295,7 @@ export function PaymentsTable({
       </table>
 
       {payTarget ? (
-        <MarkPaidModal entry={payTarget} onClose={() => setPayTarget(null)} onError={setError} />
+        <MarkPaidModal entry={payTarget} title={simple ? 'Registrar pago' : 'Marcar como pagada'} onClose={() => setPayTarget(null)} onError={setError} />
       ) : null}
       {unpayTarget ? (
         <ConfirmRemovePaymentModal
@@ -457,10 +499,12 @@ function InvoiceMessageModal({
 
 function MarkPaidModal({
   entry,
+  title,
   onClose,
   onError,
 }: {
   entry: PaymentsLedgerEntry;
+  title: string;
   onClose: () => void;
   onError: (message: string | null) => void;
 }) {
@@ -482,7 +526,7 @@ function MarkPaidModal({
   };
 
   return (
-    <ModalShell title="Marcar como pagada" onClose={onClose}>
+    <ModalShell title={title} onClose={onClose}>
       <p className="mb-4 text-sm text-ink-soft">
         Sesión de <span className="font-medium text-ink">{entry.patientName}</span> ·{' '}
         {money(entry.chargeAmount, entry.currency)}
@@ -582,16 +626,13 @@ function TagsModal({
           <p className="text-sm text-ink-soft">El paciente no tiene etiquetas.</p>
         ) : (
           tags.map((tag) => (
-            <span
-              key={tag}
-              className="inline-flex items-center gap-1 rounded-full bg-primary-light px-2.5 py-1 text-xs font-medium text-primary"
-            >
-              {tag}
+            <span key={tag} className="ei-tag" data-hue={tagHue(tag)}>
+              <span>{tag}</span>
               <button
                 type="button"
                 aria-label={`Quitar ${tag}`}
                 onClick={() => setTags((prev) => prev.filter((existing) => existing !== tag))}
-                className="rounded-full p-0.5 hover:bg-primary hover:text-white"
+                className="-mr-1 rounded-full p-0.5 opacity-70 transition hover:bg-ink/10 hover:opacity-100"
               >
                 <X size={11} />
               </button>

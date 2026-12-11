@@ -48,6 +48,28 @@ Mi participación en este proceso es completamente voluntaria. Puedo negarme a r
 7. ACEPTACIÓN
 Declaro que leí (o me fue leído) este documento, que comprendí su contenido, que pude formular preguntas y que estas fueron resueltas satisfactoriamente. En constancia, otorgo mi consentimiento informado el día {{fecha}}.`;
 
+/** Una cláusula final más larga que esto no se mueve entera a la hoja de la firma. */
+const CLOSING_MAX_LENGTH = 1200;
+
+/**
+ * Separa la cláusula final (lo que sigue a la última línea en blanco) del resto del
+ * documento. Al imprimir, esa cláusula no se parte y viaja con la firma: la hoja de la
+ * firma nunca queda en blanco, siempre lleva el cierre del documento que se firma.
+ *
+ * Sin línea en blanco, o con un cierre tan largo que moverlo entero dejaría un hueco en
+ * la hoja anterior, no se separa nada (`closing` vacío) y el documento fluye como siempre.
+ */
+export function splitConsentClosing(body: string): { body: string; closing: string } {
+  const text = body.trimEnd();
+  const separators = [...text.matchAll(/\n[^\S\n]*\n\s*/g)];
+  const last = separators[separators.length - 1];
+  if (!last) return { body: text, closing: '' };
+  const before = text.slice(0, last.index).trimEnd();
+  const closing = text.slice(last.index + last[0].length);
+  if (!before || closing.length > CLOSING_MAX_LENGTH) return { body: text, closing: '' };
+  return { body: before, closing };
+}
+
 export type ConsentVariable = 'paciente' | 'profesional' | 'cedula' | 'fecha';
 
 /**

@@ -10,8 +10,10 @@ import { GetLatestPatientConsent } from '@/contexts/clinical-records/application
 import { SqlitePatientConsentRepository } from '@/contexts/clinical-records/infrastructure/persistence/SqlitePatientConsentRepository';
 import { isConsentGranted } from '@/contexts/clinical-records/domain/value-objects/consentStatus';
 import { Badge } from '@/components/ui';
+import { TagChips } from '@/components/TagChips';
 import { PatientTabs } from './PatientTabs';
 import { auditExpedienteAccess } from './expedienteGuard';
+import { isDesktopEdition, locallyRecordedMessageChannels } from '@/shared/infrastructure/config/desktopEdition';
 
 function initialsOf(name: string): string {
   return name
@@ -65,6 +67,7 @@ export default async function PatientLayout({
   // asistente.
   if (!summaryOnly) await auditExpedienteAccess(id);
 
+  const desktop = isDesktopEdition();
   const age = patient.birthDate ? differenceInYears(new Date(), new Date(patient.birthDate)) : null;
 
   // Aviso (NO bloqueante) de consentimiento: solo en la vista del tratante dueño (quien
@@ -106,12 +109,8 @@ export default async function PatientLayout({
             ) : null}
           </div>
           {patient.tags.length > 0 ? (
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {patient.tags.map((tag) => (
-                <Badge key={tag} tone="primary">
-                  {tag}
-                </Badge>
-              ))}
+            <div className="mt-2">
+              <TagChips tags={patient.tags} />
             </div>
           ) : null}
         </div>
@@ -163,7 +162,13 @@ export default async function PatientLayout({
           </Link>
         </div>
       ) : null}
-      <PatientTabs patientId={id} clinicalAccess={!assistantView} coverage={summaryOnly} />
+      <PatientTabs
+        patientId={id}
+        clinicalAccess={!assistantView}
+        coverage={summaryOnly}
+        simple={desktop}
+        mail={desktop && !(await locallyRecordedMessageChannels(access.ownerUserId)).includes('email')}
+      />
       <div className="mt-6">{children}</div>
     </div>
   );

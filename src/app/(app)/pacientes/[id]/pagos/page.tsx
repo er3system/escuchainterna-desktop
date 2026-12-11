@@ -62,7 +62,7 @@ export default async function PatientPagosPage({
                 className={`font-bold text-warning ${pendingLines.length > 1 ? 'text-xl' : 'text-2xl'}`}
               >
                 {formatMoney(line.amount, line.currency)}{' '}
-                <span className="text-sm font-semibold text-warning/70">{line.currency}</span>
+                <span className="text-sm font-semibold text-warning">{line.currency}</span>
               </p>
             ))}
           </div>

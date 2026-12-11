@@ -17,11 +17,13 @@ import {
   sessionKindForTemplateId,
   sessionTemplateForKind,
 } from '@/contexts/clinical-records/domain/sessionTemplates';
-import type { ClinicalSection } from '@/shared/infrastructure/persistence/builtinTemplates';
+import { guidedNoteLabel, sessionNoteSections } from '@/contexts/clinical-records/domain/guidedNote';
 import { requireSessionUserId } from '@/shared/infrastructure/auth/session';
 import { SessionEditor } from './SessionEditor';
 import { AiPanel } from './AiPanel';
 import { SuggestionsPanel } from './SuggestionsPanel';
+import { GuidedNoteWorkspace } from './GuidedNoteWorkspace';
+import { loadGuidedNoteWorkspaceData } from './guidedNoteWorkspaceData';
 
 export default async function NotaSesionPage({
   params,
@@ -47,10 +49,19 @@ export default async function NotaSesionPage({
   // añadidos (sections_json) se concatenan al formulario base de la plantilla.
   const sessionKind = sessionKindForTemplateId(primitives.templateId);
   const sessionTemplate = sessionKind ? sessionTemplateForKind(sessionKind) : null;
-  const sessionSections: ClinicalSection[] = [
-    ...(sessionTemplate?.sections ?? []),
-    ...(primitives.sections ?? []),
-  ];
+  const sessionSections = sessionNoteSections(primitives);
+
+  // Nota guiada (modelo + formato): se abre en su espacio de trabajo con la guía
+  // visual. Las sesiones clásicas conservan su editor de siempre.
+  const guideLabel = guidedNoteLabel(primitives);
+  const guided =
+    primitives.noteFormat && primitives.modelKey
+      ? {
+          model: primitives.modelKey,
+          format: primitives.noteFormat,
+          data: await loadGuidedNoteWorkspaceData(ownerUserId, primitives),
+        }
+      : null;
 
   const recordOptions = (
     await new ListClinicalRecords(
@@ -75,6 +86,7 @@ export default async function NotaSesionPage({
           <ArrowLeft size={16} /> Volver al expediente
         </Link>
         {sessionKind ? <Badge tone="primary">{SESSION_KIND_LABELS[sessionKind]}</Badge> : null}
+        {guideLabel ? <Badge tone="primary">{guideLabel}</Badge> : null}
       </div>
 
       {supervisorReviews.length > 0 ? (
@@ -104,6 +116,36 @@ export default async function NotaSesionPage({
         </div>
       ) : null}
 
+      {guided ? (
+        <div className="space-y-4">
+          <GuidedNoteWorkspace
+            noteId={noteId}
+            patientId={id}
+            patientName={guided.data.patientName}
+            createdAt={primitives.createdAt}
+            initialTitle={primitives.title}
+            initialContent={primitives.content}
+            initialAnswers={primitives.answers}
+            initialModel={guided.model}
+            initialFormat={guided.format}
+            initialDraft={primitives.draft === true}
+            defaults={guided.data.defaults}
+            booking={guided.data.booking}
+            nextToday={guided.data.nextToday}
+            blocks={primitives.sections ?? []}
+            backHref={`/pacientes/${id}/historia?vista=evolucion&sesion=${noteId}`}
+          />
+          <details className="rounded-card border border-line bg-surface shadow-card">
+            <summary className="cursor-pointer list-none px-4 py-3 text-sm font-semibold text-ink-soft hover:text-ink">
+              Herramientas de IA sobre esta nota (preguntar, sugerencias para la historia clínica)
+            </summary>
+            <div className="grid gap-4 border-t border-line p-4 xl:grid-cols-2">
+              <SuggestionsPanel noteId={noteId} patientId={id} records={recordOptions} provider={provider} />
+              <AiPanel noteId={noteId} patientId={id} provider={provider} initialQuestions={questions} />
+            </div>
+          </details>
+        </div>
+      ) : (
       <div className="grid gap-4 xl:grid-cols-5">
         <div className="space-y-4 xl:col-span-3">
           <SessionEditor
@@ -126,6 +168,7 @@ export default async function NotaSesionPage({
           <AiPanel noteId={noteId} patientId={id} provider={provider} initialQuestions={questions} />
         </div>
       </div>
+      )}
     </div>
   );
 }

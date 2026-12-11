@@ -19,7 +19,8 @@ export interface SessionTemplate {
   sections: ClinicalSection[];
 }
 
-const RIESGO_NIVEL_OPTIONS = ['Sin riesgo', 'Bajo', 'Moderado', 'Alto'];
+/** Niveles del chequeo rápido de riesgo por sesión (compartidos con la nota guiada). */
+export const RIESGO_NIVEL_OPTIONS = ['Sin riesgo', 'Bajo', 'Moderado', 'Alto'];
 
 const PRIMERA_SESION: SessionTemplate = {
   id: 'session-primera',

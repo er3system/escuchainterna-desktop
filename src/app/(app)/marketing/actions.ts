@@ -11,6 +11,7 @@ import { SqliteRecipientDirectory } from '@/contexts/marketing/infrastructure/pe
 import { OutboxEmailDispatcher } from '@/contexts/marketing/infrastructure/outbox/OutboxEmailDispatcher';
 import { SqlitePractitionerProfileRepository } from '@/contexts/practitioner/infrastructure/persistence/SqlitePractitionerProfileRepository';
 import { forbidAssistantRole, forbidProfessorRole } from '@/shared/infrastructure/auth/dataOwner';
+import { isDesktopEdition } from '@/shared/infrastructure/config/desktopEdition';
 
 export interface MarketingActionState {
   ok?: string;
@@ -29,7 +30,8 @@ async function senderInfo(ownerUserId: string): Promise<{ senderName: string; sc
   const baseUrl = process.env.APP_URL ?? 'http://localhost:3000';
   return {
     senderName: profile?.fullName || 'Tu profesional',
-    scheduleLink: `${baseUrl}/reservar/${profile?.publicSlug ?? ''}`,
+    // Programa de PC: no hay página pública de reservas; la variable queda vacía.
+    scheduleLink: isDesktopEdition() ? '' : `${baseUrl}/reservar/${profile?.publicSlug ?? ''}`,
   };
 }
 

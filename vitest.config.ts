@@ -3,6 +3,8 @@ import tsconfigPaths from 'vite-tsconfig-paths';
 
 export default defineConfig({
   plugins: [tsconfigPaths()],
+  // tsconfig conserva el JSX para Next; las pruebas que importan componentes lo compilan aquí.
+  oxc: { jsx: { runtime: 'automatic' } },
   test: {
     include: ['tests/unit/**/*.spec.ts'],
     environment: 'node',

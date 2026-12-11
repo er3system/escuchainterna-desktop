@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import { Card, PageHeader } from '@/components/ui';
 import { ImportWizard } from './ImportWizard';
+import { isDesktopEdition } from '@/shared/infrastructure/config/desktopEdition';
 
 const TEMPLATE_ROWS = [
   'nombre,correo,telefono,lada,fecha_nacimiento,genero,contacto_emergencia,telefono_emergencia,notas,Programa,Semestre',
@@ -49,7 +50,7 @@ export default function ImportarPacientesPage() {
         </ol>
         <p className="mt-3 text-xs text-ink-soft">
           Las fechas aceptan AAAA-MM-DD y DD/MM/AAAA. Los teléfonos inválidos no detienen la
-          importación, pero sin un teléfono válido el paciente no recibirá mensajes de WhatsApp.{' '}
+          importación{isDesktopEdition() ? '.' : ', pero sin un teléfono válido el paciente no recibirá mensajes de WhatsApp.'}{' '}
           <a href={templateHref} download="plantilla-pacientes.csv" className="font-medium text-primary dark:text-accent-2 hover:underline">
             Descargar plantilla CSV de ejemplo
           </a>

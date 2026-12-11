@@ -18,7 +18,7 @@ export class AskNotesQuestion {
     const trimmed = question.trim();
     if (trimmed === '') throw new Error('Escribe una pregunta para la IA.');
 
-    const response = await this.insights.answerQuestion(note.currentContent(), trimmed);
+    const response = await this.insights.answerQuestion(note.narrative(), trimmed);
     const interaction: AiInteraction = {
       id: randomUUID(),
       sessionNoteId: noteId,

@@ -31,7 +31,7 @@ export function CopyLinkButton({ path }: { path: string }) {
   );
 }
 
-export function AgendaRowActions({ agendaId, active }: { agendaId: string; active: boolean }) {
+export function AgendaRowActions({ agendaId, active, publicBooking = true }: { agendaId: string; active: boolean; publicBooking?: boolean }) {
   const router = useRouter();
   const [confirmDeactivate, setConfirmDeactivate] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -87,7 +87,7 @@ export function AgendaRowActions({ agendaId, active }: { agendaId: string; activ
         >
           <p className="text-lg font-bold text-ink">¿Estás seguro?</p>
           <p className="mt-1 text-sm text-ink-soft">
-            Los pacientes ya no podrán reservar con esta agenda desde la página pública. Las
+            {publicBooking ? 'Los pacientes ya no podrán reservar con esta agenda desde la página pública.' : 'Ya no podrás elegir esta agenda al crear una cita.'} Las
             reservaciones existentes no se modifican.
           </p>
           {error ? <p className="mt-3 text-sm text-danger">{error}</p> : null}

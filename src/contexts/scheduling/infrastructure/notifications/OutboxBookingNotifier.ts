@@ -9,6 +9,7 @@ import { writeWhatsappOrOmit } from '@/shared/infrastructure/message-billing/WaB
 import { patientReminderChannels } from '@/shared/infrastructure/outbox/reminderPreferences';
 import { wrapEmailBodyForOwner } from '@/shared/infrastructure/email-themes/wrapEmailBodyForOwner';
 import { getAppBaseUrl } from '@/shared/infrastructure/config/appBaseUrl';
+import { isDesktopEdition } from '@/shared/infrastructure/config/desktopEdition';
 import type { BookingNotifier, SessionNotificationData } from '../../domain/BookingNotifier';
 
 /** Liga de pago: página pública de la sesión (/sesion/<id>), base APP_BASE_URL. */
@@ -28,7 +29,16 @@ export class OutboxBookingNotifier implements BookingNotifier {
     private readonly db: DatabaseAdapter = getDatabaseAdapter(),
   ) {}
 
-  public async sessionBooked(data: SessionNotificationData): Promise<void> {
+  /**
+   * Programa de PC: la página de la sesión y la videollamada simulada solo abren en esta
+   * máquina, así que ningún aviso al paciente las lleva (también en citas ya guardadas).
+   */
+  private static deliverable(data: SessionNotificationData): SessionNotificationData {
+    return isDesktopEdition() ? { ...data, meetUrl: null, showPaymentLink: false } : data;
+  }
+
+  public async sessionBooked(input: SessionNotificationData): Promise<void> {
+    const data = OutboxBookingNotifier.deliverable(input);
     const body = [
       '✅ Sesión agendada',
       `Ha agendado una sesión con *${data.practitionerName || 'su profesional'}*.`,
@@ -41,7 +51,8 @@ export class OutboxBookingNotifier implements BookingNotifier {
     await this.dispatch('sesion_agendada', 'Sesión agendada', body, data);
   }
 
-  public async sessionRescheduled(data: SessionNotificationData): Promise<void> {
+  public async sessionRescheduled(input: SessionNotificationData): Promise<void> {
+    const data = OutboxBookingNotifier.deliverable(input);
     const body = [
       '🔄 Sesión reagendada',
       `Su sesión con *${data.practitionerName || 'su profesional'}* ha cambiado de fecha y hora.`,
@@ -69,7 +80,8 @@ export class OutboxBookingNotifier implements BookingNotifier {
     await this.dispatch('sesion_cancelada', 'Sesión cancelada', body, data);
   }
 
-  public async sessionReminder(data: SessionNotificationData): Promise<void> {
+  public async sessionReminder(input: SessionNotificationData): Promise<void> {
+    const data = OutboxBookingNotifier.deliverable(input);
     const body = [
       '⏰ Recordatorio de sesión',
       `Hola ${data.patient.fullName}, te recordamos tu sesión con *${data.practitionerName || 'tu profesional'}*.`,

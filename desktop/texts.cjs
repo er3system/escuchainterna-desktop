@@ -1,0 +1,227 @@
+// Textos de la parte nativa del programa (menús, diálogos de Windows y avisos de error),
+// en español e inglés. La consulta informa su idioma (`<html lang>`) y la ventana lo sigue.
+// Una prueba comprueba que los dos idiomas tienen las mismas claves y que todo error que
+// lanza la parte nativa tiene traducción.
+
+const LANGUAGES = ['es', 'en'];
+const LANGUAGE_COOKIE = 'ei-lang';
+
+function parseLanguage(value) {
+  return LANGUAGES.includes(value) ? value : null;
+}
+
+/** Primer idioma del sistema que sea español o inglés; si no hay ninguno, español. */
+function systemLanguage(locales) {
+  for (const locale of Array.isArray(locales) ? locales : []) {
+    const language = parseLanguage(String(locale).toLowerCase().split(/[-_]/)[0]);
+    if (language) return language;
+  }
+  return 'es';
+}
+
+const TEXTS = {
+  es: {
+    menuBarLabel: 'Menú del programa',
+    cancel: 'Cancelar',
+    busy: 'Hay otra operación de datos en curso.',
+    busyOther: 'Hay otra operación en curso. Espera a que termine.',
+    startFailed: 'No se pudo iniciar EscuchaInterna',
+    external: { title: 'Abrir enlace externo', message: host => `Abrir ${host} en tu navegador`, open: 'Abrir navegador' },
+    password: { restoreTitle: 'Restaurar respaldo', createTitle: 'Crear respaldo' },
+    menu: {
+      file: 'Archivo', dataFolder: 'Abrir carpeta de datos', catalogsFolder: 'Abrir carpeta de catálogos', sync: 'Sincronización con Google Drive…', prepareDrive: 'Preparar carpeta en Mi unidad…',
+      createBackup: 'Crear respaldo cifrado…', restoreBackup: 'Restaurar respaldo…', savePdf: 'Guardar PDF…', print: 'Imprimir…', quit: 'Salir',
+      edit: 'Edición', undo: 'Deshacer', redo: 'Rehacer', cut: 'Cortar', copy: 'Copiar', paste: 'Pegar', selectAll: 'Seleccionar todo',
+      view: 'Vista', reload: 'Recargar', actualSize: 'Tamaño original', zoomIn: 'Acercar', zoomOut: 'Alejar', fullScreen: 'Pantalla completa',
+      help: 'Ayuda', guide: 'Guía de uso en PC', support: 'Apoyar a Laroc en Ko-fi', source: 'Código y contribuciones en GitHub', about: 'Acerca de EscuchaInterna',
+    },
+    about: {
+      detail: workspace => `Aplicación local de código abierto. Los datos de la consulta se guardan en esta PC y las actualizaciones no los mueven.\n\nCarpeta de datos: ${workspace}`,
+      previous: (count, latest) => `\n\nConsultas anteriores conservadas junto a ella: ${count} (la más reciente: ${latest}).`,
+    },
+    pdf: { title: 'Guardar PDF', failed: 'No se pudo guardar el PDF. Inténtalo de nuevo.', filter: 'Documento PDF' },
+    connect: {
+      pickerTitle: 'Crea o selecciona EscuchaInterna en Mi unidad · disponible sin conexión',
+      noSingleDrive: 'No se encontró una única Mi unidad de Google Drive en esta PC. Elige la carpeta a mano.',
+    },
+    useDrive: {
+      noSingle: 'No se encontró una única Mi unidad.',
+      noSingleDetail: 'Inicia sesión en Drive para escritorio. Si usas una carpeta reflejada o varias cuentas, selecciónala desde Sincronización con Google Drive.',
+      reconnect: 'Vuelve a conectar la carpeta desde Sincronización con Google Drive.',
+      reconnectDetail: 'Windows no pudo leer la configuración guardada. Tu consulta se conserva.',
+      title: 'Usar Mi unidad', message: '¿Preparar tu carpeta de sincronización en Google Drive?',
+      detail: destination => `Se copiarán solo las versiones cifradas a:\n${destination}\n\nLa carpeta original se conserva y se reutiliza tu contraseña guardada. Marca la carpeta nueva disponible sin conexión en Drive. Después publica los cambios guardados de la consulta.`,
+      confirm: 'Usar Mi unidad', errorTitle: 'Preparar Drive', failed: 'No se pudo preparar la carpeta. La consulta se conserva.',
+    },
+    sync: {
+      title: 'Sincronización cifrada',
+      receiveQuestion: '¿Usar en esta PC la versión seleccionada de Drive?', publishQuestion: '¿Publicar tu consulta completa en la carpeta de Drive?',
+      localChanges: 'Este equipo contiene cambios propios. ',
+      receiveDetail: 'Se reemplazará el espacio completo, incluidas todas las cuentas, expedientes y archivos. La consulta actual se conservará íntegra en una carpeta anterior. Las versiones de Drive se conservan; no se combinan expedientes automáticamente. Guarda cualquier formulario antes de continuar.',
+      publishDetail: 'Se copiarán todas las cuentas, expedientes, archivos y claves dentro de un archivo cifrado. Guarda primero tus formularios. Espera a que Google Drive termine de subirlo antes de continuar en otra PC.',
+      receiveConfirm: 'Conservar copia y recibir', publishConfirm: 'Publicar versión cifrada',
+      received: 'La consulta recibida está lista.', unchanged: 'No hay cambios nuevos que publicar.', published: 'Versión cifrada guardada en la carpeta.',
+      receivedDetail: previous => `La consulta anterior se conserva en:\n${previous}\n\nUsa la cuenta de la consulta recibida para iniciar sesión.`,
+      publishedDetail: 'Google Drive realiza la subida. Comprueba su estado y espera a que termine; EscuchaInterna no confirma la entrega a la nube.',
+      errorTitle: 'No se pudo sincronizar', failed: 'Los datos de la consulta se conservan.',
+      onlySyncScreen: 'Esta operación solo está disponible en la pantalla de sincronización del programa.',
+      disconnectTitle: 'Desconectar sincronización', disconnectQuestion: '¿Desconectar esta PC de la carpeta?',
+      disconnectDetail: 'La consulta local y las versiones cifradas en Drive se conservan.', disconnectConfirm: 'Desconectar',
+      noFolder: 'Conecta primero una carpeta de sincronización.',
+    },
+    consent: { onlyConsentScreen: 'Selecciona la carpeta desde Consentimientos.', pickerTitle: 'Carpeta privada de recepción de consentimientos · distinta de los respaldos' },
+    backup: {
+      restorePicker: 'Restaurar consulta', savePicker: 'Guardar respaldo cifrado', filter: 'Respaldo cifrado EscuchaInterna',
+      outsideData: 'Guarda y abre respaldos fuera de la carpeta de datos de la aplicación.', tooLarge: 'El archivo supera el tamaño máximo de respaldo.',
+      restoreTitle: 'Restaurar consulta', restoreMessage: 'Se reemplazará tu consulta por el respaldo seleccionado.',
+      restoreDetail: 'La consulta actual se conservará completa en una carpeta anterior. Cierra los formularios sin guardar antes de continuar.', restoreConfirm: 'Restaurar consulta',
+      createTitle: 'Crear respaldo completo', createMessage: 'La consulta se cerrará brevemente para copiarla completa.',
+      createDetail: 'Guarda primero los formularios que tengas abiertos.', createConfirm: 'Crear respaldo',
+      restoredTitle: 'Consulta restaurada', savedTitle: 'Respaldo guardado', restored: 'El respaldo se restauró completo.', saved: 'El respaldo cifrado está listo.',
+      restoredDetail: previous => `La consulta anterior se conserva en: ${previous}`,
+      savedDetail: 'Guarda este archivo y su contraseña por separado. Incluye tus archivos y claves para poder restaurar en otra PC.',
+      errorTitle: 'Respaldo de la consulta', failed: 'No se pudo completar la operación. Los datos se conservan.',
+    },
+    recovery: { onlyLogin: 'La recuperación solo está disponible desde el inicio de sesión del programa.' },
+    invalidPdfName: 'Nombre de documento inválido.',
+    pdfOnlyMain: 'Guarda el PDF desde la ventana principal de EscuchaInterna.',
+  },
+  en: {
+    menuBarLabel: 'Program menu',
+    cancel: 'Cancel',
+    busy: 'Another data operation is in progress.',
+    busyOther: 'Another operation is in progress. Wait for it to finish.',
+    startFailed: 'EscuchaInterna could not start',
+    external: { title: 'Open external link', message: host => `Open ${host} in your browser`, open: 'Open browser' },
+    password: { restoreTitle: 'Restore backup', createTitle: 'Create backup' },
+    menu: {
+      file: 'File', dataFolder: 'Open data folder', catalogsFolder: 'Open catalogs folder', sync: 'Sync with Google Drive…', prepareDrive: 'Prepare folder in My Drive…',
+      createBackup: 'Create encrypted backup…', restoreBackup: 'Restore backup…', savePdf: 'Save PDF…', print: 'Print…', quit: 'Exit',
+      edit: 'Edit', undo: 'Undo', redo: 'Redo', cut: 'Cut', copy: 'Copy', paste: 'Paste', selectAll: 'Select all',
+      view: 'View', reload: 'Reload', actualSize: 'Actual size', zoomIn: 'Zoom in', zoomOut: 'Zoom out', fullScreen: 'Full screen',
+      help: 'Help', guide: 'Guide to using the PC program', support: 'Support Laroc on Ko-fi', source: 'Source code and contributions on GitHub', about: 'About EscuchaInterna',
+    },
+    about: {
+      detail: workspace => `Open-source local application. Your practice data is stored on this PC and updates do not move it.\n\nData folder: ${workspace}`,
+      previous: (count, latest) => `\n\nEarlier practices kept next to it: ${count} (most recent: ${latest}).`,
+    },
+    pdf: { title: 'Save PDF', failed: 'The PDF could not be saved. Please try again.', filter: 'PDF document' },
+    connect: {
+      pickerTitle: 'Create or select EscuchaInterna in My Drive · available offline',
+      noSingleDrive: 'A single Google Drive “My Drive” was not found on this PC. Choose the folder by hand.',
+    },
+    useDrive: {
+      noSingle: 'A single My Drive was not found.',
+      noSingleDetail: 'Sign in to Drive for desktop. If you use a mirrored folder or several accounts, select it from Sync with Google Drive.',
+      reconnect: 'Connect the folder again from Sync with Google Drive.',
+      reconnectDetail: 'Windows could not read the saved settings. Your practice is kept.',
+      title: 'Use My Drive', message: 'Prepare your sync folder in Google Drive?',
+      detail: destination => `Only the encrypted versions will be copied to:\n${destination}\n\nThe original folder is kept and your saved password is reused. Mark the new folder as available offline in Drive. Then publish the saved changes of your practice.`,
+      confirm: 'Use My Drive', errorTitle: 'Prepare Drive', failed: 'The folder could not be prepared. Your practice is kept.',
+    },
+    sync: {
+      title: 'Encrypted sync',
+      receiveQuestion: 'Use the selected Drive version on this PC?', publishQuestion: 'Publish your whole practice to the Drive folder?',
+      localChanges: 'This computer has changes of its own. ',
+      receiveDetail: 'The whole workspace will be replaced, including all accounts, records and files. The current practice will be kept intact in an earlier folder. The Drive versions are kept; records are not merged automatically. Save any open form before continuing.',
+      publishDetail: 'All accounts, records, files and keys will be copied into one encrypted file. Save your forms first. Wait for Google Drive to finish uploading it before continuing on another PC.',
+      receiveConfirm: 'Keep a copy and receive', publishConfirm: 'Publish encrypted version',
+      received: 'The received practice is ready.', unchanged: 'There are no new changes to publish.', published: 'Encrypted version saved in the folder.',
+      receivedDetail: previous => `The earlier practice is kept in:\n${previous}\n\nSign in with the account of the received practice.`,
+      publishedDetail: 'Google Drive does the upload. Check its status and wait until it finishes; EscuchaInterna does not confirm delivery to the cloud.',
+      errorTitle: 'Sync failed', failed: 'Your practice data is kept.',
+      onlySyncScreen: 'This operation is only available on the sync screen of the program.',
+      disconnectTitle: 'Disconnect sync', disconnectQuestion: 'Disconnect this PC from the folder?',
+      disconnectDetail: 'The local practice and the encrypted versions in Drive are kept.', disconnectConfirm: 'Disconnect',
+      noFolder: 'Connect a sync folder first.',
+    },
+    consent: { onlyConsentScreen: 'Select the folder from the Consent screen.', pickerTitle: 'Private folder for receiving consent forms · separate from backups' },
+    backup: {
+      restorePicker: 'Restore practice', savePicker: 'Save encrypted backup', filter: 'EscuchaInterna encrypted backup',
+      outsideData: 'Save and open backups outside the application data folder.', tooLarge: 'The file exceeds the maximum backup size.',
+      restoreTitle: 'Restore practice', restoreMessage: 'Your practice will be replaced by the selected backup.',
+      restoreDetail: 'The current practice will be kept in full in an earlier folder. Close any unsaved form before continuing.', restoreConfirm: 'Restore practice',
+      createTitle: 'Create full backup', createMessage: 'The practice will close briefly to copy it in full.',
+      createDetail: 'Save any open form first.', createConfirm: 'Create backup',
+      restoredTitle: 'Practice restored', savedTitle: 'Backup saved', restored: 'The backup was restored in full.', saved: 'The encrypted backup is ready.',
+      restoredDetail: previous => `The earlier practice is kept in: ${previous}`,
+      savedDetail: 'Keep this file and its password in separate places. It includes your files and keys so it can be restored on another PC.',
+      errorTitle: 'Practice backup', failed: 'The operation could not be completed. Your data is kept.',
+    },
+    recovery: { onlyLogin: 'Recovery is only available from the sign-in screen of the program.' },
+    invalidPdfName: 'Invalid document name.',
+    pdfOnlyMain: 'Save the PDF from the main EscuchaInterna window.',
+  },
+};
+
+// Avisos de error que lanzan los módulos nativos (en español en el código) y su versión en
+// inglés. La clave es el texto exacto del `new Error('…')` de origen.
+const ERRORS_EN = {
+  // storage.cjs
+  'Las claves de esta instalación no son válidas. Restaura un respaldo completo.': 'The keys of this installation are not valid. Restore a full backup.',
+  'Windows no pudo proteger las claves de la consulta.': 'Windows could not protect the keys of your practice.',
+  'No se pueden abrir las claves de esta instalación. Usa el mismo usuario de Windows o restaura un respaldo completo.': 'The keys of this installation cannot be opened. Use the same Windows user or restore a full backup.',
+  'La base de datos existe sin sus claves. Restaura un respaldo completo.': 'The database exists without its keys. Restore a full backup.',
+  'Ruta inválida en el respaldo.': 'Invalid path in the backup.',
+  'Archivo no permitido en el respaldo.': 'File not allowed in the backup.',
+  'Usa una contraseña de al menos 12 caracteres.': 'Use a password of at least 12 characters.',
+  'El respaldo no admite enlaces simbólicos.': 'The backup does not accept symbolic links.',
+  'La consulta supera el límite de respaldo portátil de 256 MB. Una copia manual de la carpeta completa, con la aplicación cerrada, solo funciona bajo el mismo usuario de Windows.': 'The practice exceeds the 256 MB limit for a portable backup. A manual copy of the whole folder, with the application closed, only works under the same Windows user.',
+  'Tipo de archivo no permitido en el respaldo.': 'File type not allowed in the backup.',
+  'Este archivo no es un respaldo válido de EscuchaInterna.': 'This file is not a valid EscuchaInterna backup.',
+  'Usa la contraseña completa del respaldo.': 'Use the full password of the backup.',
+  'Formato inválido.': 'Invalid format.',
+  'Archivo inválido.': 'Invalid file.',
+  'Falta la base de datos.': 'The database is missing.',
+  'Contraseña incorrecta o respaldo dañado. La consulta actual se conserva.': 'Wrong password or damaged backup. The current practice is kept.',
+  'La restauración necesita verificar la integridad de SQLite.': 'Restoring needs to verify the integrity of SQLite.',
+  'El respaldo no contiene una base de datos.': 'The backup does not contain a database.',
+  'No se pudo recuperar la consulta anterior.': 'The earlier practice could not be recovered.',
+  // synchronization.cjs
+  'La carpeta contiene una versión incompleta, dañada o incompatible. Espera a que Drive termine de sincronizar. No se han reemplazado tus datos.': 'The folder contains an incomplete, damaged or incompatible version. Wait for Drive to finish syncing. Your data has not been replaced.',
+  'La consulta no admite enlaces simbólicos al sincronizar.': 'The practice does not accept symbolic links when syncing.',
+  'Archivo no admitido en la consulta.': 'File not accepted in the practice.',
+  'Windows no pudo abrir la configuración de sincronización. Vuelve a conectar la carpeta; tu consulta se conserva.': 'Windows could not open the sync settings. Connect the folder again; your practice is kept.',
+  'Windows no pudo proteger la contraseña de sincronización.': 'Windows could not protect the sync password.',
+  'Selecciona una carpeta disponible en este equipo.': 'Select a folder that is available on this computer.',
+  'Selecciona una carpeta de Drive separada de los datos y la configuración del programa.': 'Select a Drive folder that is separate from the data and settings of the program.',
+  'Conecta primero una carpeta de sincronización.': 'Connect a sync folder first.',
+  'Usa una carpeta independiente de la original.': 'Use a folder that is independent of the original one.',
+  'La carpeta destino contiene otros archivos. Usa una carpeta vacía para esta consulta.': 'The destination folder contains other files. Use an empty folder for this practice.',
+  'Hay más de una consulta en esta carpeta. Usa una carpeta independiente para cada consulta.': 'There is more than one practice in this folder. Use a separate folder for each practice.',
+  'La contraseña de esta carpeta no coincide. La consulta actual se conserva.': 'The password of this folder does not match. The current practice is kept.',
+  'Esta carpeta supera las 1.000 versiones. Conserva una copia completa y configura una carpeta nueva.': 'This folder exceeds 1,000 versions. Keep a full copy and set up a new folder.',
+  'Hay versiones divergentes. Recibe y elige la versión que quieres continuar; todas las versiones se conservarán.': 'There are diverging versions. Receive and choose the version you want to continue with; all versions will be kept.',
+  'Hay cambios de otra PC pendientes. Recíbelos antes de publicar para conservar ambas consultas.': 'There are pending changes from another PC. Receive them before publishing to keep both practices.',
+  'Selecciona una versión válida.': 'Select a valid version.',
+  'La versión ha cambiado. Actualiza el estado antes de recibir.': 'The version has changed. Refresh the status before receiving.',
+  // runtime.cjs
+  'La base de datos del respaldo está dañada o no pertenece a EscuchaInterna. La consulta actual se conserva.': 'The database of the backup is damaged or does not belong to EscuchaInterna. The current practice is kept.',
+  'No se pudo comprobar el estado local de la consulta.': 'The local state of the practice could not be checked.',
+  'Faltan recursos del servidor. Ejecuta npm run desktop:build antes de iniciar.': 'Server resources are missing. Run npm run desktop:build before starting.',
+  'El servidor local no pudo iniciarse. Los datos de la consulta se conservan.': 'The local server could not start. Your practice data is kept.',
+  'El servidor local tardó demasiado en iniciar. Los datos de la consulta se conservan.': 'The local server took too long to start. Your practice data is kept.',
+  // data-location.cjs, consent-folder.cjs
+  'No se pudo ubicar la carpeta de datos de Windows.': 'The Windows data folder could not be located.',
+  'Cuenta inválida.': 'Invalid account.',
+  // pdf-export.cjs
+  'Abre el documento en EscuchaInterna antes de guardarlo.': 'Open the document in EscuchaInterna before saving it.',
+  'La página cambió. Vuelve al documento y pulsa Guardar PDF.': 'The page changed. Go back to the document and press Save PDF.',
+  'Guarda el documento con la extensión .pdf.': 'Save the document with the .pdf extension.',
+  // account-recovery.cjs
+  'Escribe el correo de tu cuenta local.': 'Type the email of your local account.',
+  'No hay una cuenta local con ese correo en esta PC.': 'There is no local account with that email on this PC.',
+  'No se pudo preparar la recuperación local. Inténtalo de nuevo.': 'Local recovery could not be prepared. Please try again.',
+  'Enlace de recuperación inválido.': 'Invalid recovery link.',
+};
+
+function nativeTexts(language) {
+  return TEXTS[parseLanguage(language) ?? 'es'];
+}
+
+/** El aviso de error en el idioma del programa; si no hay traducción, queda el original. */
+function translateError(message, language) {
+  return language === 'en' && typeof message === 'string' ? ERRORS_EN[message] ?? message : message;
+}
+
+module.exports = { LANGUAGES, LANGUAGE_COOKIE, TEXTS, ERRORS_EN, parseLanguage, systemLanguage, nativeTexts, translateError };

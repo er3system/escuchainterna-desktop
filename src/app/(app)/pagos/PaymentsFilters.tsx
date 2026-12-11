@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Search } from 'lucide-react';
+import { tagHue } from '@/components/TagChips';
 
 export function PaymentsFilters({ knownTags }: { knownTags: string[] }) {
   const router = useRouter();
@@ -112,13 +113,11 @@ export function PaymentsFilters({ knownTags }: { knownTags: string[] }) {
                 key={tag}
                 type="button"
                 onClick={() => toggleTag(tag)}
-                className={`rounded-full px-2.5 py-0.5 text-xs font-medium transition-colors ${
-                  active
-                    ? 'bg-primary text-white'
-                    : 'bg-primary-light text-primary hover:bg-primary hover:text-white'
-                }`}
+                aria-pressed={active}
+                data-hue={tagHue(tag)}
+                className="ei-tag"
               >
-                {tag}
+                <span>{tag}</span>
               </button>
             );
           })}

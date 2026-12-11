@@ -48,9 +48,12 @@ export function PerfilForm({
   profile,
   appUrl,
   basic = false,
+  publicBooking = true,
 }: {
   profile: PractitionerProfilePrimitives;
   appUrl: string;
+  /** false en el programa de PC: no existe página pública de reservas que compartir. */
+  publicBooking?: boolean;
   /**
    * Perfil básico (rol profesor: supervisa, no atiende): oculta modalidad,
    * tarifas, disponibilidad y liga pública, preservando esos valores con
@@ -222,8 +225,8 @@ export function PerfilForm({
             />
           </div>
           <p className="text-xs text-ink-soft">
-            La foto se guarda localmente en <code>data/uploads/perfil/</code> y aparece en tu página pública de
-            reservas. JPG, PNG o WebP, máximo 5 MB.
+            {publicBooking ? <>La foto se guarda localmente en <code>data/uploads/perfil/</code> y aparece en tu página pública de
+            reservas. </> : 'La foto se guarda en esta PC. '}JPG, PNG o WebP, máximo 5 MB.
           </p>
         </div>
 
@@ -557,6 +560,7 @@ export function PerfilForm({
       </section>
 
       {/* Liga pública */}
+      {publicBooking ? (
       <section className="rounded-card border border-line bg-surface p-5 shadow-card">
         <h2 className="mb-1 text-sm font-bold text-ink">Liga pública de reservas</h2>
         <p className="mb-3 text-xs text-ink-soft">
@@ -574,6 +578,7 @@ export function PerfilForm({
           </button>
         </div>
       </section>
+      ) : null}
       </>
       )}
 

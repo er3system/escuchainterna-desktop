@@ -1,6 +1,6 @@
 # Guía para agentes de IA y colaboradores
 
-Esta guía describe EscuchaInterna para PC 0.8.2 y el showcase público. Está pensada para continuar el desarrollo, instalar una copia de prueba y ayudar a configurar Google con el usuario. El código actual y sus pruebas tienen prioridad sobre este documento.
+Esta guía describe EscuchaInterna para PC 0.9.0 y el showcase público. Está pensada para continuar el desarrollo, instalar una copia de prueba y ayudar a configurar Google con el usuario. El código actual y sus pruebas tienen prioridad sobre este documento.
 
 Para guardar PDF sin impresora virtual, consulta [la exportación nativa](desktop-pdf-export.md). Conserva separadas las acciones de guardar e imprimir; verifica con `npm run desktop:export-smoke` en un perfil aislado.
 

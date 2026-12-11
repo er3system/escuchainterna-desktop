@@ -23,6 +23,10 @@ export interface TimelineItem {
   riesgo: string | null;
   pago: 'pagada' | 'pendiente' | null;
   blockCount: number;
+  /** Nota guiada: «modelo · formato» (p. ej. «TCC · SOAP»). */
+  guideLabel?: string | null;
+  /** Nota guiada aún sin terminar. */
+  draft?: boolean;
 }
 
 /** Tono del riesgo de una sesión (mismo criterio que el banner del Resumen). */
@@ -124,7 +128,7 @@ export function SessionTimeline({
   if (order.length === 0 && !historia) {
     return (
       <p className="rounded-card border border-dashed border-line bg-surface px-4 py-6 text-center text-xs text-ink-soft">
-        Aún no hay sesiones. Crea la primera con «Registrar sesión».
+        Aún no hay sesiones. Crea la primera con «Tomar notas de sesión».
       </p>
     );
   }
@@ -169,6 +173,8 @@ export function SessionTimeline({
                     <span className="flex min-w-0 flex-wrap items-center gap-1.5">
                       <span className="truncate text-sm font-semibold text-ink">{note.title}</span>
                       {note.hasTemplate ? <Badge tone="primary">{SESSION_KIND_LABELS[note.sessionKind]}</Badge> : null}
+                      {note.guideLabel ? <Badge tone="primary">{note.guideLabel}</Badge> : null}
+                      {note.draft ? <Badge tone="warning">Borrador</Badge> : null}
                     </span>
                     <span className="text-xs text-ink-soft">
                       {format(new Date(note.createdAt), 'd MMM', { locale: es })}

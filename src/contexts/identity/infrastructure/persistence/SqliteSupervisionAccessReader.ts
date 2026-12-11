@@ -3,6 +3,11 @@ import { getDatabaseAdapter } from '@/shared/infrastructure/persistence/SqliteAd
 import { sameConsultorioSql } from '@/shared/infrastructure/persistence/consultorioSql';
 import { decryptField } from '@/shared/infrastructure/crypto/FieldEncryption';
 import type { SupervisionCaseData } from '@/contexts/clinical-records/domain/SessionInsights';
+import {
+  SESSION_NOTE_NARRATIVE_COLUMNS,
+  sessionNoteRowNarrative,
+  type SessionNoteNarrativeRow,
+} from '@/contexts/clinical-records/infrastructure/persistence/sessionNoteRowNarrative';
 import type { SupervisionScope } from '../../domain/SupervisionLink';
 import type {
   ReviewableNote,
@@ -89,16 +94,16 @@ export class SqliteSupervisionAccessReader implements SupervisionAccessReader {
 
     const notes = scope.notas
       ? (
-          await this.db.query<{ title: string; content: string; created_at: string }>(
-            `SELECT title, content, created_at FROM session_notes
+          await this.db.query<SessionNoteNarrativeRow & { title: string; created_at: string }>(
+            `SELECT title, ${SESSION_NOTE_NARRATIVE_COLUMNS}, created_at FROM session_notes
                 WHERE owner_user_id = ? AND patient_id = ?
                 ORDER BY created_at ASC`,
             [supervisedUserId, patientId],
           )
         ).map((row) => ({
           title: row.title,
-          // Cifrado at-rest: el contenido clínico se descifra al leer.
-          content: decryptField(row.content),
+          // Cifrado at-rest: el contenido clínico se descifra al leer (nota guiada completa).
+          content: sessionNoteRowNarrative(row),
           createdAt: row.created_at,
         }))
       : [];

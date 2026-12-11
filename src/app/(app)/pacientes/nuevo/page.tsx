@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import { PageHeader } from '@/components/ui';
 import { NewPatientForm } from './NewPatientForm';
+import { isDesktopEdition } from '@/shared/infrastructure/config/desktopEdition';
 
 export default function NuevoPacientePage() {
   return (
@@ -17,7 +18,7 @@ export default function NuevoPacientePage() {
         title="Nuevo paciente"
         subtitle="Solo el nombre es obligatorio; el resto puedes completarlo después en el expediente."
       />
-      <NewPatientForm />
+      <NewPatientForm whatsapp={!isDesktopEdition()} />
     </div>
   );
 }

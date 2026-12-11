@@ -15,6 +15,8 @@ describe('migración de favoritos de publicaciones por usuario', () => {
       // mantienen referencias al borrar una cuenta.
       db.exec('CREATE TABLE patients (id TEXT PRIMARY KEY)');
       db.exec('CREATE TABLE patient_consents (id TEXT PRIMARY KEY)');
+      // v62 añade columnas a las notas de sesión (notas guiadas por modelo).
+      db.exec('CREATE TABLE session_notes (id TEXT PRIMARY KEY, owner_user_id TEXT, booking_id TEXT)');
       db.exec(`CREATE TABLE library_publications (
         id TEXT PRIMARY KEY,
         favorite INTEGER NOT NULL DEFAULT 0

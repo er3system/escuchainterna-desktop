@@ -1,5 +1,5 @@
 import type { ExpedienteInput, ExpedienteSession } from '../../domain/expedienteContent';
-import { sessionKindForTemplateId, sessionTemplateForKind } from '../../domain/sessionTemplates';
+import { guidedNoteLabel, sessionNoteSections } from '../../domain/guidedNote';
 import type { PatientDirectory } from '../../domain/repositories/PatientDirectory';
 import type { ProfessionalIdentityReader } from '../../domain/repositories/ProfessionalIdentityReader';
 import type { ClinicalRecordRepository } from '../../domain/repositories/ClinicalRecordRepository';
@@ -45,19 +45,18 @@ export async function assembleExpedienteInput(
     .filter((note) => !note.archived)
     // Orden manual de la Evolución (P8): position ASC; createdAt como desempate.
     .sort((a, b) => (a.position ?? 0) - (b.position ?? 0) || a.createdAt.localeCompare(b.createdAt))
-    .map((note) => {
-      const kind = sessionKindForTemplateId(note.templateId);
-      const baseSections = kind ? sessionTemplateForKind(kind).sections : [];
-      return {
-        title: note.title,
-        kind: note.sessionKind,
-        templateId: note.templateId,
-        date: note.createdAt,
-        content: note.content,
-        answers: note.answers,
-        sections: [...baseSections, ...(note.sections ?? [])],
-      };
-    });
+    .map((note) => ({
+      title: note.title,
+      kind: note.sessionKind,
+      templateId: note.templateId,
+      date: note.createdAt,
+      content: note.content,
+      answers: note.answers,
+      // Formulario base + secciones de la nota guiada (formato y modelo) + bloques.
+      sections: sessionNoteSections(note),
+      guideLabel: guidedNoteLabel(note),
+      draft: note.draft === true,
+    }));
 
   const diagnoses = (await sources.diagnoses.listByPatient(patientId)).map((diagnosis) => {
     const primitives = diagnosis.toPrimitives();

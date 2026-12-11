@@ -13,6 +13,11 @@ import { SqliteSupervisorReader } from '@/contexts/identity/infrastructure/persi
 import { logRecordAccess } from '@/shared/infrastructure/audit/recordAccessLog';
 import type { PatientReportPrimitives } from '@/contexts/clinical-records/domain/PatientReport';
 import { isDesktopEdition } from '@/shared/infrastructure/config/desktopEdition';
+import {
+  SESSION_NOTE_NARRATIVE_COLUMNS,
+  sessionNoteRowNarrative,
+  type SessionNoteNarrativeRow,
+} from '@/contexts/clinical-records/infrastructure/persistence/sessionNoteRowNarrative';
 
 /**
  * Capa de datos de la vista de supervisión (SOLO LECTURA).
@@ -238,10 +243,9 @@ export interface SupervisedNote {
   updatedAt: string;
 }
 
-interface NoteRow {
+interface NoteRow extends SessionNoteNarrativeRow {
   id: string;
   title: string;
-  content: string;
   created_at: string;
   updated_at: string;
 }
@@ -251,7 +255,7 @@ export async function listSupervisedNotes(
   patientId: string,
 ): Promise<SupervisedNote[]> {
   const rows = (await getDatabaseAdapter().query(
-    `SELECT id, title, content, created_at, updated_at FROM session_notes
+    `SELECT id, title, ${SESSION_NOTE_NARRATIVE_COLUMNS}, created_at, updated_at FROM session_notes
         WHERE owner_user_id = ? AND patient_id = ?
         ORDER BY updated_at DESC`,
     [supervisedUserId, patientId],
@@ -259,8 +263,9 @@ export async function listSupervisedNotes(
   return rows.map((row) => ({
     id: row.id,
     title: row.title,
-    // Cifrado at-rest (v3 §1.1): el contenido clínico se descifra al leer.
-    content: decryptField(row.content),
+    // Cifrado at-rest (v3 §1.1): el contenido clínico se descifra al leer. Las notas
+    // guiadas se leen completas (formato + guía del modelo), no solo su texto libre.
+    content: sessionNoteRowNarrative(row),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   }));
@@ -272,7 +277,7 @@ export async function requireSupervisedNote(
   noteId: string,
 ): Promise<SupervisedNote> {
   const row = (await getDatabaseAdapter().queryRow(
-    `SELECT id, title, content, created_at, updated_at FROM session_notes
+    `SELECT id, title, ${SESSION_NOTE_NARRATIVE_COLUMNS}, created_at, updated_at FROM session_notes
         WHERE id = ? AND owner_user_id = ? AND patient_id = ?`,
     [noteId, supervisedUserId, patientId],
   )) as NoteRow | null;
@@ -280,7 +285,7 @@ export async function requireSupervisedNote(
   return {
     id: row.id,
     title: row.title,
-    content: decryptField(row.content),
+    content: sessionNoteRowNarrative(row),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };

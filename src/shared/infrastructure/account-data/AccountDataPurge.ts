@@ -22,6 +22,9 @@ const CLINICAL_TABLES = [
   // con el dueño saliente y el sweep los borraba en silencio (la salvaguarda no los veía).
   'patient_notes',
   'patient_assessments',
+  // Papelera de pacientes (v63): un paciente eliminado sigue siendo expediente clínico hasta
+  // que vence su plazo. Sin esto el sweep borraría la papelera con la cuenta, en silencio.
+  'deleted_patients',
 ] as const;
 
 export interface ClinicalDataCount {
@@ -51,7 +54,7 @@ export async function countClinicalData(userId: string): Promise<ClinicalDataCou
   const get = (t: string) => byTable.get(t) ?? 0;
   const total = [...byTable.values()].reduce((sum, n) => sum + n, 0);
   return {
-    patients: get('patients'),
+    patients: get('patients') + get('deleted_patients'),
     records: get('clinical_records'),
     notes: get('session_notes'),
     diagnoses: get('diagnoses'),

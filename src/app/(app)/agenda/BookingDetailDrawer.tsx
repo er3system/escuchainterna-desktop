@@ -15,6 +15,7 @@ import {
   Mail,
   MapPin,
   MessageSquareText,
+  NotebookPen,
   Phone,
   StickyNote,
   UserX,
@@ -31,13 +32,14 @@ import {
   resendManagementLinkAction,
   sendReminderAction,
 } from './actions';
-import type { BookingDetail, BookingMessage, CalendarBookingItem } from './agendaTypes';
+import type { BookingDetail, BookingMessage, CalendarBookingItem, PatientReach } from './agendaTypes';
 import { BOOKING_STATUS_LABEL, PAYMENT_STATUS_LABEL, formatMoney } from './agendaTypes';
 import { BTN_DANGER, BTN_OUTLINE, BTN_PRIMARY, Drawer, FieldLabel, Modal } from './Modal';
 import { StatusBadge } from './views';
 import { Input } from '@/components/ui';
 import { MessageBodyView } from '@/components/MessageBodyView';
 import { SessionBriefingCard } from '@/app/(app)/pacientes/[id]/SessionBriefingCard';
+import { startGuidedNoteAction } from '@/app/(app)/pacientes/[id]/sesiones/actions';
 
 function DetailRow({ icon, label, children }: { icon: React.ReactNode; label: string; children: React.ReactNode }) {
   return (
@@ -57,8 +59,12 @@ export function BookingDetailDrawer({
   onClose,
   onChanged,
   canUseAiBriefing = true,
+  canTakeNotes = false,
+  patientReach = 'web',
 }: {
   booking: CalendarBookingItem;
+  /** Programa de PC: oculta enlaces para el paciente y, sin correo, los avisos. */
+  patientReach?: PatientReach;
   currency: string;
   onClose: () => void;
   onChanged: () => void;
@@ -72,6 +78,11 @@ export function BookingDetailDrawer({
    * porque el guard real sigue siendo el del servidor.
    */
   canUseAiBriefing?: boolean;
+  /**
+   * ¿La sesión puede abrir el expediente clínico? (no el asistente/recepción).
+   * Muestra «Tomar notas», que abre o retoma la nota guiada de esta cita.
+   */
+  canTakeNotes?: boolean;
 }) {
   const [detail, setDetail] = useState<BookingDetail | null>(null);
   const [sedeName, setSedeName] = useState<string | null>(null);
@@ -205,7 +216,7 @@ export function BookingDetailDrawer({
           label="Modalidad"
         >
           {modality === 'virtual' ? 'Virtual (videollamada)' : 'Presencial'}
-          {modality === 'virtual' && detail?.booking.meetUrl ? (
+          {patientReach === 'web' && modality === 'virtual' && detail?.booking.meetUrl ? (
             <a
               href={detail.booking.meetUrl}
               target="_blank"
@@ -270,6 +281,17 @@ export function BookingDetailDrawer({
         {feedback ? <p className="text-sm text-success">{feedback}</p> : null}
       </div>
 
+      {canTakeNotes && status !== 'cancelada' && (detail?.patient.id ?? booking.patientId) ? (
+        <form
+          action={startGuidedNoteAction.bind(null, detail?.patient.id ?? booking.patientId, booking.id)}
+          className="mb-2"
+        >
+          <button type="submit" className={`${BTN_PRIMARY} flex w-full items-center justify-center gap-1.5`}>
+            <NotebookPen size={15} /> Tomar notas de esta sesión
+          </button>
+        </form>
+      ) : null}
+
       <div className="mt-1 grid grid-cols-2 gap-2">
         {status === 'agendada' ? (
           <button
@@ -307,19 +329,21 @@ export function BookingDetailDrawer({
             >
               <UserX size={15} /> Inasistencia
             </button>
+            {patientReach === 'local' ? null : (
             <button
               type="button"
               disabled={pending}
               onClick={() =>
                 runAction(
                   () => sendReminderAction(booking.id),
-                  'Recordatorio registrado: revísalo en Mensajes.',
+                  patientReach === 'correo' ? 'Recordatorio enviado por correo.' : 'Recordatorio registrado: revísalo en Mensajes.',
                 )
               }
               className={`${BTN_OUTLINE} flex items-center justify-center gap-1.5`}
             >
               <BellRing size={15} /> Enviar recordatorio
             </button>
+            )}
             <button
               type="button"
               disabled={pending}
@@ -330,7 +354,7 @@ export function BookingDetailDrawer({
             </button>
           </>
         ) : null}
-        {status !== 'cancelada' ? (
+        {patientReach === 'web' && status !== 'cancelada' ? (
           <button
             type="button"
             disabled={pending}
@@ -346,6 +370,7 @@ export function BookingDetailDrawer({
             <Link2 size={15} /> Reenviar link de gestión
           </button>
         ) : null}
+        {patientReach === 'local' ? null : (
         <button
           type="button"
           onClick={openMessages}
@@ -353,6 +378,7 @@ export function BookingDetailDrawer({
         >
           <MessageSquareText size={15} /> Ver mensajes
         </button>
+        )}
       </div>
 
       {showReschedule ? (
@@ -388,7 +414,7 @@ export function BookingDetailDrawer({
               onClick={() => {
                 runAction(
                   () => rescheduleBookingAction({ bookingId: booking.id, date: newDate, time: newTime }),
-                  'Sesión reagendada: se notificó al paciente.',
+                  patientReach === 'local' ? 'Sesión reagendada.' : 'Sesión reagendada: se notificó al paciente.',
                 );
                 setShowReschedule(false);
               }}

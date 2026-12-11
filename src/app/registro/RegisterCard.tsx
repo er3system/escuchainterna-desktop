@@ -6,14 +6,17 @@ import { UserCheck } from 'lucide-react';
 import { LogoMark } from '@/components/Logo';
 import { PhoneInput } from '@/components/PhoneInput';
 import { Button, Input } from '@/components/ui';
+import { useLanguage } from '@/components/language/LanguageProvider';
 import { registerAction, type RegisterFormState } from './actions';
+import { registerTexts } from './registerTexts';
 
 const INITIAL: RegisterFormState = {};
 
 export function RegisterCard({ referralCode = '', desktopEdition = false }: { referralCode?: string; desktopEdition?: boolean }) {
   const [state, dispatch, pending] = useActionState(registerAction, INITIAL);
   const [phone, setPhone] = useState({ dialCode: '+57', number: '' });
-  const [synchronization, setSynchronization] = useState('local');
+  // El inglés es del programa de PC; la web se lee siempre en español.
+  const texts = registerTexts[useLanguage().language];
 
   return (
     <div className="w-full max-w-md rounded-card border border-line bg-surface p-8 shadow-card">
@@ -24,9 +27,9 @@ export function RegisterCard({ referralCode = '', desktopEdition = false }: { re
             escucha<span className="text-primary dark:text-accent-2">interna</span>
           </p>
         </div>
-        <h1 className="mt-4 text-lg font-semibold text-ink">{desktopEdition ? 'Crea tu cuenta local' : 'Crea tu cuenta'}</h1>
+        <h1 className="mt-4 text-lg font-semibold text-ink">{desktopEdition ? texts.title : 'Crea tu cuenta'}</h1>
         <p className="mt-1 text-sm text-ink-soft">
-          {desktopEdition ? 'EscuchaInterna para PC. Tu cuenta y tus datos se guardan en este equipo, sin suscripción.' : 'Prueba gratis de 7 días, sin tarjeta. Tu consulta, organizada en un solo lugar.'}
+          {desktopEdition ? texts.lead : 'Prueba gratis de 7 días, sin tarjeta. Tu consulta, organizada en un solo lugar.'}
         </p>
         {referralCode ? (
           <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-success-soft px-3 py-1 text-xs font-semibold text-success">
@@ -36,44 +39,38 @@ export function RegisterCard({ referralCode = '', desktopEdition = false }: { re
       </div>
 
       <form action={dispatch} className="space-y-3">
-        {desktopEdition ? <fieldset className="mb-5 rounded-xl border border-line bg-bg p-4"><legend className="px-1 text-xs font-semibold">Dónde quieres continuar tu consulta</legend>
-          <label className="flex items-center gap-2 text-sm"><input type="radio" name="synchronization" value="local" checked={synchronization === 'local'} onChange={() => setSynchronization('local')} /> Solo en esta PC</label>
-          <label className="mt-3 flex items-center gap-2 text-sm"><input type="radio" name="synchronization" value="drive" checked={synchronization === 'drive'} onChange={() => setSynchronization('drive')} /> Preparar Google Drive</label>
-          <p className="mt-3 text-xs leading-relaxed text-ink-soft">Tu cuenta sigue siendo local. Drive guarda versiones cifradas para continuar en otra PC; lo conectaremos después de crear la cuenta.</p>
-          <Link href="/sincronizacion?recuperar=1" className="mt-3 block text-xs font-medium text-accent-strong underline">Ya tengo mi consulta en Drive: traerla antes de registrarme</Link>
-        </fieldset> : null}
         {/* Código de referido oculto (v3 §11) */}
         {referralCode ? <input type="hidden" name="ref" value={referralCode} /> : null}
         <div>
           <label className="mb-1 block text-xs font-medium text-ink-soft" htmlFor="registro-nombre">
-            Nombre completo *
+            {texts.name}
           </label>
           <Input
             id="registro-nombre"
             type="text"
             name="nombre"
             required
-            placeholder="P. ej. Mariana López Rivera"
+            placeholder={texts.namePlaceholder}
             autoComplete="name"
           />
         </div>
         <div>
           <label className="mb-1 block text-xs font-medium text-ink-soft" htmlFor="registro-email">
-            Correo electrónico *
+            {texts.email}
           </label>
           <Input
             id="registro-email"
             type="email"
             name="email"
             required
-            placeholder="tucorreo@ejemplo.com"
+            placeholder={texts.emailPlaceholder}
             autoComplete="email"
           />
         </div>
         <div>
           <label className="mb-1 block text-xs font-medium text-ink-soft" htmlFor="registro-password">
-            Contraseña *{' '}
-            <span className="font-normal">(mínimo 10 caracteres con letra y número, o una frase de 14+)</span>
+            {texts.password}{' '}
+            <span className="font-normal">{texts.passwordHint}</span>
           </label>
           <Input
             id="registro-password"
@@ -81,7 +78,7 @@ export function RegisterCard({ referralCode = '', desktopEdition = false }: { re
             name="password"
             required
             minLength={10}
-            placeholder="Contraseña"
+            placeholder={texts.passwordPlaceholder}
             autoComplete="new-password"
           />
         </div>
@@ -100,31 +97,35 @@ export function RegisterCard({ referralCode = '', desktopEdition = false }: { re
         <label className="flex items-start gap-2 pt-1 text-sm text-ink-soft">
           <input type="checkbox" name="terminos" required className="mt-0.5 accent-primary" />
           <span>
-            Acepto los{' '}
+            {texts.terms.before}
             <Link href="/legal/terminos" target="_blank" className="font-medium text-primary dark:text-accent-2 hover:underline">
-              términos y condiciones
-            </Link>{' '}
-            y la{' '}
-            <Link href="/legal/privacidad" target="_blank" className="font-medium text-primary dark:text-accent-2 hover:underline">
-              política de privacidad
+              {texts.terms.terms}
             </Link>
-            .
+            {texts.terms.between}
+            <Link href="/legal/privacidad" target="_blank" className="font-medium text-primary dark:text-accent-2 hover:underline">
+              {texts.terms.privacy}
+            </Link>
+            {texts.terms.after}
           </span>
         </label>
 
-        {state.error ? <p className="text-sm text-danger">{state.error}</p> : null}
+        {state.error ? <p role="alert" className="text-sm text-danger">{state.error}</p> : null}
 
         <Button type="submit" size="lg" disabled={pending} className="w-full">
-          {pending ? 'Creando tu cuenta…' : desktopEdition && synchronization === 'drive' ? 'Crear cuenta y preparar Drive' : 'Crear cuenta y empezar'}
+          {pending ? texts.submitting : texts.submit}
         </Button>
       </form>
 
-      {desktopEdition ? <p className="mt-4 rounded-lg bg-bg p-3 text-xs text-ink-soft">Tu correo identifica esta cuenta local; no hace falta verificarlo por internet. Guarda tu contraseña en un lugar seguro: esta edición no incluye recuperación de cuenta por correo.</p> : null}
+      {desktopEdition ? <>
+        <p className="mt-4 rounded-lg bg-bg p-3 text-xs text-ink-soft">{texts.localNote}</p>
+        {/* La copia en Drive la guía el recorrido de bienvenida; aquí solo queda traer una consulta que ya existe. */}
+        <Link href="/sincronizacion?recuperar=1" className="mt-3 block text-center text-xs font-medium text-accent-strong underline">{texts.otherPc}</Link>
+      </> : null}
 
       <p className="mt-4 text-center text-sm text-ink-soft">
-        ¿Ya tienes cuenta?{' '}
+        {texts.haveAccount}{' '}
         <Link href="/login" className="font-medium text-primary dark:text-accent-2 hover:underline">
-          Inicia sesión
+          {texts.signIn}
         </Link>
       </p>
     </div>

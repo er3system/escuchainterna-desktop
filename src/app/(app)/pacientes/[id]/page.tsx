@@ -32,10 +32,16 @@ import { TratadoEnCard } from './TratadoEnCard';
 import { PatientOverviewCard, type PatientOverview } from './PatientOverviewCard';
 import { PatientNotesCard } from './PatientNotesCard';
 import { ConsentCard, type ConsentCardData } from './consentimiento/ConsentCard';
-import { isDesktopEdition } from '@/shared/infrastructure/config/desktopEdition';
+import { aiUnavailableLocally, isDesktopEdition } from '@/shared/infrastructure/config/desktopEdition';
 import { NewReminderForm } from '../../notificaciones/NewReminderForm';
 
-export default async function ResumenPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function ResumenPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ editar?: string }>;
+}) {
   const sessionUserId = await requireSessionUserId();
   // El asistente ve el Resumen con los datos del titular, pero SIN el
   // diagnóstico (contenido clínico reservado al profesional, v3 §4).
@@ -211,6 +217,8 @@ export default async function ResumenPage({ params }: { params: Promise<{ id: st
       notesCard={notesCard}
       clinicalAccess={!assistantView}
       readOnly={readOnly}
+      startEditing={!readOnly && (await searchParams).editar === '1'}
+      aiBriefing={!(await aiUnavailableLocally(ownerUserId))}
     />
   );
 }

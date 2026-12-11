@@ -5,7 +5,12 @@ import type { ClinicalSection } from '@/shared/infrastructure/persistence/builti
 import { SessionNote } from '../../domain/SessionNote';
 import type { ClinicalAnswers } from '../../domain/ClinicalRecord';
 import type { SessionKind } from '../../domain/sessionTemplates';
-import type { SessionNoteRepository } from '../../domain/repositories/SessionNoteRepository';
+import { isNoteFormatKey } from '../../domain/noteFormats';
+import { isNoteModelKey } from '../../domain/noteGuides';
+import type {
+  BookingSessionNoteFinder,
+  SessionNoteRepository,
+} from '../../domain/repositories/SessionNoteRepository';
 
 interface SessionNoteRow {
   id: string;
@@ -19,6 +24,9 @@ interface SessionNoteRow {
   session_kind: string;
   archived: number;
   position: number;
+  model_key: string | null;
+  note_format: string | null;
+  draft: number;
   created_at: string;
   updated_at: string;
 }
@@ -50,13 +58,18 @@ function toAggregate(row: SessionNoteRow): SessionNote {
     sessionKind: (row.session_kind as SessionKind) || 'seguimiento',
     archived: row.archived === 1,
     position: row.position ?? 0,
+    // Nota guiada: un valor desconocido (catálogo más nuevo o dato ajeno) degrada a
+    // sesión clásica en vez de romper la lectura del expediente.
+    modelKey: isNoteModelKey(row.model_key) ? row.model_key : null,
+    noteFormat: isNoteFormatKey(row.note_format) ? row.note_format : null,
+    draft: row.draft === 1,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   });
 }
 
 /** Notas de sesión acotadas al dueño (owner_user_id) de la sesión. */
-export class SqliteSessionNoteRepository implements SessionNoteRepository {
+export class SqliteSessionNoteRepository implements SessionNoteRepository, BookingSessionNoteFinder {
   public constructor(
     private readonly ownerUserId: string,
     private readonly db: DatabaseAdapter = getDatabaseAdapter(),
@@ -68,8 +81,8 @@ export class SqliteSessionNoteRepository implements SessionNoteRepository {
       // La columna integrated_at sigue existiendo en la tabla (migración v13,
       // inmutable) pero quedó INERTE tras el pivote del Expediente: ya no se lee
       // ni se escribe. Se omite del INSERT (queda NULL) y del UPDATE.
-      `INSERT INTO session_notes (id, patient_id, booking_id, title, content, template_id, answers_json, sections_json, session_kind, archived, position, created_at, updated_at, owner_user_id)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `INSERT INTO session_notes (id, patient_id, booking_id, title, content, template_id, answers_json, sections_json, session_kind, archived, position, model_key, note_format, draft, created_at, updated_at, owner_user_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(id) DO UPDATE SET
            title = excluded.title,
            content = excluded.content,
@@ -77,6 +90,9 @@ export class SqliteSessionNoteRepository implements SessionNoteRepository {
            sections_json = excluded.sections_json,
            archived = excluded.archived,
            position = excluded.position,
+           model_key = excluded.model_key,
+           note_format = excluded.note_format,
+           draft = excluded.draft,
            updated_at = excluded.updated_at
          WHERE session_notes.owner_user_id = excluded.owner_user_id`,
       [
@@ -94,6 +110,9 @@ export class SqliteSessionNoteRepository implements SessionNoteRepository {
         primitives.sessionKind,
         primitives.archived ? 1 : 0,
         primitives.position ?? 0,
+        primitives.modelKey ?? null,
+        primitives.noteFormat ?? null,
+        primitives.draft ? 1 : 0,
         primitives.createdAt,
         primitives.updatedAt,
         this.ownerUserId,
@@ -116,6 +135,16 @@ export class SqliteSessionNoteRepository implements SessionNoteRepository {
       [patientId, this.ownerUserId],
     );
     return rows.map(toAggregate);
+  }
+
+  public async findByBooking(bookingId: string): Promise<SessionNote | null> {
+    const row = await this.db.queryRow<SessionNoteRow>(
+      `SELECT * FROM session_notes
+        WHERE booking_id = ? AND owner_user_id = ? AND archived = 0
+        ORDER BY created_at DESC LIMIT 1`,
+      [bookingId, this.ownerUserId],
+    );
+    return row ? toAggregate(row) : null;
   }
 
   public async delete(id: string): Promise<void> {

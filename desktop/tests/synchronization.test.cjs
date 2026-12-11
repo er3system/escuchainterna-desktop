@@ -173,6 +173,8 @@ test('native synchronization bridge rejects foreign origins, subframes and unrel
   const event = { sender, senderFrame: mainFrame }, origin = 'http://127.0.0.1:3000';
   assert.equal(isSynchronizationSender(event, sender, origin), true);
   mainFrame.url = origin + '/sincronizacion'; assert.equal(isSynchronizationSender(event, sender, origin), true);
-  for (const url of [origin + '/', origin + '/pacientes', 'http://127.0.0.1:3001/sincronizacion', 'https://example.com/sincronizacion']) { mainFrame.url = url; assert.equal(isSynchronizationSender(event, sender, origin), false); }
+  // El recorrido de bienvenida guía la primera copia: también puede usar el puente.
+  mainFrame.url = origin + '/bienvenida'; assert.equal(isSynchronizationSender(event, sender, origin), true);
+  for (const url of [origin + '/', origin + '/pacientes', origin + '/bienvenida/otra', origin + '/onboarding', 'http://127.0.0.1:3001/sincronizacion', 'https://example.com/sincronizacion']) { mainFrame.url = url; assert.equal(isSynchronizationSender(event, sender, origin), false); }
   assert.equal(isSynchronizationSender({ sender, senderFrame: { url: origin + '/sincronizacion' } }, sender, origin), false);
 });

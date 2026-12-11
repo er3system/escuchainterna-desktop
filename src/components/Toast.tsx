@@ -21,16 +21,23 @@ import { Check, Info, TriangleAlert, X } from 'lucide-react';
 
 type ToastTone = 'success' | 'error' | 'info';
 
+/** Un botón dentro del aviso, para lo que se puede deshacer en el momento. */
+export interface ToastAction {
+  label: string;
+  onSelect: () => void;
+}
+
 interface ToastItem {
   id: number;
   tone: ToastTone;
   message: string;
+  action?: ToastAction;
 }
 
 interface ToastApi {
-  success: (message: string) => void;
+  success: (message: string, action?: ToastAction) => void;
   error: (message: string) => void;
-  info: (message: string) => void;
+  info: (message: string, action?: ToastAction) => void;
 }
 
 const ToastContext = createContext<ToastApi | null>(null);
@@ -42,6 +49,8 @@ const TONE_STYLES: Record<ToastTone, { icon: typeof Check; classes: string }> = 
 };
 
 const AUTO_DISMISS_MS = 4500;
+/** Con un botón («Deshacer») el aviso espera más: hay que leerlo y decidir. */
+const AUTO_DISMISS_WITH_ACTION_MS = 12000;
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
@@ -51,15 +60,15 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     setToasts((current) => current.filter((toast) => toast.id !== id));
   }, []);
 
-  const push = useCallback((tone: ToastTone, message: string) => {
+  const push = useCallback((tone: ToastTone, message: string, action?: ToastAction) => {
     const id = nextId.current++;
-    setToasts((current) => [...current, { id, tone, message }]);
+    setToasts((current) => [...current, { id, tone, message, action }]);
   }, []);
 
   const api = useRef<ToastApi>({
-    success: (message: string) => push('success', message),
+    success: (message: string, action?: ToastAction) => push('success', message, action),
     error: (message: string) => push('error', message),
-    info: (message: string) => push('info', message),
+    info: (message: string, action?: ToastAction) => push('info', message, action),
   });
 
   return (
@@ -83,8 +92,8 @@ function ToastCard({ toast, onDismiss }: { toast: ToastItem; onDismiss: () => vo
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const arm = useCallback(() => {
-    timer.current = setTimeout(onDismiss, AUTO_DISMISS_MS);
-  }, [onDismiss]);
+    timer.current = setTimeout(onDismiss, toast.action ? AUTO_DISMISS_WITH_ACTION_MS : AUTO_DISMISS_MS);
+  }, [onDismiss, toast.action]);
 
   useEffect(() => {
     arm();
@@ -102,6 +111,18 @@ function ToastCard({ toast, onDismiss }: { toast: ToastItem; onDismiss: () => vo
     >
       <Icon size={17} className="mt-0.5 shrink-0" />
       <p className="flex-1">{toast.message}</p>
+      {toast.action ? (
+        <button
+          type="button"
+          onClick={() => {
+            toast.action?.onSelect();
+            onDismiss();
+          }}
+          className="shrink-0 rounded-lg border border-current px-2 py-0.5 text-xs font-semibold transition hover:bg-surface"
+        >
+          {toast.action.label}
+        </button>
+      ) : null}
       <button
         type="button"
         onClick={onDismiss}

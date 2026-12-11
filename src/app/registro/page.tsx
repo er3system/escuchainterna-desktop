@@ -1,7 +1,12 @@
+import type { Metadata } from 'next';
 import { RegisterCard } from './RegisterCard';
+import { registerTexts } from './registerTexts';
 import { isDesktopEdition } from '@/shared/infrastructure/config/desktopEdition';
+import { requestLanguage } from '@/shared/infrastructure/i18n/requestLanguage';
 
-export const metadata = { title: 'Crear cuenta · EscuchaInterna' };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: registerTexts[await requestLanguage()].pageTitle };
+}
 
 export default async function RegistroPage({
   searchParams,

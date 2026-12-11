@@ -13,6 +13,7 @@ import {
 import type { SegmentationRecipient } from '@/contexts/marketing/domain/repositories/RecipientDirectory';
 import type { EffectiveMessageTemplate } from '@/contexts/marketing/application/get-effective-templates/GetEffectiveTemplates';
 import { sendMassEmailAction, type MarketingActionState } from './actions';
+import { withoutSchedulingLink } from '@/contexts/marketing/domain/value-objects/schedulingLinkSentence';
 
 const INITIAL: MarketingActionState = {};
 
@@ -76,8 +77,8 @@ function applyFilters(recipients: SegmentationRecipient[], filters: RecipientFil
 const norm = (text: string) => text.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
 /** Sustituye los tokens por valores de muestra para que la vista previa se vea real. */
-function substitutePreview(body: string, senderName: string, scheduleLink: string): string {
-  return body
+function substitutePreview(body: string, senderName: string, scheduleLink: string, schedulingLink: boolean): string {
+  return (schedulingLink ? body : withoutSchedulingLink(body))
     .replaceAll('{{nombre}}', 'Andrés')
     .replaceAll('{{profesional}}', senderName)
     .replaceAll('{{liga_agenda}}', scheduleLink || 'https://tu-liga-de-agenda');
@@ -90,6 +91,7 @@ export function RecipientsTable({
   sender,
   senderName,
   scheduleLink,
+  schedulingLink = true,
 }: {
   allRecipients: SegmentationRecipient[];
   templates: EffectiveMessageTemplate[];
@@ -97,6 +99,8 @@ export function RecipientsTable({
   sender: EmailSenderData;
   senderName: string;
   scheduleLink: string;
+  /** `false` en el programa de PC: no hay liga pública de reservas que ofrecer. */
+  schedulingLink?: boolean;
 }) {
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [selectQuery, setSelectQuery] = useState('');
@@ -189,7 +193,7 @@ export function RecipientsTable({
   const audienceCount = mode === 'seleccion' ? selected.size : mode === 'filtros' ? filtered.length : null;
   const currentMonth = new Date().getMonth() + 1;
 
-  const previewBody = body.trim() ? substitutePreview(body, senderName, scheduleLink) : 'Tu mensaje aparecerá aquí…';
+  const previewBody = body.trim() ? substitutePreview(body, senderName, scheduleLink, schedulingLink) : 'Tu mensaje aparecerá aquí…';
   const themeName = EMAIL_THEMES.find((entry) => entry.id === theme)?.name ?? 'tu tema';
   const canSend = !pending && subject.trim() !== '' && body.trim() !== '' && (mode === 'todos' || audienceIds.length > 0);
 
@@ -197,7 +201,7 @@ export function RecipientsTable({
     <div className="overflow-hidden rounded-card border border-line bg-surface shadow-card">
       <div className="border-b border-line px-5 py-3">
         <h2 className="flex items-center gap-2 text-base font-bold text-ink">
-          <Send size={17} className="text-primary dark:text-accent-2" /> Nueva campaña
+          <Send size={17} className="text-primary dark:text-accent-2" /> {schedulingLink ? 'Nueva campaña' : 'Escribir un correo'}
         </h2>
       </div>
       <form action={dispatch} className="grid gap-6 p-5 lg:grid-cols-[1fr_22rem]">
@@ -459,9 +463,18 @@ export function RecipientsTable({
               aria-label="Mensaje"
             />
             <p className="mt-1.5 text-xs text-ink-soft">
-              Variables: <code>{'{{nombre}}'}</code>, <code>{'{{profesional}}'}</code>,{' '}
-              <code>{'{{liga_agenda}}'}</code> se reemplazan al enviar. En modo local los correos se registran sin
-              enviarse.
+              {schedulingLink ? (
+                <>
+                  Variables: <code>{'{{nombre}}'}</code>, <code>{'{{profesional}}'}</code>,{' '}
+                  <code>{'{{liga_agenda}}'}</code> se reemplazan al enviar. En modo local los correos se registran sin
+                  enviarse.
+                </>
+              ) : (
+                <>
+                  Escribe <code>{'{{nombre}}'}</code> donde va el nombre del paciente y <code>{'{{profesional}}'}</code> donde
+                  va el tuyo: el programa los cambia al enviar. A la derecha ves cómo le llega.
+                </>
+              )}
             </p>
           </div>
 

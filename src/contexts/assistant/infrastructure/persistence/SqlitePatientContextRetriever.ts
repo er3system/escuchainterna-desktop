@@ -8,6 +8,11 @@ import type {
 } from '../../domain/PatientContextRetriever';
 import type { AiConsentGate } from '../../domain/AiConsentGate';
 import { SqliteAiConsentGate } from './SqliteAiConsentGate';
+import {
+  SESSION_NOTE_NARRATIVE_COLUMNS,
+  sessionNoteRowNarrative,
+  type SessionNoteNarrativeRow,
+} from '@/contexts/clinical-records/infrastructure/persistence/sessionNoteRowNarrative';
 
 const NOTE_EXCERPT_LENGTH = 400;
 const MAX_NOTES = 5;
@@ -32,9 +37,8 @@ interface DiagnosisRow {
   diagnosed_at: string;
 }
 
-interface NoteRow {
+interface NoteRow extends SessionNoteNarrativeRow {
   title: string;
-  content: string;
   created_at: string;
 }
 
@@ -116,7 +120,7 @@ export class SqlitePatientContextRetriever implements PatientContextRetriever {
     );
 
     const notes = await this.db.query<NoteRow>(
-      `SELECT title, content, created_at
+      `SELECT title, ${SESSION_NOTE_NARRATIVE_COLUMNS}, created_at
          FROM session_notes WHERE patient_id = ? AND owner_user_id = ?
          ORDER BY created_at DESC LIMIT ${MAX_NOTES}`,
       [patientId, this.ownerUserId],
@@ -159,7 +163,7 @@ export class SqlitePatientContextRetriever implements PatientContextRetriever {
       recentNotes: notes.map((row) => ({
         title: row.title,
         // Cifrado at-rest (v3 §1.1): el contenido se descifra antes del extracto.
-        excerpt: toExcerpt(decryptField(row.content)),
+        excerpt: toExcerpt(sessionNoteRowNarrative(row)),
         createdAt: row.created_at,
       })),
       clinicalRecords: records.map((row) => ({ title: row.title, updatedAt: row.updated_at })),

@@ -90,7 +90,7 @@ export function AiPanel({
           ) : (
             questions.map((item, index) => (
               <div key={index} className="space-y-2">
-                <div className="ml-8 rounded-lg bg-ink px-3 py-2 text-sm text-white">{item.question}</div>
+                <div className="ml-8 rounded-lg bg-ink px-3 py-2 text-sm text-surface">{item.question}</div>
                 <div className="mr-4 whitespace-pre-wrap rounded-lg bg-bg px-3 py-2 text-sm text-ink">
                   {item.response}
                 </div>

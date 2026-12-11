@@ -23,7 +23,7 @@ export class OpenAiAssistantEngine implements AssistantEngine {
         instructions: buildSystemPrompt(this.professionalName),
         input: `<contexto_clinico>\n${JSON.stringify(context)}\n</contexto_clinico>\n<fuentes>\n${evidence ? formatSourcesForPrompt(evidence) : ''}\n</fuentes>\n<huecos>\n${evidence?.gaps.join('\n') ?? ''}\n</huecos>\nPregunta del profesional: ${question}` }),
     });
-    if (!response.ok) throw new Error(`OpenAI respondió ${response.status}. Revisa tu clave, saldo y modelo en Servicios opcionales.`);
+    if (!response.ok) throw new Error(`OpenAI respondió ${response.status}. Revisa tu clave, saldo y modelo en Ajustes › Conexiones.`);
     const data = await response.json() as { status?: string; output?: { type?: string; content?: { type?: string; text?: string }[] }[]; usage?: { input_tokens: number; output_tokens: number } };
     if (data.usage) this.usage = { inputTokens: data.usage.input_tokens, outputTokens: data.usage.output_tokens };
     if (data.status && data.status !== 'completed') throw new Error('OpenAI no completó la respuesta. Prueba una pregunta más breve o cambia el modelo.');

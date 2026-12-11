@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { desktopSectionFor } from '@/components/appearance/sectionColors';
 import { useEffect, useRef, useState } from 'react';
 import {
   LayoutDashboard,
@@ -22,10 +23,8 @@ import {
   X,
   LogOut,
   Palette,
-  Cloud,
-  Plug,
-  FileCheck2,
-  ChevronDown,
+  Home,
+  Wallet,
   type LucideIcon,
 } from 'lucide-react';
 import { NotificationsBell } from '@/components/NotificationsBell';
@@ -33,6 +32,10 @@ import { ThemeToggle } from '@/components/ThemeToggle';
 import { LogoMark } from '@/components/Logo';
 import { logoutAction } from '@/app/login/actions';
 import { QuickNavigation } from '@/components/QuickNavigation';
+import { useLanguage } from '@/components/language/LanguageProvider';
+import { navigationTexts } from '@/components/navigationTexts';
+
+type NavigationTexts = (typeof navigationTexts)['es'];
 
 // Tipos puros: el client component no importa valores desde módulos con
 // dependencias de Node (identity), solo replica la forma que le pasa el layout.
@@ -65,12 +68,38 @@ const BASE_ITEMS: NavItem[] = [
 const SUPERVISION_ITEM: NavItem = { href: '/supervision', label: 'Supervisión', icon: Eye };
 const HELP_ITEM: NavItem = { href: '/ayuda', label: 'Ayuda', icon: GraduationCap };
 
-function navigationGroup(href: string): string {
-  if (['/inicio', '/agenda', '/pacientes', '/consentimientos', '/pagos', '/recepcion'].includes(href)) return 'Consulta';
-  if (['/mensajes', '/marketing'].includes(href)) return 'Comunicación';
-  if (['/asistente', '/biblioteca'].includes(href)) return 'Recursos';
-  if (href.startsWith('/organizacion') || ['/supervision', '/admin'].includes(href)) return 'Equipo';
-  return 'Tu aplicación';
+/**
+ * Programa de PC (docs/desktop-simple.md): una consulta individual con cinco secciones de
+ * trabajo. Ajustes y Ayuda van aparte, al pie. Lo que necesita internet no ocupa sitio en
+ * el menú: se activa desde Ajustes › Conexiones.
+ */
+const DESKTOP_ITEMS: NavItem[] = [
+  { href: '/inicio', label: 'Hoy', icon: Home },
+  { href: '/agenda', label: 'Agenda', icon: CalendarDays },
+  { href: '/pacientes', label: 'Pacientes', icon: Users },
+  { href: '/pagos', label: 'Cobros', icon: Wallet },
+  { href: '/biblioteca', label: 'Biblioteca', icon: BookOpen },
+];
+const DESKTOP_SETTINGS_ITEM: NavItem = { href: '/configuracion', label: 'Ajustes', icon: Settings };
+const DESKTOP_FOOTER = ['/configuracion', '/ayuda'];
+// Pantallas del programa de PC sin entrada propia: iluminan la sección desde la que se abren.
+const DESKTOP_OPENED_FROM: Record<string, string> = { marketing: '/pacientes', mensajes: '/configuracion', consentimientos: '/configuracion' };
+
+/** Los nombres del menú del programa de PC salen del diccionario, en el idioma elegido. */
+function desktopItemsFor(role: SidebarRole, paymentsDisabled: boolean, aiConnected: boolean, texts: NavigationTexts): NavItem[] {
+  // Recepción, asistente y supervisión conservan su menú reducido de siempre.
+  if (role === 'reception' || role === 'assistant' || role === 'professor') {
+    return itemsFor(role, paymentsDisabled, false)
+      .map((item) => (item.href === '/configuracion' ? DESKTOP_SETTINGS_ITEM : item))
+      .map((item) => ({ ...item, label: texts.reducedItems[item.href] ?? item.label }));
+  }
+  return [
+    ...DESKTOP_ITEMS.filter((item) => !(paymentsDisabled && item.href === '/pagos')),
+    // El asistente solo aparece cuando la persona conectó su propia clave de IA.
+    ...(aiConnected ? [{ href: '/asistente', label: 'Asistente', icon: Sparkles }] : []),
+    DESKTOP_SETTINGS_ITEM,
+    HELP_ITEM,
+  ].map((item) => ({ ...item, label: texts.items[item.href] ?? item.label }));
 }
 
 function itemsFor(role: SidebarRole, paymentsDisabled: boolean, isSupervisor: boolean): NavItem[] {
@@ -135,6 +164,7 @@ export function Sidebar({
   unreadNotifications = null,
   initialDark = false,
   desktopEdition = false,
+  aiConnected = false,
 }: {
   role?: SidebarRole;
   paymentsDisabled?: boolean;
@@ -146,21 +176,45 @@ export function Sidebar({
   /** Tema actual (de la cookie, leída en el servidor) para el interruptor claro/oscuro. */
   initialDark?: boolean;
   desktopEdition?: boolean;
+  /** Programa de PC: hay una clave personal de IA conectada (muestra «Asistente»). */
+  aiConnected?: boolean;
 }) {
   const pathname = usePathname();
-  const items = itemsFor(role, paymentsDisabled, isSupervisor);
+  const texts = navigationTexts[useLanguage().language];
+  const items = desktopEdition ? desktopItemsFor(role, paymentsDisabled, aiConnected, texts) : itemsFor(role, paymentsDisabled, isSupervisor);
+  const openedFrom = desktopEdition ? DESKTOP_OPENED_FROM[pathname.split('/')[1] ?? ''] : undefined;
+  const activeHref = items.filter(item => pathname === item.href || pathname.startsWith(`${item.href}/`)).sort((a, b) => b.href.length - a.href.length)[0]?.href
+    ?? items.find(item => item.href === openedFrom)?.href;
+  const mainItems = desktopEdition ? items.filter(item => !DESKTOP_FOOTER.includes(item.href)) : items;
+  const footerItems = desktopEdition ? items.filter(item => DESKTOP_FOOTER.includes(item.href)) : [];
+  // Atajo Ctrl+K del programa de PC: también llega a lo que ya no ocupa sitio en el menú.
+  const quick = texts.quick;
+  const destinations = items.map(item => ({ href: item.href, label: item.label, group: DESKTOP_FOOTER.includes(item.href) ? quick.groupSettingsAndHelp : quick.groupSections }));
+  if (items.some(item => item.href === '/pacientes')) destinations.unshift({ href: '/pacientes/nuevo', label: quick.newPatient, group: quick.groupActions });
+  if (items.some(item => item.href === '/agenda')) destinations.unshift({ href: '/agenda?vista=dia', label: quick.todayCalendar, group: quick.groupActions });
   if (desktopEdition) {
-    if (!['assistant', 'reception', 'professor'].includes(role)) items.splice(items.findIndex(item => item.href === '/pacientes') + 1, 0, { href: '/consentimientos', label: 'Consentimientos', icon: FileCheck2 });
-    const settingsIndex = items.findIndex(item => item.href === '/configuracion');
-    items.splice(settingsIndex + 1, 0, { href: '/configuracion/sincronizacion', label: 'Sincronización', icon: Cloud });
-    if (!['assistant', 'reception', 'professor'].includes(role)) items.splice(settingsIndex + 2, 0, { href: '/configuracion/integraciones', label: 'Servicios opcionales', icon: Plug });
+    destinations.push({ href: '/configuracion/apariencia', label: quick.changeAppearance, group: quick.groupSettings }, { href: '/configuracion/sincronizacion', label: quick.backup, group: quick.groupSettings });
+    if (!['assistant', 'reception', 'professor'].includes(role)) destinations.push({ href: '/configuracion/integraciones', label: quick.connections, group: quick.groupSettings }, { href: '/consentimientos', label: quick.consentsReceived, group: quick.groupPatients });
   }
-  const activeHref = items.filter(item => pathname === item.href || pathname.startsWith(`${item.href}/`)).sort((a, b) => b.href.length - a.href.length)[0]?.href;
-  const groups = desktopEdition ? [...new Set(items.map(item => navigationGroup(item.href)))].map(label => ({ label, items: items.filter(item => navigationGroup(item.href) === label) })) : [{ label: 'Tu espacio de trabajo', items }];
-  const destinations = items.map(item => ({ href: item.href, label: item.label, group: navigationGroup(item.href) }));
-  if (items.some(item => item.href === '/pacientes')) destinations.unshift({ href: '/pacientes/nuevo', label: 'Nuevo paciente', group: 'Acciones' });
-  if (items.some(item => item.href === '/agenda')) destinations.unshift({ href: '/agenda?vista=dia', label: 'Agenda de hoy', group: 'Acciones' });
-  if (desktopEdition) destinations.push({ href: '/configuracion/apariencia', label: 'Cambiar apariencia', group: 'Tu aplicación' });
+  const renderLink = ({ href, label, icon: Icon }: NavItem) => {
+    const active = activeHref === href;
+    return (
+      <Link
+        key={href}
+        href={href}
+        aria-current={active ? 'page' : undefined}
+        data-section={desktopEdition ? desktopSectionFor(href) : undefined}
+        className={`ei-nav-link flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
+          active
+            ? 'ei-nav-active bg-primary-light text-primary'
+            : 'text-ink-soft hover:bg-bg hover:text-ink'
+        }`}
+      >
+        <Icon className="ei-nav-icon shrink-0" size={18} strokeWidth={2} aria-hidden="true" />
+        {label}
+      </Link>
+    );
+  };
   const home =
     role === 'professor'
       ? '/supervision'
@@ -189,7 +243,7 @@ export function Sidebar({
     if (!open || !mobile) return;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    menu.current?.querySelector<HTMLElement>('button[aria-label="Cerrar menú"]')?.focus();
+    menu.current?.querySelector<HTMLElement>('button[data-close-menu]')?.focus();
     const listener = (event: KeyboardEvent) => {
       if (document.querySelector('dialog[open]')) return;
       if (event.key === 'Escape') { setOpen(false); menuButton.current?.focus(); }
@@ -211,7 +265,7 @@ export function Sidebar({
           ref={menuButton}
           type="button"
           onClick={() => setOpen(true)}
-          aria-label="Abrir menú"
+          aria-label={texts.openMenu}
           aria-expanded={open}
           aria-controls="workspace-menu"
           className="rounded-lg p-2 text-ink-soft transition-colors hover:bg-bg hover:text-ink"
@@ -240,7 +294,7 @@ export function Sidebar({
       <aside
         ref={menu}
         id="workspace-menu"
-        aria-label="Menú principal"
+        aria-label={texts.mainMenu}
         inert={mobile && !open}
         className={`ei-sidebar fixed inset-y-0 left-0 z-50 flex w-60 flex-col border-r border-line bg-surface transition-transform duration-200 md:z-20 md:translate-x-0 ${
           open ? 'translate-x-0' : '-translate-x-full'
@@ -260,7 +314,8 @@ export function Sidebar({
           <button
             type="button"
             onClick={() => setOpen(false)}
-            aria-label="Cerrar menú"
+            aria-label={texts.closeMenu}
+            data-close-menu
             className="rounded-lg p-1.5 text-ink-soft transition-colors hover:bg-bg hover:text-ink md:hidden"
           >
             <X size={18} />
@@ -292,33 +347,16 @@ export function Sidebar({
           </div>
         ) : null}
       </div>
-      {desktopEdition ? <div className="px-3 pt-2"><QuickNavigation destinations={destinations} /></div> : null}
-      <nav aria-label="Secciones" className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
-        {groups.map(group => {
-        const links = group.items.map(({ href, label, icon: Icon }) => {
-          const active = activeHref === href;
-          return (
-            <Link
-              key={href}
-              href={href}
-              aria-current={active ? 'page' : undefined}
-              className={`ei-nav-link flex items-center gap-3 rounded-xl px-3 ${desktopEdition ? 'py-2' : 'py-2.5'} text-sm font-medium transition-colors ${
-                active
-                  ? 'ei-nav-active bg-primary-light text-primary'
-                  : 'text-ink-soft hover:bg-bg hover:text-ink'
-              }`}
-            >
-              <Icon className="ei-nav-icon shrink-0" size={18} strokeWidth={2} aria-hidden="true" />
-              {label}
-            </Link>
-          );
-        });
-        return desktopEdition && group.label === 'Comunicación' ? <details key={group.label} data-nav-group={group.label} open={group.items.some(item => item.href === activeHref)} className="ei-nav-group group mb-2">
-          <summary className="ei-option flex cursor-pointer list-none items-center justify-between rounded-lg px-3 py-2 text-xs font-semibold text-ink-soft">Comunicación<ChevronDown size={14} className="transition-transform group-open:rotate-180" aria-hidden="true" /></summary>
-          <div className="space-y-0.5">{links}</div>
-        </details> : <div key={group.label} data-nav-group={group.label} className="ei-nav-group mb-2 space-y-0.5"><p className="px-3 pb-1 pt-1 text-[10px] font-semibold uppercase tracking-[0.15em] text-ink-soft">{group.label}</p>{links}</div>;
-        })}
+      {desktopEdition ? <QuickNavigation destinations={destinations} trigger={false} /> : null}
+      <nav aria-label={texts.sections} className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
+        {desktopEdition ? <div className="space-y-1">{mainItems.map(renderLink)}</div> : (
+          <div data-nav-group="Tu espacio de trabajo" className="ei-nav-group mb-2 space-y-0.5"><p className="px-3 pb-1 pt-1 text-[10px] font-semibold uppercase tracking-[0.15em] text-ink-soft">Tu espacio de trabajo</p>{mainItems.map(renderLink)}</div>
+        )}
       </nav>
+      {desktopEdition ? (
+        // Programa de PC: apariencia, respaldo y cierre de sesión viven dentro de Ajustes.
+        <nav aria-label={texts.settingsAndHelp} className="space-y-1 border-t border-line px-3 py-3">{footerItems.map(renderLink)}</nav>
+      ) : (
       <div className="px-3 pb-1">
         <Link href="/configuracion/apariencia" className="ei-option flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-ink-soft hover:bg-bg hover:text-ink"><Palette size={16} /> Apariencia</Link>
         <ThemeToggle initialDark={initialDark} />
@@ -331,7 +369,8 @@ export function Sidebar({
           </button>
         </form>
       </div>
-      <div className="border-t border-line px-6 py-2 text-xs text-ink-soft">
+      )}
+      <div className={`px-6 py-2 text-xs text-ink-soft ${desktopEdition ? '' : 'border-t border-line'}`}>
         {trialDaysLeft !== null ? (
           // Acceso directo a Mi suscripción desde el contador del trial (v3 §10).
           <Link
@@ -341,7 +380,7 @@ export function Sidebar({
             Prueba gratis: {trialDaysLeft} {trialDaysLeft === 1 ? 'día restante' : 'días restantes'}
           </Link>
         ) : null}
-        {desktopEdition ? 'EscuchaInterna para PC · MIT' : 'EscuchaInterna · local'}
+        {desktopEdition ? texts.edition : 'EscuchaInterna · local'}
       </div>
       </aside>
     </>

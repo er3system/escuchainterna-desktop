@@ -22,7 +22,7 @@ export class GenerateNotesReport {
     const note = await this.notes.findById(noteId);
     if (!note) throw new SessionNoteNotFoundError(noteId);
 
-    const report = await this.insights.generateSessionReport(note.currentContent());
+    const report = await this.insights.generateSessionReport(note.narrative());
     const generatedAt = new Date().toISOString();
     await this.log.append({
       id: randomUUID(),

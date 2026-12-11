@@ -1525,6 +1525,60 @@ const MIGRATIONS: Migration[] = [
       `CREATE INDEX idx_received_consents_owner_status ON received_consents(owner_user_id, status, received_at)`,
     ],
   },
+  {
+    version: 62,
+    statements: [
+      // ===== Notas de sesión guiadas por modelo terapéutico (docs/notas-por-modelo.md) =====
+      // Todo ADITIVO y con valores por defecto: las notas existentes no cambian y se
+      // siguen leyendo igual (model_key/note_format NULL = sesión clásica; draft 0).
+      // model_key: modelo terapéutico cuya guía acompaña la nota (catálogo de
+      // noteGuides.ts). note_format: formato de registro (libre | soap | dap | birp).
+      // Son ESTRUCTURA, como template_id y session_kind, y van en claro; lo que el
+      // profesional escribe sigue cifrado en content y answers_json.
+      `ALTER TABLE session_notes ADD COLUMN model_key TEXT`,
+      `ALTER TABLE session_notes ADD COLUMN note_format TEXT`,
+      // draft: 1 = nota guiada aún sin terminar (se retoma desde Inicio o la cita).
+      `ALTER TABLE session_notes ADD COLUMN draft INTEGER NOT NULL DEFAULT 0`,
+      // Reanudar la nota de una cita («Tomar notas» desde la agenda) sin escanear.
+      `CREATE INDEX IF NOT EXISTS idx_session_notes_owner_booking ON session_notes(owner_user_id, booking_id)`,
+    ],
+  },
+  {
+    version: 63,
+    statements: [
+      // ===== Papelera de pacientes (programa de PC) =====
+      // Eliminar un paciente saca de las tablas vivas su ficha y TODO lo que cuelga de ella
+      // (patientDataTables.ts) y lo guarda aquí durante el plazo de recuperación. Es una tabla
+      // aparte, y no un `deleted_at` en `patients`, para que ninguna de las decenas de consultas
+      // que leen pacientes, citas o notas tenga que acordarse de filtrar a los eliminados.
+      // `snapshot` es la foto de esas filas tal como estaban (JSON cifrado at-rest); al vencer
+      // `purge_after`, o cuando la persona lo pide, la fila se borra y con ella desaparece todo.
+      // `id` es el id del paciente: no puede haber dos fotos del mismo.
+      `CREATE TABLE deleted_patients (
+         id TEXT PRIMARY KEY,
+         owner_user_id TEXT NOT NULL,
+         full_name TEXT NOT NULL,
+         deleted_at TEXT NOT NULL,
+         purge_after TEXT NOT NULL,
+         deleted_by TEXT NOT NULL,
+         summary_json TEXT NOT NULL,
+         snapshot TEXT NOT NULL
+       )`,
+      `CREATE INDEX idx_deleted_patients_owner ON deleted_patients(owner_user_id, deleted_at)`,
+      // Los consentimientos recibidos se deduplican por la huella del documento
+      // (received_consents.content_hash). Al eliminar al paciente esa fila se va, y sin este
+      // registro la carpeta de recepción volvería a importar el mismo documento como
+      // «pendiente». Solo guarda la huella (no identifica a nadie); se quita si el paciente
+      // se recupera de la papelera.
+      `CREATE TABLE forgotten_consent_documents (
+         owner_user_id TEXT NOT NULL,
+         content_hash TEXT NOT NULL,
+         patient_id TEXT NOT NULL,
+         forgotten_at TEXT NOT NULL,
+         PRIMARY KEY (owner_user_id, content_hash)
+       )`,
+    ],
+  },
 ];
 
 export function runMigrations(db: DatabaseSync): void {

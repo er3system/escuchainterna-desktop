@@ -22,6 +22,16 @@ import {
   requirePatientOperationalAccessContext,
 } from '@/shared/infrastructure/auth/dataOwner';
 import { revokeAllSharesOfPatient } from '@/shared/infrastructure/auth/patientShares';
+import { logPatientLifecycle } from '@/shared/infrastructure/audit/recordAccessLog';
+import { isDesktopEdition } from '@/shared/infrastructure/config/desktopEdition';
+import { DomainError } from '@/shared/domain/DomainError';
+import { DeletePatient } from '@/contexts/patients/application/delete-patient/DeletePatient';
+import { DeletePatientMessage } from '@/contexts/patients/application/delete-patient/DeletePatientMessage';
+import {
+  GetPatientDeletionSummary,
+  type PatientDeletionSummary,
+} from '@/contexts/patients/application/get-patient-deletion-summary/GetPatientDeletionSummary';
+import { SqlitePatientTrash } from '@/contexts/patients/infrastructure/persistence/SqlitePatientTrash';
 
 /** Campos crudos del formulario de alta (el cliente conserva los valores para confirmar). */
 export interface CreatePatientFormInput {
@@ -161,19 +171,122 @@ export async function createPatientAction(input: CreatePatientFormInput): Promis
   return { ok: true, patientId: createdId, patientName: nombre };
 }
 
-export async function archivePatientAction(patientId: string): Promise<void> {
-  const ownerUserId = await requireClinicalRecordWriteAccess(patientId);
+async function archiveOwnPatient(ownerUserId: string, patientId: string): Promise<void> {
   await new ArchivePatient(new SqlitePatientRepository(ownerUserId)).archive(patientId);
   // Al sacar al paciente de la consulta, revoca los compartidos de lectura vivos
   // (igual que deletePatientAction): un colega no debe seguir viéndolo archivado.
   await revokeAllSharesOfPatient(patientId, ownerUserId);
+  await logPatientLifecycle(ownerUserId, patientId, 'paciente_archivado');
   revalidatePath('/pacientes');
 }
 
-export async function restorePatientAction(patientId: string): Promise<void> {
-  const ownerUserId = await requireClinicalRecordWriteAccess(patientId);
+async function reactivateOwnPatient(ownerUserId: string, patientId: string): Promise<void> {
   await new ArchivePatient(new SqlitePatientRepository(ownerUserId)).restore(patientId);
+  await logPatientLifecycle(ownerUserId, patientId, 'paciente_reactivado');
   revalidatePath('/pacientes');
+}
+
+export async function archivePatientAction(patientId: string): Promise<void> {
+  await archiveOwnPatient(await requireClinicalRecordWriteAccess(patientId), patientId);
+}
+
+export async function restorePatientAction(patientId: string): Promise<void> {
+  await reactivateOwnPatient(await requireClinicalRecordWriteAccess(patientId), patientId);
+}
+
+// ---------------------------------------------------------------------------
+// Menú de acciones de la lista y eliminación (programa de PC)
+// ---------------------------------------------------------------------------
+
+export interface PatientActionResult {
+  ok: boolean;
+  error?: string;
+}
+
+const DELETION_ONLY_ON_DESKTOP = 'Eliminar pacientes solo está disponible en el programa de PC.';
+
+function failure(error: unknown, fallback: string): { ok: false; error: string } {
+  return { ok: false, error: error instanceof DomainError ? error.message : fallback };
+}
+
+/**
+ * El profesional dueño del paciente, o el motivo por el que no puede tocarlo. Una
+ * redirección de sesión (no es un error de dominio) sigue su curso.
+ */
+async function ownerOfPatient(patientId: string): Promise<{ ownerUserId: string } | { ok: false; error: string }> {
+  try {
+    return { ownerUserId: await requireClinicalRecordWriteAccess(patientId) };
+  } catch (error) {
+    if (error instanceof DomainError) return failure(error, 'No puedes modificar a este paciente.');
+    throw error;
+  }
+}
+
+/** Archivar desde el menú de la fila: mismo caso de uso, con el resultado a la vista. */
+export async function archivePatientFromMenuAction(patientId: string): Promise<PatientActionResult> {
+  const access = await ownerOfPatient(patientId);
+  if (!('ownerUserId' in access)) return access;
+  try {
+    await archiveOwnPatient(access.ownerUserId, patientId);
+    return { ok: true };
+  } catch (error) {
+    return failure(error, 'No se pudo archivar al paciente.');
+  }
+}
+
+export async function reactivatePatientFromMenuAction(patientId: string): Promise<PatientActionResult> {
+  const access = await ownerOfPatient(patientId);
+  if (!('ownerUserId' in access)) return access;
+  try {
+    await reactivateOwnPatient(access.ownerUserId, patientId);
+    return { ok: true };
+  } catch (error) {
+    return failure(error, 'No se pudo reactivar al paciente.');
+  }
+}
+
+export type PatientDeletionSummaryResult =
+  | { ok: true; summary: PatientDeletionSummary }
+  | { ok: false; error: string };
+
+/** Lo que el diálogo de eliminación enseña antes de pedir la confirmación. */
+export async function getPatientDeletionSummaryAction(patientId: string): Promise<PatientDeletionSummaryResult> {
+  const access = await ownerOfPatient(patientId);
+  if (!('ownerUserId' in access)) return access;
+  if (!isDesktopEdition()) return { ok: false, error: DELETION_ONLY_ON_DESKTOP };
+  try {
+    const summary = await new GetPatientDeletionSummary(
+      new SqlitePatientRepository(access.ownerUserId),
+      new SqlitePatientTrash(access.ownerUserId, access.ownerUserId),
+    ).get(patientId);
+    return { ok: true, summary };
+  } catch (error) {
+    return failure(error, 'No se pudo preparar la eliminación.');
+  }
+}
+
+/**
+ * Elimina al paciente: él y todo lo suyo pasan a la papelera. El nombre escrito se
+ * comprueba AQUÍ, en el servidor; el diálogo solo evita el viaje cuando no coincide.
+ */
+export async function movePatientToTrashAction(
+  patientId: string,
+  typedName: string,
+): Promise<PatientActionResult> {
+  const access = await ownerOfPatient(patientId);
+  if (!('ownerUserId' in access)) return access;
+  if (!isDesktopEdition()) return { ok: false, error: DELETION_ONLY_ON_DESKTOP };
+  try {
+    await new DeletePatient(
+      new SqlitePatientRepository(access.ownerUserId),
+      new SqlitePatientTrash(access.ownerUserId, access.ownerUserId),
+    ).delete(new DeletePatientMessage(patientId, typedName));
+  } catch (error) {
+    return failure(error, 'No se pudo eliminar al paciente. No se borró nada.');
+  }
+  // Sus citas, cobros y avisos salen de todas las pantallas.
+  revalidatePath('/', 'layout');
+  return { ok: true };
 }
 
 export async function importPatientsAction(csvContent: string): Promise<ImportPatientsResult> {

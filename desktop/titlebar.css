@@ -1,0 +1,19 @@
+/* Barra de la ventana. Los colores llegan del tema de la consulta (Día/Noche y paleta);
+   estos valores son la paleta «Bosque» en Día, por si la página aún no informó. */
+:root { --bar: #edf1e7; --surface: #ffffff; --ink: #25302d; --ink-soft: #596660; --line: #dce3da; --accent: #73936a; --buttons: 140px; color-scheme: light; }
+:root[data-theme='dark'] { color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: var(--bar); }
+body { color: var(--ink); font: 13px/1 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif; -webkit-font-smoothing: antialiased; user-select: none; }
+#bar { display: flex; align-items: center; gap: 2px; height: 100%; padding: 0 var(--buttons) 0 12px; border-bottom: 1px solid var(--line);
+  background-image: linear-gradient(155deg, color-mix(in srgb, var(--surface) 30%, transparent), transparent 50%); -webkit-app-region: drag; }
+#mark { flex: none; width: 20px; height: 20px; margin-right: 8px; color: var(--accent); }
+#menus { display: flex; flex: none; align-items: center; gap: 1px; }
+#menus button { height: 28px; padding: 0 10px; border: 0; border-radius: 7px; background: transparent; color: var(--ink); font: inherit; font-weight: 500; letter-spacing: .01em; cursor: default; -webkit-app-region: no-drag; }
+#menus button:hover { background: color-mix(in srgb, var(--ink) 9%, transparent); }
+#menus button[aria-expanded='true'] { background: color-mix(in srgb, var(--ink) 14%, transparent); }
+#menus button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+#title { flex: 1; min-width: 0; margin: 0; padding: 0 16px; overflow: hidden; color: var(--ink-soft); font-size: 12.5px; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+/* Ventana en segundo plano: la barra se atenúa, como en el resto de Windows. */
+:root[data-inactive] #mark, :root[data-inactive] #menus button, :root[data-inactive] #title { opacity: .58; }
+@media (max-width: 620px) { #title { display: none; } }

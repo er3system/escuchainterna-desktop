@@ -1,5 +1,9 @@
 # Navegación y apariencia de escritorio · 0.5
 
+> El menú descrito aquí (grupos Consulta, Comunicación, Recursos y Tu aplicación, con buscador visible) fue
+> sustituido por el de `docs/desktop-simple.md`: cinco secciones, Ajustes y Ayuda al pie. El resto del
+> documento (apariencia, menú móvil, atajo Ctrl+K) sigue vigente.
+
 ## Problemas comprobados
 
 - La distribución pública instala catálogos vacíos; no ofrece acceso a los libros locales anteriores.

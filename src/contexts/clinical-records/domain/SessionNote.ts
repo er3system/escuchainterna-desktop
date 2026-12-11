@@ -2,6 +2,9 @@ import { AggregateRoot } from '@/shared/domain/AggregateRoot';
 import type { ClinicalSection } from '@/shared/infrastructure/persistence/builtinTemplates';
 import type { ClinicalAnswers, ClinicalAnswerValue } from './ClinicalRecord';
 import type { SessionKind } from './sessionTemplates';
+import type { NoteFormatKey } from './noteFormats';
+import type { NoteModelKey } from './noteGuides';
+import { sessionNoteNarrative } from './guidedNote';
 
 export interface SessionNotePrimitives {
   id: string;
@@ -24,6 +27,15 @@ export interface SessionNotePrimitives {
   archived?: boolean;
   /** Orden manual en la Evolución (P8): ASC = más antigua/arriba. Retrocompatible. */
   position?: number;
+  /**
+   * Nota GUIADA (docs/notas-por-modelo.md): modelo terapéutico cuya guía acompaña
+   * la nota y formato de registro (SOAP/DAP/BIRP/libre). `noteFormat` nulo o
+   * ausente = sesión clásica, anterior a las notas guiadas. Retrocompatible.
+   */
+  modelKey?: NoteModelKey | null;
+  noteFormat?: NoteFormatKey | null;
+  /** Borrador: nota guiada aún sin terminar (se retoma desde Inicio o la cita). */
+  draft?: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -45,6 +57,9 @@ export class SessionNote extends AggregateRoot {
     private readonly sessionKind: SessionKind,
     private archived: boolean,
     private positionValue: number,
+    private modelKey: NoteModelKey | null,
+    private noteFormat: NoteFormatKey | null,
+    private draft: boolean,
     private readonly createdAt: Date,
     private updatedAt: Date,
   ) {
@@ -73,6 +88,43 @@ export class SessionNote extends AggregateRoot {
       input.sessionKind ?? 'seguimiento',
       false,
       input.position ?? 0,
+      null,
+      null,
+      false,
+      now,
+      now,
+    );
+  }
+
+  /**
+   * Abre una nota GUIADA: sin plantilla de sesión (su estructura la derivan el
+   * formato y el modelo) y en borrador hasta que el profesional la termine.
+   */
+  public static createGuided(input: {
+    id: string;
+    patientId: string;
+    bookingId: string | null;
+    title: string;
+    modelKey: NoteModelKey;
+    noteFormat: NoteFormatKey;
+    position?: number;
+  }): SessionNote {
+    const now = new Date();
+    return new SessionNote(
+      input.id,
+      input.patientId,
+      input.bookingId,
+      input.title,
+      '',
+      null,
+      {},
+      null,
+      'seguimiento',
+      false,
+      input.position ?? 0,
+      input.modelKey,
+      input.noteFormat,
+      true,
       now,
       now,
     );
@@ -91,6 +143,9 @@ export class SessionNote extends AggregateRoot {
       primitives.sessionKind,
       primitives.archived ?? false,
       primitives.position ?? 0,
+      primitives.modelKey ?? null,
+      primitives.noteFormat ?? null,
+      primitives.draft ?? false,
       new Date(primitives.createdAt),
       new Date(primitives.updatedAt),
     );
@@ -165,6 +220,51 @@ export class SessionNote extends AggregateRoot {
     this.updatedAt = new Date();
   }
 
+  /** ¿Es una nota guiada (con formato de registro)? Las sesiones clásicas no lo son. */
+  public isGuided(): boolean {
+    return this.noteFormat !== null;
+  }
+
+  /**
+   * Cambia el modelo terapéutico que guía la nota. Lo ya escrito con el modelo
+   * anterior NO se borra: sus respuestas siguen en la nota y se muestran como
+   * «modelo anterior». Solo aplica a notas guiadas.
+   */
+  public changeModel(modelKey: NoteModelKey): void {
+    if (!this.isGuided() || this.modelKey === modelKey) return;
+    this.modelKey = modelKey;
+    this.updatedAt = new Date();
+  }
+
+  /** Cambia el formato de registro; el contenido del formato anterior se conserva. */
+  public changeFormat(noteFormat: NoteFormatKey): void {
+    if (!this.isGuided() || this.noteFormat === noteFormat) return;
+    this.noteFormat = noteFormat;
+    this.updatedAt = new Date();
+  }
+
+  /** Termina la nota: deja de ser borrador. Sigue siendo editable. Idempotente. */
+  public finish(): void {
+    if (!this.draft) return;
+    this.draft = false;
+    this.updatedAt = new Date();
+  }
+
+  /** Vuelve a marcar la nota como borrador (para retomarla más tarde). Idempotente. */
+  public reopenAsDraft(): void {
+    if (this.draft || !this.isGuided()) return;
+    this.draft = true;
+    this.updatedAt = new Date();
+  }
+
+  public isDraft(): boolean {
+    return this.draft;
+  }
+
+  public bookedSessionId(): string | null {
+    return this.bookingId;
+  }
+
   /** Archiva la sesión: la quita de la Evolución sin borrarla (recuperable). Idempotente. */
   public archive(): void {
     if (this.archived) return;
@@ -207,6 +307,19 @@ export class SessionNote extends AggregateRoot {
     return this.content;
   }
 
+  /**
+   * Texto corrido de la nota para la IA: en una sesión clásica es su texto libre;
+   * en una nota guiada suma los campos del formato, de la guía y del cierre.
+   */
+  public narrative(): string {
+    return sessionNoteNarrative({
+      content: this.content,
+      answers: this.answers,
+      modelKey: this.modelKey,
+      noteFormat: this.noteFormat,
+    });
+  }
+
   public answerValue(fieldId: string): ClinicalAnswerValue | undefined {
     return this.answers[fieldId];
   }
@@ -230,6 +343,9 @@ export class SessionNote extends AggregateRoot {
       sessionKind: this.sessionKind,
       archived: this.archived,
       position: this.positionValue,
+      modelKey: this.modelKey,
+      noteFormat: this.noteFormat,
+      draft: this.draft,
       createdAt: this.createdAt.toISOString(),
       updatedAt: this.updatedAt.toISOString(),
     };

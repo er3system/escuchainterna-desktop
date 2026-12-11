@@ -1,18 +1,11 @@
 import Link from 'next/link';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
-import {
-  Archive,
-  ArchiveRestore,
-  CheckCircle2,
-  Download,
-  Eye,
-  Lock,
-  Plus,
-  Upload,
-  Users,
-} from 'lucide-react';
+import { Archive, ArchiveRestore, CheckCircle2, Download, Eye, Lock, Plus, Trash2, Upload, Users, Mail } from 'lucide-react';
 import { Badge, Button, Card, EmptyState, PageHeader } from '@/components/ui';
+import { TagChips } from '@/components/TagChips';
+import { MoreMenu } from '@/components/MoreMenu';
+import { isDesktopEdition } from '@/shared/infrastructure/config/desktopEdition';
 import { SearchPatients } from '@/contexts/patients/application/search-patients/SearchPatients';
 import { SearchPatientsQuery } from '@/contexts/patients/application/search-patients/SearchPatientsQuery';
 import { ExportPatientsCsv } from '@/contexts/patients/application/export-patients-csv/ExportPatientsCsv';
@@ -27,6 +20,8 @@ import {
 import { listPatientsSharedWithMe } from '@/shared/infrastructure/auth/patientShares';
 import { archivePatientAction, restorePatientAction } from './actions';
 import { PatientFilters } from './PatientFilters';
+import { PatientRowMenu } from './PatientRowMenu';
+import { sweepPatientTrash } from './papelera/trash';
 
 export const dynamic = 'force-dynamic';
 
@@ -98,12 +93,42 @@ export default async function PacientesPage({
   // acota al usuario REAL en sesión (no al titular): un asistente nunca es receptor.
   const sharedWithMe = assistantView ? [] : await listPatientsSharedWithMe(sessionUserId);
 
+  // Programa de PC (docs/desktop-simple.md): una acción a la vista («Nuevo paciente»);
+  // importar y exportar van en el «⋯» de la cabecera, y lo que se hace con UN paciente
+  // (abrir, editar, agendar, archivar, eliminar) en el «⋯» de su fila.
+  const simple = isDesktopEdition();
+  const rowActions = simple || items.length > 0;
+  // La papelera solo se anuncia cuando tiene algo (y nunca a un asistente).
+  const trashed = simple && !assistantView ? (await sweepPatientTrash(ownerUserId)).length : 0;
+
   return (
     <div>
       <PageHeader
         title="Pacientes"
         subtitle="Busca y filtra tu cartera"
         actions={
+          simple ? (
+            <>
+              <Link
+                href="/pacientes/nuevo"
+                className="inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-white transition hover:bg-primary-dark"
+              >
+                <Plus size={16} />
+                Nuevo paciente
+              </Link>
+              <MoreMenu
+                label="Más acciones de pacientes"
+                items={[
+                  { label: 'Importar pacientes (CSV)', icon: <Upload />, href: '/pacientes/importar' },
+                  { label: 'Exportar la lista (CSV)', icon: <Download />, href: exportHref, download: 'pacientes.csv' },
+                  ...(assistantView ? [] : [{ label: 'Correo a varios pacientes', icon: <Mail />, href: '/marketing' }]),
+                  ...(trashed > 0
+                    ? [{ label: `Papelera (${trashed})`, icon: <Trash2 />, href: '/pacientes/papelera', separated: true }]
+                    : []),
+                ]}
+              />
+            </>
+          ) : (
           <>
             <a
               href={exportHref}
@@ -128,6 +153,7 @@ export default async function PacientesPage({
               Nuevo paciente
             </Link>
           </>
+          )
         }
       />
 
@@ -178,13 +204,17 @@ export default async function PacientesPage({
           <table className="w-full min-w-[920px] text-left text-sm">
             <thead>
               <tr className="border-b border-line bg-bg text-xs font-semibold uppercase tracking-wide text-ink-soft">
-                <th className="px-5 py-3">Nombre</th>
-                <th className="px-5 py-3">Correo</th>
-                <th className="px-5 py-3">Teléfono</th>
-                {activeDiagnoses ? <th className="px-5 py-3">Diagnóstico</th> : null}
-                <th className="px-5 py-3">Etiquetas</th>
-                <th className="px-5 py-3">Fecha de alta</th>
-                <th className="px-5 py-3 text-right">Acciones</th>
+                <th className="px-4 py-3">Nombre</th>
+                <th className="px-4 py-3">Correo</th>
+                <th className="px-4 py-3">Teléfono</th>
+                {activeDiagnoses ? <th className="px-4 py-3">Diagnóstico</th> : null}
+                <th className="min-w-[12rem] px-4 py-3">Etiquetas</th>
+                <th className="px-4 py-3">Fecha de alta</th>
+                {rowActions ? (
+                  <th className={simple ? 'w-12 px-2 py-3' : 'px-4 py-3 text-right'}>
+                    {simple ? <span className="sr-only">Acciones</span> : 'Acciones'}
+                  </th>
+                ) : null}
               </tr>
             </thead>
             <tbody>
@@ -193,7 +223,7 @@ export default async function PacientesPage({
                   key={patient.id}
                   className={`border-b border-line last:border-b-0 ${patient.archived ? 'opacity-60' : ''}`}
                 >
-                  <td className="px-5 py-3">
+                  <td className="px-4 py-3">
                     <div className="flex items-center gap-2">
                       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-light text-xs font-bold text-primary">
                         {initials(patient.fullName)}
@@ -207,13 +237,13 @@ export default async function PacientesPage({
                       {patient.archived ? <Badge tone="neutral">Archivado</Badge> : null}
                     </div>
                   </td>
-                  <td className="px-5 py-3 text-ink-soft">{patient.email || '—'}</td>
-                  <td className="px-5 py-3">
+                  <td className="w-[17%] max-w-0 truncate px-4 py-3 text-ink-soft" title={patient.email || undefined}>{patient.email || '—'}</td>
+                  <td className="px-4 py-3">
                     {patient.phone ? (
                       <span
-                        className={patient.phoneReachableByWhatsApp ? 'text-ink' : 'text-danger'}
+                        className={simple || patient.phoneReachableByWhatsApp ? 'text-ink' : 'text-danger'}
                         title={
-                          patient.phoneReachableByWhatsApp
+                          simple || patient.phoneReachableByWhatsApp
                             ? undefined
                             : 'Teléfono inválido: no llegarán mensajes de WhatsApp'
                         }
@@ -225,14 +255,14 @@ export default async function PacientesPage({
                     )}
                   </td>
                   {activeDiagnoses ? (
-                  <td className="px-5 py-3">
+                  <td className="px-4 py-3">
                     {(() => {
                       const diagnosis = activeDiagnoses.get(patient.id);
                       return diagnosis ? (
                         <Badge tone="primary">
                           <span className="font-mono">{diagnosis.cie11Code}</span>
                           <span
-                            className="max-w-40 truncate"
+                            className="max-w-28 truncate"
                             title={diagnosis.cie11Title}
                           >
                             {diagnosis.cie11Title}
@@ -244,23 +274,30 @@ export default async function PacientesPage({
                     })()}
                   </td>
                   ) : null}
-                  <td className="px-5 py-3">
+                  {/* `max-w-0` + ancho en %: la columna no crece con las etiquetas; si no caben, se recortan con «…». */}
+                  <td className="w-[24%] max-w-0 px-4 py-3">
                     {patient.tags.length > 0 ? (
-                      <div className="flex flex-wrap gap-1">
-                        {patient.tags.map((tag) => (
-                          <Badge key={tag} tone="neutral">
-                            {tag}
-                          </Badge>
-                        ))}
-                      </div>
+                      <TagChips tags={patient.tags} max={2} />
                     ) : (
                       <span className="text-ink-soft">—</span>
                     )}
                   </td>
-                  <td className="px-5 py-3 text-ink-soft">
+                  <td className="whitespace-nowrap px-4 py-3 text-ink-soft">
                     {format(new Date(patient.createdAt), 'd MMM yyyy', { locale: es })}
                   </td>
-                  <td className="px-5 py-3">
+                  {rowActions && simple ? (
+                  <td className="px-2 py-3">
+                    <div className="flex justify-end">
+                      <PatientRowMenu
+                        patientId={patient.id}
+                        fullName={patient.fullName}
+                        archived={patient.archived}
+                        viewer={{ canManagePatients: !assistantView, canDeletePatients: !assistantView }}
+                      />
+                    </div>
+                  </td>
+                  ) : rowActions ? (
+                  <td className="px-4 py-3">
                     <div className="flex justify-end">
                       {patient.archived ? (
                         <form action={restorePatientAction.bind(null, patient.id)}>
@@ -289,6 +326,7 @@ export default async function PacientesPage({
                       )}
                     </div>
                   </td>
+                  ) : null}
                 </tr>
               ))}
             </tbody>
@@ -316,7 +354,7 @@ export default async function PacientesPage({
                 <li key={shared.id}>
                   <Link
                     href={`/pacientes/${shared.id}`}
-                    className="flex items-center gap-3 px-5 py-3 transition hover:bg-bg"
+                    className="flex items-center gap-3 px-4 py-3 transition hover:bg-bg"
                   >
                     <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-light text-xs font-bold text-primary">
                       {initials(shared.fullName)}

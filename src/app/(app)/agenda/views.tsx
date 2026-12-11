@@ -14,11 +14,12 @@ import {
   startOfWeek,
 } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Ban, MapPin, Video } from 'lucide-react';
+import { Ban, CalendarClock, MapPin, Video } from 'lucide-react';
 import { useRef, useState } from 'react';
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react';
 import type { CalendarBlockItem, CalendarBookingItem } from './agendaTypes';
 import { BOOKING_STATUS_LABEL, PAYMENT_STATUS_LABEL, formatMoney } from './agendaTypes';
+import { isPersonalBusyBlock } from './personalBusyBlocks';
 
 interface ViewProps {
   anchor: Date;
@@ -35,6 +36,21 @@ function blocksOfDay(blocks: CalendarBlockItem[], day: Date): CalendarBlockItem[
 }
 
 /** Etiqueta compacta de un bloqueo: "13:00–14:00 · Almuerzo". */
+/** Bloqueo propio (gris) u ocupación leída del calendario personal (ámbar, solo lectura). */
+function blockTone(block: CalendarBlockItem): string {
+  return isPersonalBusyBlock(block.id)
+    ? 'border-warning/50 bg-warning-soft text-ink-soft'
+    : 'border-line bg-bg text-ink-soft';
+}
+
+function BlockIcon({ block, size }: { block: CalendarBlockItem; size: number }) {
+  return isPersonalBusyBlock(block.id) ? (
+    <CalendarClock size={size} className="shrink-0 text-warning" />
+  ) : (
+    <Ban size={size} className="shrink-0" />
+  );
+}
+
 function blockLabel(block: CalendarBlockItem): string {
   const range = `${format(parseISO(block.startAt), 'HH:mm')}–${format(parseISO(block.endAt), 'HH:mm')}`;
   return block.title.trim() ? `${range} · ${block.title.trim()}` : range;
@@ -156,10 +172,10 @@ export function MonthView({
                     key={block.id}
                     type="button"
                     onClick={() => onSelectBlock(block)}
-                    className="flex w-full items-center gap-1 truncate rounded-md border border-dashed border-line bg-bg px-1.5 py-0.5 text-left text-xs font-medium text-ink-soft"
+                    className={`flex w-full items-center gap-1 truncate rounded-md border border-dashed px-1.5 py-0.5 text-left text-xs font-medium ${blockTone(block)}`}
                     title={blockLabel(block)}
                   >
-                    <Ban size={11} className="shrink-0" />
+                    <BlockIcon block={block} size={11} />
                     <span className="truncate">
                       {format(parseISO(block.startAt), 'HH:mm')} {block.title.trim() || 'Bloqueado'}
                     </span>
@@ -437,10 +453,10 @@ export function WeekView({
                       type="button"
                       onClick={() => onSelectBlock(block)}
                       style={{ top, height, left: 2, right: 2 }}
-                      className="absolute z-0 flex items-center gap-1 overflow-hidden rounded-md border border-dashed border-line bg-bg px-1.5 py-0.5 text-left text-[11px] font-medium text-ink-soft"
+                      className={`absolute z-0 flex items-center gap-1 overflow-hidden rounded-md border border-dashed px-1.5 py-0.5 text-left text-[11px] font-medium ${blockTone(block)}`}
                       title={blockLabel(block)}
                     >
-                      <Ban size={10} className="shrink-0" />
+                      <BlockIcon block={block} size={10} />
                       <span className="truncate">{block.title.trim() || 'Bloqueado'}</span>
                     </button>
                   );
@@ -764,10 +780,10 @@ export function DayView({
                   type="button"
                   onClick={() => onSelectBlock(block)}
                   style={{ top, height, left: 4, right: 4 }}
-                  className="absolute z-0 flex items-center gap-1 overflow-hidden rounded-md border border-dashed border-line bg-bg px-2 py-0.5 text-left text-xs font-medium text-ink-soft"
+                  className={`absolute z-0 flex items-center gap-1 overflow-hidden rounded-md border border-dashed px-2 py-0.5 text-left text-xs font-medium ${blockTone(block)}`}
                   title={blockLabel(block)}
                 >
-                  <Ban size={12} className="shrink-0" />
+                  <BlockIcon block={block} size={12} />
                   <span className="truncate">
                     {format(parseISO(block.startAt), 'HH:mm')} {block.title.trim() || 'Bloqueado'}
                   </span>

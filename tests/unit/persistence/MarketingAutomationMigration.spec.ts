@@ -8,6 +8,8 @@ describe('migración de automatizaciones de marketing por propietario', () => {
     try {
       db.exec('PRAGMA foreign_keys = ON');
       db.exec(`CREATE TABLE users (id TEXT PRIMARY KEY, role TEXT NOT NULL)`);
+      // v62 añade columnas a las notas de sesión (notas guiadas por modelo).
+      db.exec('CREATE TABLE session_notes (id TEXT PRIMARY KEY, owner_user_id TEXT, booking_id TEXT)');
       db.exec(`CREATE TABLE marketing_automations (
         id TEXT PRIMARY KEY,
         kind TEXT NOT NULL UNIQUE,

@@ -32,11 +32,15 @@ function externalWebsite(value) {
   } catch { return null; }
 }
 
+// Las pantallas que pueden mover la copia de la consulta: las dos de sincronización y el
+// recorrido de bienvenida, que guía la primera copia.
+const SYNCHRONIZATION_SCREENS = ['/sincronizacion', '/configuracion/sincronizacion', '/bienvenida'];
+
 function isSynchronizationSender(event, webContents, origin) {
   if (event.sender !== webContents || event.senderFrame !== webContents.mainFrame) return false;
   try {
     const url = new URL(event.senderFrame.url);
-    return isLocalUrl(url.href, origin) && ['/sincronizacion', '/configuracion/sincronizacion'].includes(url.pathname);
+    return isLocalUrl(url.href, origin) && SYNCHRONIZATION_SCREENS.includes(url.pathname);
   } catch { return false; }
 }
 

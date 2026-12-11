@@ -1,6 +1,6 @@
 {
   "name": "escuchainterna-desktop",
-  "version": "0.8.2",
+  "version": "0.9.0",
   "description": "EscuchaInterna: consulta psicológica local en tu PC",
   "main": "main.cjs",
   "author": "EscuchaInterna contributors",

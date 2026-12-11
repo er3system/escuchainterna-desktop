@@ -218,9 +218,11 @@ export function OnboardingWizard({
                   onChange={(event) => patch({ description: event.target.value })}
                   placeholder="Escriba su descripción..."
                 />
+                {desktopEdition ? null : (
                 <span className="mt-1 block text-xs text-ink-soft">
                   Aparece en tu página pública de reservas.
                 </span>
+                )}
               </label>
             </div>
           </>
@@ -279,15 +281,17 @@ export function OnboardingWizard({
                       placeholder="https://maps.app.goo.gl/…"
                     />
                     <span className="mt-1 block text-xs text-ink-soft">
-                      Esta liga llegará en los recordatorios de sesión para que tus pacientes
-                      encuentren el consultorio fácilmente.
+                      {desktopEdition
+                        ? 'Opcional. Sirve para tener a mano cómo llegar al consultorio.'
+                        : 'Esta liga llegará en los recordatorios de sesión para que tus pacientes encuentren el consultorio fácilmente.'}
                     </span>
                   </label>
                 </>
               ) : (
                 <p className="rounded-lg bg-bg p-3 text-sm text-ink-soft">
-                  Tus sesiones serán por videollamada: generaremos una liga automática por cada
-                  reservación virtual.
+                  {desktopEdition
+                    ? 'Tus sesiones serán por videollamada. El programa no crea la videollamada: usa la aplicación que prefieras y comparte tú el enlace.'
+                    : 'Tus sesiones serán por videollamada: generaremos una liga automática por cada reservación virtual.'}
                 </p>
               )}
             </div>
@@ -517,13 +521,13 @@ export function OnboardingWizard({
                   </span>
                   <div>
                     <p className="text-sm font-semibold text-ink">{title}</p>
-                    <p className="mt-0.5 text-xs text-ink-soft">{desktopEdition && title === 'Agenda sin límites' ? 'Citas y disponibilidad guardadas en esta PC' : desktopEdition && title === 'Organiza tus finanzas' ? 'Registro local de cobros y pagos pendientes' : description}</p>
+                    <p className="mt-0.5 text-xs text-ink-soft">{desktopEdition && title === 'Agenda sin límites' ? 'Citas y horarios guardados en esta PC' : desktopEdition && title === 'Organiza tus finanzas' ? 'Registro de cobros y pagos pendientes' : description}</p>
                   </div>
                 </div>
               ))}
             </div>
 
-            {desktopEdition ? <p className="mt-5 rounded-lg bg-primary-light p-4 text-sm text-ink">Tu consulta está lista para trabajar sin internet. Los mensajes se registran localmente; enviarlos, conectar calendarios o usar IA remota requiere un proveedor configurado. Los enlaces públicos de esta instalación funcionan solo en esta PC.</p> : null}
+            {desktopEdition ? <p className="mt-5 rounded-lg bg-primary-light p-4 text-sm text-ink">Tu consulta está lista para trabajar sin internet. Si más adelante quieres IA, correo o Google Calendar, se activan en Ajustes › Conexiones.</p> : null}
 
             <p className="mt-6 rounded-xl border border-line bg-muted/30 p-4 text-sm text-ink">
               Los términos y la política de privacidad que aceptaste al crear tu cuenta quedaron registrados con
