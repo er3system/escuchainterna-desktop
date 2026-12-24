@@ -140,7 +140,7 @@ test('el programa lleva el canal oficial con una clave Ed25519 y guarda antes de
   assert.equal(createPublicKey({ key: Buffer.from(channel.publicKey, 'base64'), format: 'der', type: 'spki' }).asymmetricKeyType, 'ed25519');
   const files = require('../electron-builder.cjs').files;
   for (const file of ['updates.cjs', 'update-channel.json']) assert.ok(files.includes(file), file);
-  const install = /async function installUpdate[\s\S]*?\n}\n/.exec(fs.readFileSync(path.join(__dirname, '..', 'main.cjs'), 'utf8'))[0];
+  const install = /async function installUpdate[\s\S]*?\n}\r?\n/.exec(fs.readFileSync(path.join(__dirname, '..', 'main.cjs'), 'utf8'))[0];
   const order = ['saveBeforeLeaving()', 'stopCurrentServer()', 'copyBeforeUpdate(', 'requireSignedFile(', 'spawn('].map(step => install.indexOf(step));
   assert.ok(order.every((position, index) => position > (order[index - 1] ?? -1)), String(order));
 });
