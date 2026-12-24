@@ -5,7 +5,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { createHash } = require('node:crypto');
 const { DatabaseSync } = require('node:sqlite');
-const { FolderSynchronization, workspaceFingerprint } = require('../synchronization.cjs');
+const { FolderSynchronization, workspaceFingerprint, hasChannel } = require('../synchronization.cjs');
 const { loadSecrets, restoreBackup } = require('../storage.cjs');
 const { databaseFingerprint } = require('../runtime.cjs');
 const { isSynchronizationSender } = require('../security.cjs');
@@ -177,4 +177,29 @@ test('native synchronization bridge rejects foreign origins, subframes and unrel
   mainFrame.url = origin + '/bienvenida'; assert.equal(isSynchronizationSender(event, sender, origin), true);
   for (const url of [origin + '/', origin + '/pacientes', origin + '/bienvenida/otra', origin + '/onboarding', 'http://127.0.0.1:3001/sincronizacion', 'https://example.com/sincronizacion']) { mainFrame.url = url; assert.equal(isSynchronizationSender(event, sender, origin), false); }
   assert.equal(isSynchronizationSender({ sender, senderFrame: { url: origin + '/sincronizacion' } }, sender, origin), false);
+});
+
+test('copies that Drive renames do not block the folder, and replace a missing original', t => {
+  const { root, folder, computer } = fixture(t), first = computer('PC-A'), second = computer('PC-B');
+  assert.equal(hasChannel(folder), false);
+  first.sync.connect(folder, password);
+  assert.equal(hasChannel(folder), true);
+  const published = first.sync.publish(first.secrets, fingerprint(first));
+  const revision = path.join(folder, `${published.id}.eisync`), copy = path.join(folder, `${published.id} (1).eisync`);
+  const channel = fs.readdirSync(folder).find(name => name.endsWith('.eichannel'));
+  fs.copyFileSync(revision, copy);
+  fs.copyFileSync(path.join(folder, channel), path.join(folder, channel.replace('.eichannel', ' (1).eichannel')));
+  assert.equal(first.sync.status().revisions.length, 1);
+  assert.equal(first.sync.publish(first.secrets, fingerprint(first)).unchanged, true);
+  assert.equal(second.sync.connect(folder, password).pending, true);
+  // Drive dejó solo la copia renombrada: es la misma versión cifrada y se puede recibir y trasladar.
+  fs.unlinkSync(revision);
+  receive(second, published.id);
+  assert.equal(clinical(second), 'expediente ficticio');
+  const destination = path.join(root, 'Cloud'); fs.mkdirSync(destination);
+  first.sync.copyTo(destination);
+  assert.deepEqual(fs.readdirSync(destination).sort(), [channel, `${published.id}.eisync`].sort());
+  // Un archivo con el nombre de otra versión se sigue rechazando.
+  fs.renameSync(copy, path.join(folder, `${'0'.repeat(8)}-0000-4000-8000-${'0'.repeat(12)}.eisync`));
+  assert.throws(() => second.sync.status(), /dañada/);
 });

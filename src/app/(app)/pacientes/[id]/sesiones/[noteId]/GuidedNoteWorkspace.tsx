@@ -40,6 +40,7 @@ import {
   guidedNoteSections,
 } from '@/contexts/clinical-records/domain/guidedNote';
 import { RIESGO_NIVEL_OPTIONS } from '@/contexts/clinical-records/domain/sessionTemplates';
+import { registerPendingSaves } from '@/shared/infrastructure/autosave/pendingSaves';
 import { FieldControl, isAnswered, type AnswerValue, type Answers } from '@/components/clinical/FieldControl';
 import { SectionsEditor } from '@/components/clinical/SectionsEditor';
 import { GuideDiagram } from '@/components/clinical/note-guide/GuideDiagram';
@@ -160,6 +161,8 @@ export function GuidedNoteWorkspace({
   latest.current = { title, content, answers };
   const pending = useRef<{ fields: Set<string>; text: boolean }>({ fields: new Set(), text: false });
   const saving = useRef(false);
+  /** El último guardado falló (lo pendiente sigue en cola). */
+  const failed = useRef(false);
   // Hay un cambio de estado en curso (terminar / reabrir): también frena el cierre de la ventana.
   const committing = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -199,6 +202,7 @@ export function GuidedNoteWorkspace({
       result = { ok: false, error: 'No se pudo conectar con el programa.' };
     }
     saving.current = false;
+    failed.current = !result.ok;
 
     if (result.ok) {
       setSavedAt(result.savedAt);
@@ -238,11 +242,24 @@ export function GuidedNoteWorkspace({
 
   // Al salir de la pantalla (otra pestaña, cerrar, navegar) se guarda lo pendiente.
   useEffect(() => {
+    const hasPending = () =>
+      pending.current.fields.size > 0 || pending.current.text || saving.current || committing.current;
+    // El programa de PC espera a este guardado antes de cerrar, respaldar o sincronizar.
+    const unregister = registerPendingSaves({
+      hasPending,
+      flush: async () => {
+        while (hasPending()) {
+          if (saving.current || committing.current) await new Promise((resolve) => setTimeout(resolve, 50));
+          else if (!(await flushRef.current()) && !saving.current && failed.current) return false;
+        }
+        return true;
+      },
+    });
     const onHide = () => {
       if (document.visibilityState === 'hidden') void flushRef.current();
     };
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
-      if (pending.current.fields.size > 0 || pending.current.text || saving.current || committing.current) {
+      if (hasPending()) {
         void flushRef.current();
         event.preventDefault();
       }
@@ -252,7 +269,7 @@ export function GuidedNoteWorkspace({
     return () => {
       document.removeEventListener('visibilitychange', onHide);
       window.removeEventListener('beforeunload', onBeforeUnload);
-      void flushRef.current();
+      unregister();
     };
   }, []);
 

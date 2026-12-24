@@ -1579,6 +1579,19 @@ const MIGRATIONS: Migration[] = [
        )`,
     ],
   },
+  {
+    version: 64,
+    statements: [
+      // ===== Recordatorios automáticos en el programa de PC =====
+      // Una fila = el profesional autorizó el envío automático por correo, y desde cuándo. Nace
+      // sin filas: hasta ahora no salía nada solo, y una actualización no debe empezar a
+      // escribir a los pacientes. La fecha evita reclamar cobros anteriores a la activación.
+      `CREATE TABLE automatic_reminders (
+         owner_user_id TEXT PRIMARY KEY,
+         enabled_since TEXT NOT NULL
+       )`,
+    ],
+  },
 ];
 
 export function runMigrations(db: DatabaseSync): void {

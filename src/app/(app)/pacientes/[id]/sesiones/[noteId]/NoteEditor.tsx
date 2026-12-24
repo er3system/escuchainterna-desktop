@@ -1,10 +1,11 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useRef, useState, useTransition } from 'react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { Check, Loader2, Save, Sparkles, X } from 'lucide-react';
 import { Button } from '@/components/ui';
+import { useAutosave } from '@/shared/infrastructure/autosave/useAutosave';
 import { polishNoteAction, updateNoteAction } from '../actions';
 
 export function NoteEditor({
@@ -22,32 +23,38 @@ export function NoteEditor({
 }) {
   const [title, setTitle] = useState(initialTitle);
   const [content, setContent] = useState(initialContent);
-  const [status, setStatus] = useState<'idle' | 'dirty' | 'saving' | 'saved' | 'error'>('idle');
-  const [errorMessage, setErrorMessage] = useState('');
-  const [, startTransition] = useTransition();
+  // Se guarda sola mientras se escribe; `latest` es lo último tecleado, no lo del último render.
+  const latest = useRef({ title: initialTitle, content: initialContent });
+  const { status, error: errorMessage, mark, flush } = useAutosave(() =>
+    updateNoteAction(noteId, patientId, latest.current.title, latest.current.content),
+  );
+
+  function changeTitle(value: string) {
+    latest.current = { ...latest.current, title: value };
+    setTitle(value);
+    mark('title');
+  }
+
+  function changeContent(value: string) {
+    latest.current = { ...latest.current, content: value };
+    setContent(value);
+    mark('content');
+  }
 
   // "Pulir con IA": borrador editable; nunca reemplaza el texto sin aprobación.
   const [draft, setDraft] = useState<string | null>(null);
   const [polishError, setPolishError] = useState('');
   const [polishing, startPolish] = useTransition();
 
-  function save() {
-    setStatus('saving');
-    startTransition(async () => {
-      const result = await updateNoteAction(noteId, patientId, title, content);
-      if (result.ok) {
-        setStatus('saved');
-      } else {
-        setStatus('error');
-        setErrorMessage(result.error ?? 'No se pudo guardar la nota.');
-      }
-    });
-  }
-
   function polish() {
     setPolishError('');
     setDraft(null);
     startPolish(async () => {
+      // La IA lee la nota guardada: antes se guarda lo último que se escribió.
+      if (!(await flush())) {
+        setPolishError('No se pudo guardar la nota. Inténtalo de nuevo antes de pulirla.');
+        return;
+      }
       const result = await polishNoteAction(noteId, patientId);
       if (result.ok) setDraft(result.draft);
       else setPolishError(result.error);
@@ -56,8 +63,7 @@ export function NoteEditor({
 
   function applyDraft() {
     if (draft === null) return;
-    setContent(draft);
-    setStatus('dirty');
+    changeContent(draft);
     setDraft(null);
   }
 
@@ -67,13 +73,8 @@ export function NoteEditor({
         <div className="min-w-0 flex-1">
           <input
             value={title}
-            onChange={(event) => {
-              setTitle(event.target.value);
-              setStatus('dirty');
-            }}
-            onBlur={() => {
-              if (status === 'dirty') save();
-            }}
+            onChange={(event) => changeTitle(event.target.value)}
+            onBlur={() => void flush()}
             placeholder="Título de la sesión"
             title="Haz clic para cambiar el título de la sesión"
             className="-ml-2 w-full rounded-md border border-transparent bg-transparent px-2 py-1 text-lg font-bold text-ink transition hover:border-line focus:border-primary focus:bg-bg focus:outline-none"
@@ -92,7 +93,7 @@ export function NoteEditor({
               </span>
             ) : null}
             {status === 'dirty' ? 'Cambios sin guardar' : null}
-            {status === 'error' ? <span className="text-danger">{errorMessage}</span> : null}
+            {status === 'error' ? <span className="text-danger">{errorMessage} Se volverá a intentar solo.</span> : null}
           </span>
           <button
             type="button"
@@ -105,7 +106,7 @@ export function NoteEditor({
           </button>
           <Button
             type="button"
-            onClick={save}
+            onClick={() => void flush()}
             disabled={status === 'saving'}
             className="disabled:opacity-50"
           >
@@ -134,7 +135,7 @@ export function NoteEditor({
             </button>
           </div>
           <p className="mb-2 text-xs text-ink-soft">
-            Revisa el borrador. Reemplaza tu texto solo si te convence — no se guarda solo.
+            Revisa el borrador. Reemplaza tu texto solo si te convence — al aceptarlo se guarda en la nota.
           </p>
           <div className="max-h-60 overflow-y-auto whitespace-pre-wrap rounded-lg border border-line bg-surface p-3 text-sm leading-relaxed text-ink">
             {draft}
@@ -160,13 +161,8 @@ export function NoteEditor({
 
       <textarea
         value={content}
-        onChange={(event) => {
-          setContent(event.target.value);
-          setStatus('dirty');
-        }}
-        onBlur={() => {
-          if (status === 'dirty') save();
-        }}
+        onChange={(event) => changeContent(event.target.value)}
+        onBlur={() => void flush()}
         placeholder="Escribe aquí las notas de la sesión…"
         className="block min-h-[28rem] w-full resize-y rounded-b-card border-none bg-surface p-5 text-sm leading-relaxed text-ink focus:outline-none"
       />

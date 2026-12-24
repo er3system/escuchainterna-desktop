@@ -13,6 +13,7 @@ import { isDesktopEdition } from '@/shared/infrastructure/config/desktopEdition'
 import { DesktopStatusBanner } from '@/components/DesktopStatusBanner';
 import { WorkspaceTransition } from '@/components/appearance/WorkspaceTransition';
 import { ConsentInboxAutoReceiver } from '@/components/consent-reception/ConsentInboxAutoReceiver';
+import { AutomaticReminders } from '@/components/reminders/AutomaticReminders';
 import { CalendarAutoSync } from '@/components/calendar-sync/CalendarAutoSync';
 import { SqlitePersonalProviderRepository } from '@/contexts/practitioner/infrastructure/persistence/SqlitePersonalProviderRepository';
 import { aiCloudEnabled } from '@/shared/infrastructure/ai-billing/aiCloudGate';
@@ -88,6 +89,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         {desktopEdition && !context.isAssistant && context.role !== 'professor' ? <ConsentInboxAutoReceiver /> : null}
         {/* Google Calendar: se mantiene al día sola mientras el programa está abierto. */}
         {desktopEdition && !context.isAssistant && context.role !== 'professor' ? <CalendarAutoSync /> : null}
+        {desktopEdition && !context.isAssistant && context.role !== 'professor' ? <AutomaticReminders /> : null}
         {desktopEdition ? <DesktopStatusBanner homeHref={context.isReception ? '/recepcion' : context.isAssistant ? '/agenda' : context.role === 'professor' ? '/supervision' : '/inicio'} /> : emailUnverified ? <EmailVerificationBanner /> : null}
         <WorkspaceTransition language={language}>{children}</WorkspaceTransition>
       </main>

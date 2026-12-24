@@ -55,6 +55,7 @@ El E2E usa datos ficticios y un espacio temporal. Revisa su `result.json`, las c
 | Ventana, servidor y menús nativos | `desktop/main.cjs`, `desktop/runtime.cjs` |
 | Límites del puente nativo | `desktop/preload.cjs`, `desktop/security.cjs` |
 | Respaldo y restauración | `desktop/storage.cjs` |
+| Guardar antes de cerrar y reinicio del servidor local | `desktop/pending-work.cjs`, `desktop/server-recovery.cjs`, `src/shared/infrastructure/autosave/` |
 | Versiones cifradas en Drive | `desktop/synchronization.cjs`, `docs/desktop-sync.md` |
 | Selector de carpeta de recepción | `desktop/consent-folder.cjs` |
 | Bandeja de consentimientos | `src/app/(app)/consentimientos/`, `src/contexts/clinical-records/` |

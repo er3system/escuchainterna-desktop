@@ -1,15 +1,15 @@
 {
   "name": "EscuchaInterna",
   "short_name": "EscuchaInterna",
-  "description": "Plataforma de gestión de consulta para psicólogos: agenda, pacientes, expedientes, diagnóstico CIE-11, pagos y biblioteca.",
+  "description": "Gestión de consulta para psicólogos en Windows: agenda, expedientes y consentimientos en tu PC.",
   "lang": "es",
   "dir": "ltr",
-  "start_url": "/inicio",
+  "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
   "background_color": "#ffffff",
-  "theme_color": "#5b5bd6",
+  "theme_color": "#2f5a44",
   "icons": [
     {
       "src": "/icons/icon-192.png",
