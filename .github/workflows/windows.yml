@@ -16,7 +16,7 @@ concurrency:
 jobs:
   windows:
     runs-on: windows-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     env:
       NEXT_TELEMETRY_DISABLED: '1'
       CSC_IDENTITY_AUTO_DISCOVERY: 'false'
@@ -35,6 +35,8 @@ jobs:
       - run: node scripts/desktop-e2e.mjs
       - run: npm run desktop:package
       - run: npm run desktop:smoke
+      - name: Actualizar desde la versión anterior sin perder cuentas ni pacientes
+        run: node scripts/desktop-update-smoke.mjs
       - name: Calcular SHA-256 del instalador
         shell: pwsh
         run: |

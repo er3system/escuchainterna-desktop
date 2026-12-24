@@ -37,7 +37,7 @@ try {
   assert.equal(await page.locator('h1').count(), 1);
   assert.equal(await page.locator('a[href="https://ko-fi.com/laroc"]').count(), 3);
   assert(await page.locator('[aria-labelledby="hero-title"]').getByRole('link', { name: 'Descargar gratis', exact: true }).getAttribute('href') === downloadUrl);
-  assert.match(downloadUrl, /^https:\/\/github\.com\/er3system\/escuchainterna-desktop\/releases\//);
+  assert.equal(downloadUrl, 'https://escuchainterna.pages.dev/ultima');
   assert(!/Prueba gratis|7 días gratis|Cancela cuando quieras/.test(await page.locator('body').innerText()));
   assert.equal(await page.locator('link[rel="canonical"]').getAttribute('href'), 'https://escuchainterna.com');
   const social = await context.request.get('http://127.0.0.1:3117/showcase/social.png');

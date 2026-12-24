@@ -34,7 +34,10 @@ export function DesktopPrivacy() {
       <LegalSection number={3} title="Conexiones opcionales">
         <LegalP>Sin proveedores externos configurados, los mensajes quedan registrados en la instalación y el asistente utiliza el modo local. Si configuras un proveedor de correo, WhatsApp o IA remota, las funciones que lo invoquen podrán transmitir al proveedor la información necesaria. Revisa la configuración y la autorización de los pacientes antes de activar esas funciones.</LegalP>
       </LegalSection>
-      <LegalSection number={4} title="Tus pacientes y documentos">
+      <LegalSection number={4} title="Actualizaciones">
+        <LegalP>Al abrirse, el programa consulta si hay una versión nueva en el servidor de descargas del proyecto, alojado en Cloudflare. No envía datos de tu cuenta ni de tus pacientes; el servidor puede ver la dirección IP, como cualquier web. Nada se descarga ni se instala sin que lo aceptes, y puedes apagar esta consulta en Ayuda → Buscar actualizaciones al abrir.</LegalP>
+      </LegalSection>
+      <LegalSection number={5} title="Tus pacientes y documentos">
         <LegalP>El profesional a cargo determina qué información registra, a quién autoriza a acceder y cuánto tiempo la conserva. La exportación y eliminación de la cuenta están disponibles en Configuración → Seguridad. Exportar los registros en JSON no reemplaza el respaldo completo de archivos y claves.</LegalP>
       </LegalSection>
     </>

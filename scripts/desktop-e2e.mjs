@@ -432,6 +432,9 @@ try {
   await first.getByRole('heading', { name: 'Documento recibido', exact:true }).waitFor();
   assert.equal(await first.locator('iframe[title="Consentimiento recibido"]').getAttribute('src'), documentUrl);
   await first.getByRole('link',{name:'Volver a la bandeja',exact:true}).click();
+  // La bandeja llega dibujada del servidor: lo que se escribe antes de que React la active se pierde.
+  await first.waitForURL('**/consentimientos');
+  await first.waitForLoadState('networkidle');
   assert.equal(await first.getByRole('button', { name:'Confirmar y archivar', exact:true }).isDisabled(), true);
   await first.getByLabel(`Fecha de firma para ${receiptFilename}`).fill('2026-01-02');
   await first.getByLabel('Revisé la firma y confirmé que este documento corresponde al paciente seleccionado.').check();

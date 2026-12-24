@@ -21,14 +21,14 @@ const PLATES = [
 ];
 
 const STEPS = [
-  ['Descarga el instalador', 'Está en GitHub y es para Windows de 64 bits.'],
+  ['Descarga el instalador', 'Es para Windows de 64 bits. Después, el programa te avisa cuando hay una versión nueva.'],
   ['Ábrelo y crea tu cuenta', 'La cuenta vive en tu PC, no en un servidor mío.'],
   ['Pon tus horarios', 'Y guarda un primer respaldo, que nunca sobra.'],
 ];
 
 const FAQ = [
   ['¿El programa es gratuito?', 'Sí. No hay suscripción ni versión de pago. El apoyo en Ko-fi es voluntario. Si conectas un proveedor de correo o de IA, sus tarifas se pagan por separado.'],
-  ['¿Qué necesito para instalarlo?', 'Windows de 64 bits. Descarga el instalador de GitHub, ábrelo y crea tu cuenta en el programa. Todavía no hay instaladores para macOS ni Linux.'],
+  ['¿Qué necesito para instalarlo?', 'Windows de 64 bits. Descarga el instalador, ábrelo y crea tu cuenta en el programa. Todavía no hay instaladores para macOS ni Linux.'],
   ['¿Puedo trabajar sin internet?', 'Sí. Puedes consultar la agenda, las historias, los cobros y las lecturas instaladas sin conexión. Google Drive, Calendar, el envío de correo y la IA sí necesitan internet.'],
   ['¿Cómo continúo en otra PC?', 'Con una carpeta de Google Drive para escritorio y una contraseña de cifrado en las dos PC. Envías una copia completa desde una y la recibes en la otra. Usa una PC a la vez: los cambios simultáneos no se combinan. También puedes llevar un respaldo cifrado.'],
   ['¿Cómo conecto correo, IA o Google Calendar?', 'En Ajustes puedes añadir tus claves de OpenAI, Anthropic o Resend. Para Calendar necesitas registrar un cliente OAuth de escritorio y autorizarlo en Google. Todo eso es opcional.'],

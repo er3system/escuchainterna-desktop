@@ -39,12 +39,13 @@ export function ShowcasePrivacy() {
             El programa guarda la cuenta, la agenda, los pacientes y los documentos en carpetas de tu equipo. No los
             envía a esta web. Si decides conectar un servicio externo, como un proveedor de correo, de inteligencia
             artificial o Google, el programa le transmite lo necesario para esa función y se aplican también las
-            condiciones de ese servicio. Tú decides qué conectas y respondes por la información de tus pacientes.
+            condiciones de ese servicio. Al abrirse consulta en Cloudflare si hay una versión nueva, sin enviar datos de
+            tu consulta, y puedes apagarlo. Tú decides qué conectas y respondes por la información de tus pacientes.
           </LegalP>
         </LegalSection>
         <LegalSection number={4} title="Otros sitios">
           <LegalP>
-            La descarga, el código y los avisos de errores están en{' '}
+            La descarga se sirve desde Cloudflare. El código y los avisos de errores están en{' '}
             <a href={PROJECT_LINKS.repository} className={LINK}>GitHub</a>, y las aportaciones voluntarias en{' '}
             <a href={PROJECT_LINKS.support} className={LINK}>Ko-fi</a>. Cada uno tiene su propia política de privacidad.
             No publiques datos de pacientes en GitHub.

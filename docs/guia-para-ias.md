@@ -1,6 +1,6 @@
 # Guía para agentes de IA y colaboradores
 
-Esta guía describe EscuchaInterna para PC 0.9.1 y el showcase público. Está pensada para continuar el desarrollo, instalar una copia de prueba y ayudar a configurar Google con el usuario. El código actual y sus pruebas tienen prioridad sobre este documento.
+Esta guía describe EscuchaInterna para PC 0.9.2 y el showcase público. Está pensada para continuar el desarrollo, instalar una copia de prueba y ayudar a configurar Google con el usuario. El código actual y sus pruebas tienen prioridad sobre este documento.
 
 Para guardar PDF sin impresora virtual, consulta [la exportación nativa](desktop-pdf-export.md). Conserva separadas las acciones de guardar e imprimir; verifica con `npm run desktop:export-smoke` en un perfil aislado.
 
@@ -15,7 +15,7 @@ Lee `AGENTS.md`, `README.md` y el documento de la función que vas a modificar. 
 - **Aplicación de PC**: Electron abre un servidor Next local en un puerto loopback elegido al arrancar. `ESCUCHAINTERNA_DESKTOP=1` elimina gates comerciales; conserva sesiones, roles y aislamiento por dueño.
 - **Integraciones de Google**: Drive para escritorio entrega archivos; Calendar usa OAuth del usuario; Forms usa un proyecto Apps Script del usuario. Conectar Google a tu agente no conecta la cuenta de Windows ni el programa.
 
-No prometas un instalador de macOS/Linux, actualización automática, fusión entre PCs, firma electrónica verificada, publicación automática de Calendar ni mensajes enviados por adaptadores locales. Comprueba primero qué está implementado.
+No prometas un instalador de macOS/Linux, fusión entre PCs, firma electrónica verificada, publicación automática de Calendar ni mensajes enviados por adaptadores locales. Comprueba primero qué está implementado.
 
 ## Entorno limpio y comandos
 
@@ -57,6 +57,7 @@ El E2E usa datos ficticios y un espacio temporal. Revisa su `result.json`, las c
 | Límites del puente nativo | `desktop/preload.cjs`, `desktop/security.cjs` |
 | Respaldo y restauración | `desktop/storage.cjs` |
 | Guardar antes de cerrar y reinicio del servidor local | `desktop/pending-work.cjs`, `desktop/server-recovery.cjs`, `src/shared/infrastructure/autosave/` |
+| Actualizaciones y servidor de descargas | `desktop/updates.cjs`, `descargas/`, `scripts/desktop-publish.mjs`, `docs/desktop-updates.md` |
 | Versiones cifradas en Drive | `desktop/synchronization.cjs`, `docs/desktop-sync.md` |
 | Selector de carpeta de recepción | `desktop/consent-folder.cjs` |
 | Bandeja de consentimientos | `src/app/(app)/consentimientos/`, `src/contexts/clinical-records/` |

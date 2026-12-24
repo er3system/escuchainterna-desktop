@@ -1,6 +1,6 @@
 {
   "name": "escuchainterna",
-  "version": "0.9.1",
+  "version": "0.9.2",
   "private": true,
   "description": "EscuchaInterna — plataforma de gestión de consulta para psicólogos: agenda, pacientes, expedientes con historia clínica, diagnóstico CIE-11, pagos, marketing y biblioteca.",
   "scripts": {
@@ -26,6 +26,7 @@
     "desktop:pdf-smoke": "node scripts/desktop-pdf-smoke.mjs",
     "desktop:export-smoke": "node scripts/desktop-export-smoke.mjs",
     "desktop:test": "node --test desktop/tests/*.test.cjs",
+    "desktop:publish": "node scripts/desktop-publish.mjs",
     "desktop:start": "electron desktop",
     "desktop:e2e": "node scripts/desktop-e2e.mjs"
   },

@@ -49,7 +49,14 @@ const TEXTS = {
       createBackup: 'Crear respaldo cifrado…', restoreBackup: 'Restaurar respaldo…', previousWorkspaces: 'Consultas anteriores…', savePdf: 'Guardar PDF…', print: 'Imprimir…', quit: 'Salir',
       edit: 'Edición', undo: 'Deshacer', redo: 'Rehacer', cut: 'Cortar', copy: 'Copiar', paste: 'Pegar', selectAll: 'Seleccionar todo',
       view: 'Vista', reload: 'Recargar', actualSize: 'Tamaño original', zoomIn: 'Acercar', zoomOut: 'Alejar', fullScreen: 'Pantalla completa',
-      help: 'Ayuda', guide: 'Guía de uso en PC', support: 'Apoyar a Laroc en Ko-fi', source: 'Código y contribuciones en GitHub', about: 'Acerca de EscuchaInterna',
+      help: 'Ayuda', guide: 'Guía de uso en PC', support: 'Apoyar a Laroc en Ko-fi', source: 'Código y contribuciones en GitHub', checkUpdates: 'Buscar actualizaciones…', automaticUpdates: 'Buscar actualizaciones al abrir', about: 'Acerca de EscuchaInterna',
+    },
+    update: {
+      title: 'Actualizaciones', latest: version => `Ya tienes la última versión (${version}).`, available: version => `Hay una versión nueva: ${version}`,
+      availableDetail: megabytes => `Son unos ${megabytes} MB. Puedes seguir trabajando mientras se descarga. Tus cuentas, pacientes y archivos se quedan en esta PC.`,
+      later: 'Más tarde', download: 'Descargar', ready: version => `La versión ${version} está lista para instalar`,
+      readyDetail: 'El programa guardará lo que tengas escrito, hará una copia de tu consulta y se cerrará. Se vuelve a abrir solo al terminar, en uno o dos minutos.', install: 'Instalar ahora',
+      failed: 'No se pudo actualizar', failedDetail: 'Tu consulta sigue como estaba. Comprueba la conexión a internet y vuelve a intentarlo desde Ayuda › Buscar actualizaciones.',
     },
     about: {
       detail: workspace => `Aplicación local de código abierto. Los datos de la consulta se guardan en esta PC y las actualizaciones no los mueven.\n\nCarpeta de datos: ${workspace}`,
@@ -131,7 +138,14 @@ const TEXTS = {
       createBackup: 'Create encrypted backup…', restoreBackup: 'Restore backup…', previousWorkspaces: 'Earlier practices…', savePdf: 'Save PDF…', print: 'Print…', quit: 'Exit',
       edit: 'Edit', undo: 'Undo', redo: 'Redo', cut: 'Cut', copy: 'Copy', paste: 'Paste', selectAll: 'Select all',
       view: 'View', reload: 'Reload', actualSize: 'Actual size', zoomIn: 'Zoom in', zoomOut: 'Zoom out', fullScreen: 'Full screen',
-      help: 'Help', guide: 'Guide to using the PC program', support: 'Support Laroc on Ko-fi', source: 'Source code and contributions on GitHub', about: 'About EscuchaInterna',
+      help: 'Help', guide: 'Guide to using the PC program', support: 'Support Laroc on Ko-fi', source: 'Source code and contributions on GitHub', checkUpdates: 'Check for updates…', automaticUpdates: 'Check for updates on startup', about: 'About EscuchaInterna',
+    },
+    update: {
+      title: 'Updates', latest: version => `You already have the latest version (${version}).`, available: version => `A new version is available: ${version}`,
+      availableDetail: megabytes => `It is about ${megabytes} MB. You can keep working while it downloads. Your accounts, patients and files stay on this PC.`,
+      later: 'Later', download: 'Download', ready: version => `Version ${version} is ready to install`,
+      readyDetail: 'The program will save what you have typed, make a copy of your practice and close. It reopens by itself when it finishes, in a minute or two.', install: 'Install now',
+      failed: 'The update could not be completed', failedDetail: 'Your practice is unchanged. Check your internet connection and try again from Help › Check for updates.',
     },
     about: {
       detail: workspace => `Open-source local application. Your practice data is stored on this PC and updates do not move it.\n\nData folder: ${workspace}`,
@@ -233,6 +247,13 @@ const ERRORS_EN = {
   'Faltan recursos del servidor. Ejecuta npm run desktop:build antes de iniciar.': 'Server resources are missing. Run npm run desktop:build before starting.',
   'El servidor local no pudo iniciarse. Los datos de la consulta se conservan.': 'The local server could not start. Your practice data is kept.',
   'El servidor local tardó demasiado en iniciar. Los datos de la consulta se conservan.': 'The local server took too long to start. Your practice data is kept.',
+  // updates.cjs
+  'Versión inválida.': 'Invalid version.',
+  'El aviso de versión no es válido.': 'The version notice is not valid.',
+  'La firma de la actualización no es válida.': 'The update signature is not valid.',
+  'No se pudo consultar si hay una versión nueva.': 'Could not check whether there is a new version.',
+  'No se pudo descargar la actualización.': 'The update could not be downloaded.',
+  'La descarga no coincide con la versión firmada.': 'The download does not match the signed version.',
   // data-location.cjs, consent-folder.cjs
   'No se pudo ubicar la carpeta de datos de Windows.': 'The Windows data folder could not be located.',
   'Cuenta inválida.': 'Invalid account.',

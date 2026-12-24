@@ -1,8 +1,8 @@
-const { app, BrowserWindow, Menu, dialog, shell, safeStorage, ipcMain } = require('electron');
+const { app, BrowserWindow, Menu, dialog, shell, safeStorage, ipcMain, session: electronSession } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
-const { spawnSync } = require('node:child_process');
+const { spawn, spawnSync } = require('node:child_process');
 const { startServer, stopServer, onUnexpectedExit, validateDatabase, databaseFingerprint } = require('./runtime.cjs');
 const { isLocalUrl, isAllowedRendererRequest, externalWebsite, isSynchronizationSender } = require('./security.cjs');
 const { loadSecrets, encodeBackup, decodeBackup, restoreBackup, rollbackRestoration, writeAtomicFile } = require('./storage.cjs');
@@ -17,7 +17,9 @@ const { flushPendingWork } = require('./pending-work.cjs');
 const { createRestartBudget } = require('./server-recovery.cjs');
 const { createConsultationWindow } = require('./window-chrome.cjs');
 const { TITLE_BAR_HEIGHT } = require('./window-appearance.cjs');
-const { LANGUAGE_COOKIE, parseLanguage, systemLanguage, nativeTexts, translateError } = require('./texts.cjs');
+const { INSTALLER_ARGUMENTS, UpdatePreferences, findUpdate, requireSignedFile, downloadUpdate, cleanDownloads, copyBeforeUpdate } = require('./updates.cjs');
+const updateChannel = require('./update-channel.json');
+const { LANGUAGE_COOKIE, parseLanguage, systemLanguage, nativeTexts, translateError, ERRORS_EN } = require('./texts.cjs');
 
 const exportSmoke = process.argv.includes('--desktop-export-smoke');
 const smoke = process.argv.includes('--desktop-smoke') || exportSmoke;
@@ -39,6 +41,7 @@ let quitting = false, busy = false;
 // Cierre ya confirmado (todo guardado o la persona aceptó perderlo) y salida de página sin guardar aceptada.
 let closing = null, closeConfirmed = false, discardAccepted = false;
 let recovering = null;
+let updatePreferences, updating = false;
 const restartBudget = createRestartBudget();
 // Idioma de menús y diálogos: lo informa la consulta (`<html lang>`); hasta entonces, el recordado o el de Windows.
 let language = 'es';
@@ -385,6 +388,78 @@ async function retirePreviousWorkspaces() {
   } finally { busy = false; }
 }
 
+// Las actualizaciones usan una sesión propia, sin cookies ni caché: la de la consulta solo habla con esta PC.
+function updateRequest(url, options) {
+  return electronSession.fromPartition('actualizaciones', { cache: false }).fetch(url, options);
+}
+
+/** Busca una versión nueva. `asked`: lo pidió la persona, así que también se responde si no hay o si falla. */
+async function lookForUpdate(asked) {
+  if (updating) return;
+  updating = true;
+  // Sin red el programa funciona igual: solo se avisa a quien lo pidió o ya había aceptado descargar.
+  let expected = asked;
+  const text = t().update;
+  try {
+    const current = app.getVersion();
+    const notice = await findUpdate({ channel: updateChannel, current, fetch: updateRequest });
+    if (!notice) {
+      if (asked) await dialog.showMessageBox(window, { type: 'info', title: text.title, message: text.latest(current) });
+      return;
+    }
+    if (!asked && updatePreferences.isPostponed(notice.version)) return;
+    const answer = await dialog.showMessageBox(window, { type: 'info', title: text.title, message: text.available(notice.version),
+      detail: `${notice.notes[language].map(line => `• ${line}`).join('\n')}\n\n${text.availableDetail(Math.round(notice.bytes / 1024 / 1024))}`,
+      buttons: [text.later, text.download], defaultId: 1, cancelId: 0, noLink: true });
+    if (answer.response !== 1) { updatePreferences.postpone(notice.version); return; }
+    expected = true;
+    window.setProgressBar(0);
+    const installer = await downloadUpdate({ channel: updateChannel, notice, userData: app.getPath('userData'), fetch: updateRequest,
+      onProgress: value => { if (!window.isDestroyed()) window.setProgressBar(Math.min(value, 1)); } });
+    window.setProgressBar(-1);
+    const ready = await dialog.showMessageBox(window, { type: 'question', title: text.title, message: text.ready(notice.version), detail: text.readyDetail, buttons: [text.later, text.install], defaultId: 1, cancelId: 0, noLink: true });
+    if (ready.response !== 1) { updatePreferences.postpone(notice.version); return; }
+    await installUpdate(installer, notice);
+  } catch (error) {
+    if (!window || window.isDestroyed()) return;
+    window.setProgressBar(-1);
+    // Los avisos propios se muestran tal cual; los de la red vienen en inglés técnico y se resumen.
+    const known = Object.hasOwn(ERRORS_EN, error.message) || error.message === t().busyOther;
+    if (expected) await dialog.showMessageBox(window, { type: 'error', title: text.title, message: text.failed, detail: known ? said(error, '') : text.failedDetail });
+  } finally { updating = false; }
+}
+
+/** Guarda lo escrito, para el servidor, copia la consulta y solo entonces deja paso al instalador. */
+async function installUpdate(installer, notice) {
+  if (busy) throw new Error(t().busyOther);
+  busy = true;
+  let stopped = false;
+  try {
+    if (!(await saveBeforeLeaving())) return;
+    window.setEnabled(false);
+    contents.stop();
+    await contents.loadURL('about:blank');
+    await stopCurrentServer(); stopped = true;
+    const validate = database => validateDatabase(resources, database);
+    validate(path.join(workspace, 'escuchainterna.db'));
+    copyBeforeUpdate({ userData: app.getPath('userData'), workspace, version: app.getVersion(), validateDatabase: validate });
+    await contents.session.cookies.flushStore();
+    // Entre la descarga y este momento el archivo pudo cambiar en el disco.
+    await requireSignedFile(installer, notice);
+    await new Promise((resolve, reject) => {
+      const child = spawn(installer, INSTALLER_ARGUMENTS, { detached: true, stdio: 'ignore' });
+      child.once('error', reject);
+      child.once('spawn', () => { child.unref(); resolve(); });
+    });
+    busy = false; closeConfirmed = true;
+    app.quit();
+  } catch (error) {
+    if (stopped) await restart();
+    window.setEnabled(true);
+    throw error;
+  } finally { busy = false; }
+}
+
 function configureMenu() {
   const edit = (label, accelerator, action) => ({ label, accelerator, registerAccelerator: false, click: () => { if (!contents.isDestroyed()) contents[action](); } });
   const menu = t().menu;
@@ -420,6 +495,9 @@ function configureMenu() {
       { label: menu.guide, accelerator: 'F1', click: () => { void openScreen('/ayuda'); } },
       { label: menu.support, click: () => openWebsite('https://ko-fi.com/laroc') },
       { label: menu.source, click: () => openWebsite('https://github.com/er3system/escuchainterna-desktop') },
+      { type: 'separator' },
+      { label: menu.checkUpdates, click: () => { void lookForUpdate(true); } },
+      { label: menu.automaticUpdates, type: 'checkbox', checked: updatePreferences.read().automatic, click: item => { updatePreferences.save({ automatic: item.checked }); } },
       { type: 'separator' },
       { label: menu.about, click: () => {
         const kept = previousWorkspaces(app.getPath('userData'));
@@ -508,6 +586,8 @@ if (lock) app.whenReady().then(async () => {
   workspace = workspaceDirectory(app.getPath('userData'));
   secrets = loadSecrets(workspace, safeStorage);
   synchronization = new FolderSynchronization({ configFile: path.join(app.getPath('userData'), 'synchronization.bin'), workspace, safeStorage });
+  updatePreferences = new UpdatePreferences(path.join(app.getPath('userData'), 'updates.json'), writeAtomicFile);
+  if (!smoke) cleanDownloads(app.getPath('userData'), app.getVersion());
   const receptionDeviceFile = path.join(app.getPath('userData'), 'consent-reception-device-id');
   if (!fs.existsSync(receptionDeviceFile)) writeAtomicFile(receptionDeviceFile, Buffer.from(randomUUID()));
   receptionDeviceId = fs.readFileSync(receptionDeviceFile, 'utf8');
@@ -569,6 +649,8 @@ if (lock) app.whenReady().then(async () => {
   const recoveryArgument = !smoke && process.argv.find(value => value.startsWith('--recover-local-account='));
   if (recoveryArgument) await recoverLocalAccount(recoveryArgument.slice('--recover-local-account='.length));
   if (smoke && !exportSmoke) await smokeCheck();
+  // Una vez por apertura, y nunca antes de que la consulta esté lista.
+  if (!smoke && updatePreferences.read().automatic) setTimeout(() => { if (!busy && !quitting && window && !window.isDestroyed()) void lookForUpdate(false); }, 10_000);
 }).catch(async error => {
   if (smoke) fs.writeFileSync(path.join(app.getPath('userData'), 'desktop-smoke.json'), JSON.stringify({ ok: false, error: error.message }));
   else dialog.showErrorBox(t().startFailed, said(error, ''));
