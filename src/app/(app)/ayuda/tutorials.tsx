@@ -242,7 +242,7 @@ const DESKTOP_COPY: Record<string, { title?: string; subtitle?: string; steps: R
     2: { body: 'Emite un recibo con folio por cada pago. Queda en el historial del paciente, listo para cualquier consulta.' },
   } },
   mensajes: { title: 'Avisos por correo', subtitle: 'Opcional: con tu correo conectado, tus pacientes reciben recordatorios.', steps: {
-    0: { title: 'Recordatorios y conexión', body: 'Los recordatorios salen por correo, y solo si conectaste tu correo en Ajustes › Conexiones. Sin esa conexión el programa no envía nada. El programa no ejecuta recordatorios cuando está cerrado.' },
+    0: { title: 'Recordatorios y conexión', body: 'Los recordatorios salen por correo, y solo si conectaste tu correo en Ajustes › Conexiones. Sin esa conexión el programa no envía nada. Para que salgan solos, actívalos en Ajustes › Recordatorios: nacen apagados. El programa no ejecuta recordatorios cuando está cerrado.' },
     1: { title: 'Cuándo y con qué texto', body: 'Con el correo conectado, en Ajustes aparece «Recordatorios por correo»: ahí eliges con cuánta anticipación se avisa de una sesión o de un pago, y el texto de cada aviso.' },
     2: { title: 'Un correo para varios pacientes', body: 'Opcional: escribes un aviso una sola vez (vacaciones, cambio de horario) y cada paciente lo recibe por separado. Hace falta un servicio de envío de correo; en Pacientes › ⋯ › «Correo a varios pacientes» se explica qué es, qué servicios sirven y cómo empezar. No hay WhatsApp ni reservas por Internet.' },
     3: { title: 'Qué se envió', body: 'En Ajustes › Conexiones, «Mensajes enviados» muestra cada correo y su estado: enviado, pendiente o con error.' },

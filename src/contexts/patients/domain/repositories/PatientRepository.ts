@@ -38,6 +38,8 @@ export interface PatientRepository {
   save(patient: Patient): Promise<void>;
   findById(id: string): Promise<Patient | null>;
   search(criteria: PatientSearchCriteria): Promise<Patient[]>;
+  /** Una página del resultado (mismo orden que `search`) y cuántos pacientes hay en total. */
+  searchPage(criteria: PatientSearchCriteria, limit: number, offset: number): Promise<{ patients: Patient[]; total: number }>;
   /** Etiquetas distintas usadas por los pacientes del dueño (para el panel de filtros). */
   distinctTags(): Promise<string[]>;
 }

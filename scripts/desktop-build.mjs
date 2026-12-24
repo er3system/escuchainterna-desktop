@@ -54,10 +54,14 @@ async function downloadNode() {
   }
   if (createHash('sha256').update(fs.readFileSync(archive)).digest('hex') !== checksum) throw new Error('El checksum de Node no coincide. Borra únicamente .desktop-build/cache y vuelve a construir.');
   const expanded = path.join(cache, `node-v${NODE_VERSION}-win-x64`);
-  const unpack = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', 'Expand-Archive -LiteralPath $env:ESCUCHAINTERNA_NODE_ARCHIVE -DestinationPath $env:ESCUCHAINTERNA_NODE_CACHE -Force'], { windowsHide: true, encoding: 'utf8', env: { ...process.env, ESCUCHAINTERNA_NODE_ARCHIVE: archive, ESCUCHAINTERNA_NODE_CACHE: cache } });
-  if (unpack.status !== 0) throw new Error('No se pudo extraer Node oficial.');
+  // Solo se sacan los dos archivos que se empaquetan. Expand-Archive descomprimía también npm y, si algo
+  // fallaba, terminaba con código 0 y sin node.exe. El tar de Windows (bsdtar) sí lee ZIP; el de Git, no.
+  const files = ['node.exe', 'LICENSE'];
+  const tar = path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe');
+  const unpack = spawnSync(tar, ['-xf', archive, '-C', cache, ...files.map(file => `node-v${NODE_VERSION}-win-x64/${file}`)], { windowsHide: true, encoding: 'utf8' });
+  if (unpack.status !== 0) throw new Error(`No se pudo extraer Node oficial. ${unpack.error?.message ?? unpack.stderr ?? ''}`.trim());
   fs.mkdirSync(target, { recursive: true });
-  for (const file of ['node.exe', 'LICENSE']) fs.copyFileSync(path.join(expanded, file), path.join(target, file));
+  for (const file of files) fs.copyFileSync(path.join(expanded, file), path.join(target, file));
   const probe = spawnSync(path.join(target, 'node.exe'), ['-e', "const {DatabaseSync}=require('node:sqlite'); const db=new DatabaseSync(':memory:'); db.exec('SELECT 1'); db.close(); console.log(process.version)"], { windowsHide: true, encoding: 'utf8' });
   if (probe.status !== 0 || probe.stdout.trim() !== `v${NODE_VERSION}`) throw new Error('El runtime empacado no ofrece node:sqlite.');
   return { version: NODE_VERSION, archive: archiveName, sha256: checksum };

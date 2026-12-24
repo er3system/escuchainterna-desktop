@@ -536,7 +536,7 @@ export function OnboardingWizard({
                   términos y condiciones
                 </Link>{' '}
                 y la{' '}
-                <Link href="/legal/privacidad" target="_blank" className="font-medium text-primary dark:text-accent-2 hover:underline">
+                <Link href="/legal/privacidad/plataforma" target="_blank" className="font-medium text-primary dark:text-accent-2 hover:underline">
                   política de privacidad
                 </Link>{' '}
               en cualquier momento.

@@ -52,6 +52,7 @@ export function PatientFilters({
 
   const apply = (changes: Record<string, string | null>) => {
     const next = new URLSearchParams(searchParams.toString());
+    next.delete('pagina'); // otro filtro es otra lista: se empieza por la primera página
     for (const [key, value] of Object.entries(changes)) {
       if (value === null || value === '') next.delete(key);
       else next.set(key, value);

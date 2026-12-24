@@ -4,6 +4,7 @@ import { ListPaymentsQuery } from '@/contexts/billing/application/list-payments/
 import { SqliteBillingProfileRepository } from '@/contexts/billing/infrastructure/persistence/SqliteBillingProfileRepository';
 import { SqlitePaymentReminderTemplateRepository } from '@/contexts/billing/infrastructure/persistence/SqlitePaymentReminderTemplateRepository';
 import { SqlitePaymentsLedger } from '@/contexts/billing/infrastructure/persistence/SqlitePaymentsLedger';
+import { SqliteAutomaticReminderRepository } from '@/contexts/scheduling/infrastructure/persistence/SqliteAutomaticReminderRepository';
 import { requireDataOwnerUserId } from '@/shared/infrastructure/auth/dataOwner';
 import { PageHeader } from '@/components/ui';
 import { isDesktopEdition, locallyRecordedMessageChannels } from '@/shared/infrastructure/config/desktopEdition';
@@ -46,6 +47,8 @@ export default async function PagosPage({
   const desktop = isDesktopEdition();
   const mail = desktop && !(await locallyRecordedMessageChannels(ownerUserId)).includes('email');
 
+  const automaticOff = mail && (await new SqliteAutomaticReminderRepository(ownerUserId).enabledSince()) === null;
+
   return (
     <div>
       <PageHeader
@@ -58,6 +61,7 @@ export default async function PagosPage({
               templateName={reminderTemplate.name}
               templateBody={reminderTemplate.body}
               channel={desktop ? 'correo' : 'WhatsApp'}
+              automaticOff={automaticOff}
             />
           )
         }

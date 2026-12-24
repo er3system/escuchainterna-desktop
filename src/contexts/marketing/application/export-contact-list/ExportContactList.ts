@@ -19,7 +19,10 @@ export class ExportContactList {
     const rows = (await this.recipients.listForSegmentation())
       .filter((recipient) => !recipient.archived && recipient.email.trim() !== '')
       .map((recipient) => ({ nombre: recipient.fullName, correo: recipient.email.trim() }));
-    const csv = Papa.unparse(rows, { columns: ['nombre', 'correo'], newline: '\r\n', escapeFormulae: true });
+    const csv =
+      rows.length === 0
+        ? '' // PapaParse 5.7 escribiría la cabecera sola
+        : Papa.unparse(rows, { columns: ['nombre', 'correo'], newline: '\r\n', escapeFormulae: true });
     return { csv: `﻿${csv}`, contacts: rows.length };
   }
 }

@@ -3,16 +3,18 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { spawnSync } = require('node:child_process');
-const { startServer, stopServer, validateDatabase, databaseFingerprint } = require('./runtime.cjs');
+const { startServer, stopServer, onUnexpectedExit, validateDatabase, databaseFingerprint } = require('./runtime.cjs');
 const { isLocalUrl, isAllowedRendererRequest, externalWebsite, isSynchronizationSender } = require('./security.cjs');
 const { loadSecrets, encodeBackup, decodeBackup, restoreBackup, rollbackRestoration, writeAtomicFile } = require('./storage.cjs');
-const { FolderSynchronization, workspaceFingerprint } = require('./synchronization.cjs');
+const { FolderSynchronization, workspaceFingerprint, hasChannel } = require('./synchronization.cjs');
 const { driveFolders } = require('./drive.cjs');
 const { randomUUID } = require('node:crypto');
 const { isConsentFolderSender, signConsentFolderSelection } = require('./consent-folder.cjs');
 const { isAccountRecoverySender, requestAccountRecovery } = require('./account-recovery.cjs');
 const { isPdfExportSender, savePagePdf } = require('./pdf-export.cjs');
-const { dataDirectory, workspaceDirectory, previousWorkspaces } = require('./data-location.cjs');
+const { dataDirectory, workspaceDirectory, previousWorkspaces, removableWorkspaces } = require('./data-location.cjs');
+const { flushPendingWork } = require('./pending-work.cjs');
+const { createRestartBudget } = require('./server-recovery.cjs');
 const { createConsultationWindow } = require('./window-chrome.cjs');
 const { TITLE_BAR_HEIGHT } = require('./window-appearance.cjs');
 const { LANGUAGE_COOKIE, parseLanguage, systemLanguage, nativeTexts, translateError } = require('./texts.cjs');
@@ -34,6 +36,10 @@ app.enableSandbox();
 // `window` es la ventana; `contents`, la página de la consulta; `chrome`, la barra que las acompaña.
 let window, contents, chrome, server, workspace, resources, secrets, synchronization, receptionDeviceId;
 let quitting = false, busy = false;
+// Cierre ya confirmado (todo guardado o la persona aceptó perderlo) y salida de página sin guardar aceptada.
+let closing = null, closeConfirmed = false, discardAccepted = false;
+let recovering = null;
+const restartBudget = createRestartBudget();
 // Idioma de menús y diálogos: lo informa la consulta (`<html lang>`); hasta entonces, el recordado o el de Windows.
 let language = 'es';
 const t = () => nativeTexts(language);
@@ -45,10 +51,69 @@ app.on('window-all-closed', () => app.quit());
 app.on('before-quit', event => {
   if (quitting) return;
   if (busy) { event.preventDefault(); return; }
-  event.preventDefault(); quitting = true;
+  event.preventDefault();
+  if (window && !window.isDestroyed() && !closeConfirmed) { void requestClose(); return; }
+  quitting = true;
   const flush = window && !window.isDestroyed() ? contents.session.cookies.flushStore() : Promise.resolve();
   flush.catch(() => {}).then(() => stopServer(server?.child)).finally(() => app.quit());
 });
+
+/**
+ * Guarda lo que la pantalla tenga pendiente antes de salir de ella. Si no se puede, pregunta.
+ * `false`: la persona prefiere quedarse.
+ */
+async function saveBeforeLeaving() {
+  discardAccepted = false;
+  if (await flushPendingWork(contents)) return true;
+  if (!window || window.isDestroyed()) return true;
+  const answer = await dialog.showMessageBox(window, { type: 'warning', title: t().unsaved.title, message: t().unsaved.message, detail: t().unsaved.detail, buttons: [t().unsaved.stay, t().unsaved.leave], defaultId: 0, cancelId: 0, noLink: true });
+  discardAccepted = answer.response === 1;
+  return discardAccepted;
+}
+
+/** Cierra la ventana cuando lo escrito ya está guardado. */
+function requestClose() {
+  closing ??= saveBeforeLeaving()
+    .then(leave => { if (leave && !busy) { closeConfirmed = true; window.close(); } })
+    .finally(() => { closing = null; });
+  return closing;
+}
+
+/** Abre otra pantalla de la consulta desde el menú, guardando antes la actual. */
+async function openScreen(route) {
+  if (busy || !(await saveBeforeLeaving()) || busy) return;
+  await contents.loadURL(`${server.origin}${route}`);
+}
+
+async function launchServer(preferredPort) {
+  server = await startServer({ resources, workspace, secrets, receptionDeviceId, preferredPort });
+  onUnexpectedExit(server.child, () => { recovering ??= recoverServer().finally(() => { recovering = null; }); });
+}
+
+// El servidor se cerró solo. En el mismo puerto la pantalla abierta sigue sirviendo y conserva
+// lo escrito; solo si el puerto ya no está libre hay que volver a cargarla.
+async function recoverServer() {
+  if (quitting || !window || window.isDestroyed()) return;
+  const { port, origin } = server;
+  for (;;) {
+    if (restartBudget.take()) {
+      try {
+        await launchServer(port);
+        if (server.origin !== origin) await contents.loadURL(`${server.origin}/`);
+        return;
+      } catch { continue; }
+    }
+    const answer = await dialog.showMessageBox(window, { type: 'error', title: t().server.title, message: t().server.message, detail: t().server.detail, buttons: [t().server.retry, t().server.quit], defaultId: 0, cancelId: 0, noLink: true });
+    if (answer.response === 1) { closeConfirmed = true; setImmediate(() => app.quit()); return; }
+    restartBudget.reset();
+  }
+}
+
+/** Para el servidor en marcha; si se estaba recuperando, espera a que termine. */
+async function stopCurrentServer() {
+  await recovering;
+  await stopServer(server?.child);
+}
 
 async function openWebsite(value) {
   const url = externalWebsite(value);
@@ -57,12 +122,13 @@ async function openWebsite(value) {
   if (answer.response === 1) await shell.openExternal(url);
 }
 
-function passwordDialog(restoring, synchronizing = false) {
+/** `confirm`: la contraseña es nueva y se escribe dos veces; una que ya existe se comprueba al abrir. */
+function passwordDialog({ restoring = false, synchronizing = false, confirm = false }) {
   return new Promise(resolve => {
-    const prompt = new BrowserWindow({ parent: window, modal: true, show: false, width: 530, height: 420, resizable: false, minimizable: false, maximizable: false, title: restoring ? t().password.restoreTitle : t().password.createTitle, autoHideMenuBar: true,
+    const prompt = new BrowserWindow({ parent: window, modal: true, show: false, width: 530, height: confirm ? 510 : 420, resizable: false, minimizable: false, maximizable: false, title: restoring ? t().password.restoreTitle : t().password.createTitle, autoHideMenuBar: true,
       webPreferences: { preload: path.join(__dirname, 'password-preload.cjs'), sandbox: true, nodeIntegration: false, contextIsolation: true, partition: 'backup-password', webviewTag: false } });
     prompt.setMenu(null);
-    const query = { ...(synchronizing ? { purpose: 'sync' } : {}), lang: language };
+    const query = { purpose: synchronizing ? 'sync' : restoring ? 'restore' : 'backup', confirm: confirm ? '1' : '0', lang: language };
     const expected = pathToFileURL(path.join(__dirname, 'password.html')).href;
     const receive = (event, value) => {
       if (event.sender !== prompt.webContents || event.senderFrame !== prompt.webContents.mainFrame || event.senderFrame.url.split('?')[0] !== expected) return;
@@ -82,7 +148,7 @@ function passwordDialog(restoring, synchronizing = false) {
 // El servidor vuelve en otro puerto. El recorrido de bienvenida se retoma donde iba; lo demás abre la consulta.
 async function restart(returnPath = '/') {
   secrets = loadSecrets(workspace, safeStorage);
-  server = await startServer({ resources, workspace, secrets, receptionDeviceId });
+  await launchServer();
   await contents.loadURL(`${server.origin}${returnPath === '/bienvenida' ? returnPath : '/'}`);
 }
 
@@ -101,7 +167,7 @@ async function connectSynchronization() {
     const roots = driveFolders();
     const selected = await dialog.showOpenDialog(window, { title: t().connect.pickerTitle, ...(roots.length === 1 ? { defaultPath: roots[0] } : {}), properties: ['openDirectory', 'createDirectory', 'dontAddToRecent'] });
     if (selected.canceled || !selected.filePaths[0]) return synchronization.status();
-    const password = await passwordDialog(false, true);
+    const password = await passwordDialog({ synchronizing: true, confirm: !hasChannel(selected.filePaths[0]) });
     if (!password) return synchronization.status();
     return synchronization.connect(selected.filePaths[0], password);
   } finally { busy = false; }
@@ -115,9 +181,9 @@ async function connectDriveFolder() {
   try {
     const roots = driveFolders();
     if (roots.length !== 1) throw new Error(t().connect.noSingleDrive);
-    const password = await passwordDialog(false, true);
-    if (!password) return synchronization.status();
     const folder = path.join(roots[0], 'EscuchaInterna');
+    const password = await passwordDialog({ synchronizing: true, confirm: !hasChannel(folder) });
+    if (!password) return synchronization.status();
     fs.mkdirSync(folder, { recursive: true });
     return synchronization.connect(folder, password);
   } finally { busy = false; }
@@ -131,7 +197,7 @@ async function openSynchronizationFolder() {
 }
 
 async function useDriveFolder() {
-  if (busy) return;
+  if (busy || !(await saveBeforeLeaving()) || busy) return;
   const roots = driveFolders();
   if (roots.length !== 1) {
     await dialog.showMessageBox(window, { type: 'info', message: t().useDrive.noSingle, detail: t().useDrive.noSingleDetail });
@@ -166,6 +232,7 @@ async function synchronize(receiving, id, returnPath = '/') {
   busy = true;
   let stopped = false, previous;
   try {
+    if (!(await saveBeforeLeaving())) return synchronization.status();
     const incoming = receiving ? synchronization.incoming(id) : null;
     const config = synchronization.config();
     if (!config) throw new Error(t().sync.noFolder);
@@ -179,7 +246,7 @@ async function synchronize(receiving, id, returnPath = '/') {
     if (answer.response !== 1) return synchronization.status();
     window.setEnabled(false);
     contents.stop();
-    await stopServer(server.child); stopped = true;
+    await stopCurrentServer(); stopped = true;
     validateDatabase(resources, path.join(workspace, 'escuchainterna.db'));
     let result;
     if (receiving) previous = restoreBackup(workspace, incoming.payload, safeStorage, database => validateDatabase(resources, database));
@@ -253,6 +320,7 @@ async function backup(restoring) {
   let stopped = false;
   let previous;
   try {
+    if (!(await saveBeforeLeaving())) return;
     const selection = restoring
       ? await dialog.showOpenDialog(window, { title: t().backup.restorePicker, properties: ['openFile', 'dontAddToRecent'], filters: [{ name: t().backup.filter, extensions: ['eibackup'] }] })
       : await dialog.showSaveDialog(window, { title: t().backup.savePicker, defaultPath: `EscuchaInterna-${new Date().toISOString().slice(0, 10)}.eibackup`, filters: [{ name: t().backup.filter, extensions: ['eibackup'] }] });
@@ -260,7 +328,7 @@ async function backup(restoring) {
     if (selection.canceled || !selected) return;
     const relative = path.relative(workspace, selected);
     if (!relative.startsWith('..' + path.sep) && relative !== '..' && !path.isAbsolute(relative)) throw new Error(t().backup.outsideData);
-    const password = await passwordDialog(restoring);
+    const password = await passwordDialog({ restoring, confirm: !restoring });
     if (!password) return;
     let payload;
     if (restoring) {
@@ -275,7 +343,7 @@ async function backup(restoring) {
     contents.stop();
     // Prevent edits while a closed SQLite database and its WAL are copied.
     await contents.loadURL('about:blank');
-    await stopServer(server.child); stopped = true;
+    await stopCurrentServer(); stopped = true;
     if (restoring) previous = restoreBackup(workspace, payload, safeStorage, database => validateDatabase(resources, database));
     else {
       const encrypted = encodeBackup(workspace, secrets, password);
@@ -295,6 +363,28 @@ async function backup(restoring) {
   } finally { busy = false; }
 }
 
+// Cada restauración o recepción conserva la consulta anterior completa. Aquí la persona puede
+// mandar las antiguas a la Papelera de reciclaje; la más reciente se conserva siempre.
+async function retirePreviousWorkspaces() {
+  if (busy) return;
+  busy = true;
+  try {
+    const { latest, folders, bytes } = removableWorkspaces(app.getPath('userData'));
+    const text = t().previous;
+    if (!folders.length) {
+      await dialog.showMessageBox(window, { type: 'info', title: text.title, message: latest ? text.onlyLatest : text.none, detail: latest ? text.latestDetail(latest) : '' });
+      return;
+    }
+    const megabytes = Math.max(1, Math.round(bytes / 1024 / 1024));
+    const answer = await dialog.showMessageBox(window, { type: 'question', title: text.title, message: text.question(folders.length, megabytes), detail: text.detail(latest), buttons: [t().cancel, text.confirm], defaultId: 0, cancelId: 0, noLink: true });
+    if (answer.response !== 1) return;
+    for (const folder of folders) await shell.trashItem(folder);
+    await dialog.showMessageBox(window, { type: 'info', title: text.title, message: text.done(folders.length) });
+  } catch {
+    await dialog.showMessageBox(window, { type: 'error', title: t().previous.title, message: t().previous.failed });
+  } finally { busy = false; }
+}
+
 function configureMenu() {
   const edit = (label, accelerator, action) => ({ label, accelerator, registerAccelerator: false, click: () => { if (!contents.isDestroyed()) contents[action](); } });
   const menu = t().menu;
@@ -302,11 +392,12 @@ function configureMenu() {
     { label: menu.file, submenu: [
       { label: menu.dataFolder, click: () => { if (!busy) void shell.openPath(app.getPath('userData')); } },
       { label: menu.catalogsFolder, click: () => { if (!busy) { const folder = path.join(app.getPath('userData'), 'catalogos'); fs.mkdirSync(folder, { recursive: true }); void shell.openPath(folder); } } },
-      { label: menu.sync, click: () => { if (!busy) void contents.loadURL(`${server.origin}/sincronizacion`); } },
+      { label: menu.sync, click: () => { void openScreen('/sincronizacion'); } },
       { label: menu.prepareDrive, click: () => { void useDriveFolder(); } },
       { type: 'separator' },
       { label: menu.createBackup, click: () => backup(false) },
       { label: menu.restoreBackup, click: () => backup(true) },
+      { label: menu.previousWorkspaces, click: () => { void retirePreviousWorkspaces(); } },
       { type: 'separator' },
       { label: menu.savePdf, accelerator: 'Ctrl+Shift+S', click: async () => {
         try { await exportPdf(); }
@@ -318,7 +409,7 @@ function configureMenu() {
     // El teclado lo atiende Chromium en el campo activo (registerAccelerator: false); el clic actúa sobre la consulta.
     { label: menu.edit, submenu: [edit(menu.undo, 'Ctrl+Z', 'undo'), edit(menu.redo, 'Ctrl+Y', 'redo'), { type: 'separator' }, edit(menu.cut, 'Ctrl+X', 'cut'), edit(menu.copy, 'Ctrl+C', 'copy'), edit(menu.paste, 'Ctrl+V', 'paste'), edit(menu.selectAll, 'Ctrl+A', 'selectAll')] },
     { label: menu.view, submenu: [
-      { label: menu.reload, accelerator: 'Ctrl+R', click: () => { if (!busy) contents.reload(); } },
+      { label: menu.reload, accelerator: 'Ctrl+R', click: async () => { if (!busy && await saveBeforeLeaving() && !busy) contents.reload(); } },
       { label: menu.actualSize, accelerator: 'Ctrl+0', click: () => contents.setZoomLevel(0) },
       { label: menu.zoomIn, accelerator: 'Ctrl+Plus', click: () => contents.setZoomLevel(Math.min(contents.getZoomLevel() + 0.5, 4)) },
       { label: menu.zoomOut, accelerator: 'Ctrl+-', click: () => contents.setZoomLevel(Math.max(contents.getZoomLevel() - 0.5, -3)) },
@@ -326,7 +417,7 @@ function configureMenu() {
       { label: menu.fullScreen, accelerator: 'F11', click: () => window.setFullScreen(!window.isFullScreen()) },
     ] },
     { label: menu.help, submenu: [
-      { label: menu.guide, accelerator: 'F1', click: () => { if (!busy) void contents.loadURL(`${server.origin}/ayuda`); } },
+      { label: menu.guide, accelerator: 'F1', click: () => { void openScreen('/ayuda'); } },
       { label: menu.support, click: () => openWebsite('https://ko-fi.com/laroc') },
       { label: menu.source, click: () => openWebsite('https://github.com/er3system/escuchainterna-desktop') },
       { type: 'separator' },
@@ -420,7 +511,7 @@ if (lock) app.whenReady().then(async () => {
   const receptionDeviceFile = path.join(app.getPath('userData'), 'consent-reception-device-id');
   if (!fs.existsSync(receptionDeviceFile)) writeAtomicFile(receptionDeviceFile, Buffer.from(randomUUID()));
   receptionDeviceId = fs.readFileSync(receptionDeviceFile, 'utf8');
-  server = await startServer({ resources, workspace, secrets, receptionDeviceId });
+  await launchServer();
   chrome = createConsultationWindow({
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), sandbox: true, nodeIntegration: false, contextIsolation: true, webviewTag: false, webSecurity: true, allowRunningInsecureContent: false, backgroundThrottling: !smoke },
     stateFile: path.join(app.getPath('userData'), 'window-appearance.json'), writeFile: writeAtomicFile,
@@ -439,7 +530,14 @@ if (lock) app.whenReady().then(async () => {
     configureMenu();
     chrome.refresh();
   });
-  window.on('close', event => { if (busy) event.preventDefault(); });
+  window.on('close', event => {
+    if (closeConfirmed && !busy) return;
+    event.preventDefault();
+    if (!busy) void requestClose();
+  });
+  // Una pantalla con algo sin guardar frena la salida; solo se fuerza si la persona lo aceptó.
+  contents.on('did-finish-load', () => { discardAccepted = false; });
+  contents.on('will-prevent-unload', event => { if (discardAccepted || closeConfirmed) event.preventDefault(); });
   const session = contents.session;
   session.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
   session.setPermissionCheckHandler(() => false);

@@ -138,7 +138,13 @@ describe('IntegrationConfigEncryption', () => {
           .get(alreadyContext.id) as { config_json: string }
       ).config_json,
     ).toBe(alreadyEncrypted);
+    // Otro arranque sin nada que cifrar no toca la base: la sincronización compara su huella.
+    const marker = () =>
+      db.prepare("SELECT value_json FROM platform_settings WHERE key = 'integration_config_encryption'").get();
+    db.prepare("UPDATE platform_settings SET value_json = json_set(value_json, '$.encryptedAt', 'antes') WHERE key = 'integration_config_encryption'").run();
+    const before = marker();
     expect(encryptExistingIntegrationConfigs(db)).toBe(0);
+    expect(marker()).toEqual(before);
     db.close();
   });
 });

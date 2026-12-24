@@ -30,10 +30,28 @@ function encryptedReplacement(row: IntegrationConfigRow): string | null {
   return encryptIntegrationConfig(config, context);
 }
 
+function activeKeyId(): string {
+  return process.env.INTEGRATION_ENCRYPTION_ACTIVE_KEY_ID?.trim() || 'data-v1';
+}
+
+/**
+ * La marca guardada sigue valiendo si este pase no cifró nada nuevo. Reescribirla en cada
+ * arranque cambiaba la huella de la consulta y la sincronización veía cambios inexistentes.
+ */
+function markerIsCurrent(stored: string | undefined, encrypted: number): boolean {
+  if (encrypted > 0 || !stored) return false;
+  try {
+    const current = JSON.parse(stored) as { version?: unknown; activeKeyId?: unknown };
+    return current.version === CURRENT_VERSION && current.activeKeyId === activeKeyId();
+  } catch {
+    return false;
+  }
+}
+
 function marker(rows: number): string {
   return JSON.stringify({
     version: CURRENT_VERSION,
-    activeKeyId: process.env.INTEGRATION_ENCRYPTION_ACTIVE_KEY_ID?.trim() || 'data-v1',
+    activeKeyId: activeKeyId(),
     encryptedAt: new Date().toISOString(),
     rows,
   });
@@ -56,10 +74,15 @@ export function encryptExistingIntegrationConfigs(db: DatabaseSync): number {
       update.run(replacement, row.id, row.config_json);
       if (isEncryptedIntegrationConfig(replacement)) encrypted += 1;
     }
-    db.prepare(
-      `INSERT INTO platform_settings (key, value_json) VALUES (?, ?)
-       ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json`,
-    ).run(MARKER_KEY, marker(encrypted));
+    const stored = db.prepare('SELECT value_json FROM platform_settings WHERE key = ?').get(MARKER_KEY) as
+      | { value_json: string }
+      | undefined;
+    if (!markerIsCurrent(stored?.value_json, encrypted)) {
+      db.prepare(
+        `INSERT INTO platform_settings (key, value_json) VALUES (?, ?)
+         ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json`,
+      ).run(MARKER_KEY, marker(encrypted));
+    }
     db.exec('COMMIT');
     return encrypted;
   } catch (error) {
@@ -93,11 +116,17 @@ export async function encryptExistingIntegrationConfigsOnAdapter(
     if ((remaining?.total ?? 0) !== 0) {
       throw new Error('Quedaron configuraciones de integración sin cifrar; se revirtió el pase.');
     }
-    await db.execute(
-      `INSERT INTO platform_settings (key, value_json) VALUES (?, ?)
-       ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json`,
-      [MARKER_KEY, marker(encrypted)],
+    const stored = await db.queryRow<{ value_json: string }>(
+      'SELECT value_json FROM platform_settings WHERE key = ?',
+      [MARKER_KEY],
     );
+    if (!markerIsCurrent(stored?.value_json, encrypted)) {
+      await db.execute(
+        `INSERT INTO platform_settings (key, value_json) VALUES (?, ?)
+         ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json`,
+        [MARKER_KEY, marker(encrypted)],
+      );
+    }
     return encrypted;
   });
 }

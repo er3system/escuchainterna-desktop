@@ -102,7 +102,7 @@ export function RegisterCard({ referralCode = '', desktopEdition = false }: { re
               {texts.terms.terms}
             </Link>
             {texts.terms.between}
-            <Link href="/legal/privacidad" target="_blank" className="font-medium text-primary dark:text-accent-2 hover:underline">
+            <Link href="/legal/privacidad/plataforma" target="_blank" className="font-medium text-primary dark:text-accent-2 hover:underline">
               {texts.terms.privacy}
             </Link>
             {texts.terms.after}

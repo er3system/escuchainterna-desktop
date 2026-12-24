@@ -1,6 +1,6 @@
 # Guía para agentes de IA y colaboradores
 
-Esta guía describe EscuchaInterna para PC 0.9.0 y el showcase público. Está pensada para continuar el desarrollo, instalar una copia de prueba y ayudar a configurar Google con el usuario. El código actual y sus pruebas tienen prioridad sobre este documento.
+Esta guía describe EscuchaInterna para PC 0.9.1 y el showcase público. Está pensada para continuar el desarrollo, instalar una copia de prueba y ayudar a configurar Google con el usuario. El código actual y sus pruebas tienen prioridad sobre este documento.
 
 Para guardar PDF sin impresora virtual, consulta [la exportación nativa](desktop-pdf-export.md). Conserva separadas las acciones de guardar e imprimir; verifica con `npm run desktop:export-smoke` en un perfil aislado.
 
@@ -55,6 +55,7 @@ El E2E usa datos ficticios y un espacio temporal. Revisa su `result.json`, las c
 | Ventana, servidor y menús nativos | `desktop/main.cjs`, `desktop/runtime.cjs` |
 | Límites del puente nativo | `desktop/preload.cjs`, `desktop/security.cjs` |
 | Respaldo y restauración | `desktop/storage.cjs` |
+| Guardar antes de cerrar y reinicio del servidor local | `desktop/pending-work.cjs`, `desktop/server-recovery.cjs`, `src/shared/infrastructure/autosave/` |
 | Versiones cifradas en Drive | `desktop/synchronization.cjs`, `docs/desktop-sync.md` |
 | Selector de carpeta de recepción | `desktop/consent-folder.cjs` |
 | Bandeja de consentimientos | `src/app/(app)/consentimientos/`, `src/contexts/clinical-records/` |

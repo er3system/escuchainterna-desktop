@@ -2,6 +2,8 @@ import { PageHeader } from '@/components/ui';
 import { GetEffectiveTemplates } from '@/contexts/marketing/application/get-effective-templates/GetEffectiveTemplates';
 import { SqliteMessageTemplateOverrideRepository } from '@/contexts/marketing/infrastructure/persistence/SqliteMessageTemplateOverrideRepository';
 import { SqlitePractitionerProfileRepository } from '@/contexts/practitioner/infrastructure/persistence/SqlitePractitionerProfileRepository';
+import { SqliteAutomaticReminderRepository } from '@/contexts/scheduling/infrastructure/persistence/SqliteAutomaticReminderRepository';
+import { isDesktopEdition, locallyRecordedMessageChannels } from '@/shared/infrastructure/config/desktopEdition';
 import { requireClinicalConfigAccess } from '@/shared/infrastructure/auth/dataOwner';
 import { resolveEmailSender } from '@/shared/infrastructure/email-themes/resolveEmailSender';
 import { TemplatesManager } from '@/app/(app)/mensajes/TemplatesManager';
@@ -25,18 +27,30 @@ export default async function RecordatoriosPage() {
   }
 
   const templates = await new GetEffectiveTemplates(new SqliteMessageTemplateOverrideRepository(userId)).get();
+  // Programa de PC: los recordatorios salen por el correo conectado y solo si se autoriza.
+  const automatic = isDesktopEdition()
+    ? {
+        enabled: (await new SqliteAutomaticReminderRepository(userId).enabledSince()) !== null,
+        mailConnected: !(await locallyRecordedMessageChannels(userId)).includes('email'),
+      }
+    : null;
   const sender = (await resolveEmailSender(userId)).sender;
 
   return (
     <div>
       <PageHeader
         title="Recordatorios"
-        subtitle="Configura los recordatorios automáticos de sesión y de pago. Los cambios aplican a reservaciones nuevas."
+        subtitle={
+          automatic
+            ? 'Decide si el programa recuerda por correo las sesiones y los pagos pendientes.'
+            : 'Configura los recordatorios automáticos de sesión y de pago. Los cambios aplican a reservaciones nuevas.'
+        }
       />
       <RecordatoriosForm
         sessionReminderHours={profile.sessionReminderHours}
         cancellationMinHours={profile.cancellationMinHours}
         autoPaymentReminders={profile.autoPaymentReminders}
+        automatic={automatic}
       />
 
       <div className="mt-10">

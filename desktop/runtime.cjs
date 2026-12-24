@@ -44,6 +44,14 @@ function runtimeEnvironment({ parent = process.env, resources, workspace, port, 
   });
 }
 
+function loopbackPort(wanted) {
+  return new Promise((resolve, reject) => {
+    const probe = net.createServer();
+    probe.once('error', reject);
+    probe.listen(wanted, '127.0.0.1', () => probe.close(error => error ? reject(error) : resolve(wanted)));
+  });
+}
+
 function unusedLoopbackPort() {
   return new Promise((resolve, reject) => {
     const server = net.createServer();
@@ -56,7 +64,8 @@ function unusedLoopbackPort() {
 }
 
 async function startServer(options) {
-  const port = await unusedLoopbackPort();
+  // Al recuperar un servidor caído se pide su mismo puerto, para no perder la pantalla abierta.
+  const port = options.preferredPort ? await loopbackPort(options.preferredPort).catch(() => unusedLoopbackPort()) : await unusedLoopbackPort();
   const node = path.join(options.resources, 'node', 'node.exe');
   const cwd = path.join(options.resources, 'server');
   if (!fs.existsSync(node) || !fs.existsSync(path.join(cwd, 'server.js'))) {
@@ -86,7 +95,18 @@ async function startServer(options) {
   throw new Error('El servidor local tardó demasiado en iniciar. Los datos de la consulta se conservan.');
 }
 
+// Servidores que paró el programa: su salida es esperada.
+const stopping = new WeakSet();
+
+/** Avisa si un servidor ya en marcha se cierra sin que el programa lo haya parado. */
+function onUnexpectedExit(child, listener) {
+  const notify = () => { if (!stopping.has(child)) listener(); };
+  if (child.exitCode !== null || child.signalCode !== null) notify();
+  else child.once('exit', notify);
+}
+
 function stopServer(child) {
+  if (child) stopping.add(child);
   if (!child || child.exitCode !== null || child.signalCode !== null) return Promise.resolve();
   return new Promise(resolve => {
     const timer = setTimeout(() => { child.kill('SIGKILL'); }, 5000);
@@ -95,4 +115,4 @@ function stopServer(child) {
   });
 }
 
-module.exports = { runtimeEnvironment, unusedLoopbackPort, startServer, stopServer, validateDatabase, databaseFingerprint };
+module.exports = { runtimeEnvironment, unusedLoopbackPort, startServer, stopServer, onUnexpectedExit, validateDatabase, databaseFingerprint };

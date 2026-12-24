@@ -1,22 +1,23 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { readPreference, writePreference } from '@/shared/infrastructure/preferences/browserPreference';
 
 const MIN_SIZE = 15;
 const MAX_SIZE = 21;
 const DEFAULT_SIZE = 17;
-const STORAGE_KEY = 'escuchainterna:lector:tamano';
+const STORAGE_KEY = 'ei-reader-size';
 
 /**
  * Controles A− / A+ del lector: ajustan la variable CSS --lector-font-size
- * (que consume el wrapper .lector) y persisten la preferencia en localStorage.
+ * (que consume el wrapper .lector) y recuerdan la preferencia en este equipo.
  */
 export function FontSizeControls() {
   const [size, setSize] = useState(DEFAULT_SIZE);
 
   // Carga la preferencia guardada (solo en cliente).
   useEffect(() => {
-    const stored = Number(window.localStorage.getItem(STORAGE_KEY));
+    const stored = Number(readPreference(STORAGE_KEY));
     if (Number.isFinite(stored) && stored >= MIN_SIZE && stored <= MAX_SIZE) setSize(stored);
   }, []);
 
@@ -31,7 +32,7 @@ export function FontSizeControls() {
   function adjust(delta: number) {
     setSize((current) => {
       const next = Math.min(MAX_SIZE, Math.max(MIN_SIZE, current + delta));
-      window.localStorage.setItem(STORAGE_KEY, String(next));
+      writePreference(STORAGE_KEY, String(next));
       return next;
     });
   }
