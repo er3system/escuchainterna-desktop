@@ -403,7 +403,8 @@ describe('Eliminar un paciente', () => {
       full_name: string;
     };
     expect(stored.snapshot.startsWith('enc:v1:')).toBe(true);
-    expect(stored.snapshot).not.toContain('Ana');
+    // El nombre completo lleva espacios, que el base64 no usa: «Ana» sola puede salir por azar en el cifrado.
+    expect(stored.snapshot).not.toContain(ANA_NAME);
     // La bitácora deja constancia y conserva lo anterior.
     expect(count("SELECT COUNT(*) AS n FROM record_access_log WHERE patient_id = ? AND action = 'paciente_a_papelera'", ANA)).toBe(1);
     expect(count("SELECT COUNT(*) AS n FROM record_access_log WHERE patient_id = ? AND action = 'ver'", ANA)).toBe(1);
