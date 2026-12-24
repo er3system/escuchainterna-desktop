@@ -47,7 +47,7 @@ test('el idioma del programa se elige entre español e inglés, con español por
 
 test('todo aviso de error que lanza la parte nativa tiene versión en inglés', () => {
   // Los módulos nativos lanzan sus errores en español; `translateError` los pasa al idioma del programa.
-  const modules = ['storage.cjs', 'synchronization.cjs', 'runtime.cjs', 'data-location.cjs', 'consent-folder.cjs', 'pdf-export.cjs', 'account-recovery.cjs', 'drive.cjs', 'security.cjs'];
+  const modules = ['storage.cjs', 'synchronization.cjs', 'runtime.cjs', 'data-location.cjs', 'consent-folder.cjs', 'pdf-export.cjs', 'account-recovery.cjs', 'drive.cjs', 'security.cjs', 'updates.cjs'];
   const missing = [];
   for (const name of modules) {
     for (const match of read(name).matchAll(/new Error\(\s*'((?:[^'\\]|\\.)+)'\s*[,)]/g)) {

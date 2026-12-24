@@ -16,9 +16,9 @@ const files = [
   'THIRD_PARTY_NOTICES.md', 'electron-builder.yml', 'electron-builder.json',
   'electron-builder.config.cjs', 'electron-builder.config.mjs',
 ];
-const directories = ['src', 'tests', 'public', 'desktop', 'scripts', 'bin', '.github'];
+const directories = ['src', 'tests', 'public', 'desktop', 'descargas', 'scripts', 'bin', '.github'];
 const docs = [
-  'desktop-concept.md', 'desktop-sync.md', 'desktop-navigation.md', 'desktop-product-review.md', 'desktop-google-calendar.md', 'desktop-account-access.md', 'desktop-pdf-export.md', 'consentimiento-google-propuesta.md', 'desktop-consent-reception.md', 'guia-para-ias.md', 'ui-spec.md', 'historia-clinica-spec.md',
+  'desktop-concept.md', 'desktop-sync.md', 'desktop-updates.md', 'desktop-navigation.md', 'desktop-product-review.md', 'desktop-google-calendar.md', 'desktop-account-access.md', 'desktop-pdf-export.md', 'consentimiento-google-propuesta.md', 'desktop-consent-reception.md', 'guia-para-ias.md', 'ui-spec.md', 'historia-clinica-spec.md',
   'expediente-v2-spec.md', 'consultorios-spec.md', 'cuentas-institucionales-spec.md', 'idiomas.md',
 ];
 const deny = /(?:^|\/)(?:node_modules|\.git|\.env(?:\..*)?|backups|uploads)(?:\/|$)|\.(?:db(?:-wal|-shm|-journal)?|pfx|pem|key|enc\.json|ei-backup|eibackup|eisync|eichannel)$/i;

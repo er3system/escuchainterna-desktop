@@ -13,7 +13,7 @@ export const LEGAL_VERSIONS = {
 /** Documentos propios de la instalación local; no se sellan versiones del servicio SaaS. */
 export const DESKTOP_LEGAL_VERSIONS = {
   terms: '5 de octubre de 2026 · Edición PC',
-  privacy: '5 de octubre de 2026 · Edición PC',
+  privacy: '24 de diciembre de 2026 · Edición PC',
 } as const;
 
 /** Aviso de la web pública que presenta el programa (sin cuentas ni datos clínicos). */

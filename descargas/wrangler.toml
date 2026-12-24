@@ -1,0 +1,8 @@
+# Servidor de descargas de EscuchaInterna (Cloudflare Pages + R2). Ver docs/desktop-updates.md.
+name = "escuchainterna"
+compatibility_date = "2026-12-01"
+pages_build_output_dir = "public"
+
+[[r2_buckets]]
+binding = "DESCARGAS"
+bucket_name = "escuchainterna-descargas"

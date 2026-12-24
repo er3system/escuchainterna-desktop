@@ -68,7 +68,7 @@ En **Configuración → Sincronización con Drive**, conecta una carpeta de Goog
 
 Se transfieren versiones cifradas del espacio completo, incluidas todas las cuentas, adjuntos y claves; la base activa permanece en el disco local. Las versiones divergentes se conservan y requieren elegir cuál continuar. La app no combina expedientes automáticamente ni confirma la entrega a la nube. Consulta [la guía de sincronización y recuperación](docs/desktop-sync.md).
 
-Los datos se guardan en la carpeta de usuario de Windows, fuera del programa. Las actualizaciones conservan ese espacio de trabajo. El instalador inicial no tiene firma Authenticode; en la release se publica su SHA-256.
+Los datos se guardan en la carpeta de usuario de Windows, fuera del programa. Las actualizaciones conservan ese espacio de trabajo y guardan antes una copia. Desde la 0.9.2 el programa avisa cuando hay versión nueva y la instala si aceptas: consulta [cómo funcionan las actualizaciones](docs/desktop-updates.md). El instalador inicial no tiene firma Authenticode; en la release se publica su SHA-256.
 
 **Guardar PDF** exporta consentimientos, expedientes, reportes y mapas familiares directamente a la carpeta que elijas, sin impresora virtual. También está en Archivo → Guardar PDF (`Ctrl+Shift+S`); **Imprimir** (`Ctrl+P`) abre el selector de impresoras. Consulta [la guía de exportación](docs/desktop-pdf-export.md).
 
@@ -124,6 +124,6 @@ En desarrollo web se pueden sembrar cuentas y datos ficticios. Nunca despliegues
 
 `src/contexts/<contexto>/{domain,application,infrastructure}` contiene el negocio. Las acciones de Next.js conectan la interfaz con los casos de uso. `desktop` contiene la ventana Electron, el servidor local y las operaciones de respaldo. `ESCUCHAINTERNA_DESKTOP=1` activa las diferencias de la edición para PC.
 
-Consulta [el concepto de escritorio](docs/desktop-concept.md), [la guía de contribución](CONTRIBUTING.md) y [la política de seguridad](SECURITY.md). El portal remoto, la fusión automática de cambios y las actualizaciones automáticas firmadas quedan como trabajo futuro.
+Consulta [el concepto de escritorio](docs/desktop-concept.md), [la guía de contribución](CONTRIBUTING.md) y [la política de seguridad](SECURITY.md). El portal remoto y la fusión automática de cambios quedan como trabajo futuro.
 
 La licencia MIT cubre el código propio. Las dependencias y los catálogos externos conservan sus licencias originales.
