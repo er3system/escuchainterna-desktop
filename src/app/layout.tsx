@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { cookies } from 'next/headers';
-import { Bricolage_Grotesque, Inter } from 'next/font/google';
+import { Commissioner, Rosarivo } from 'next/font/google';
 import { PwaRegister } from '@/components/PwaRegister';
 import { isDesktopEdition } from '@/shared/infrastructure/config/desktopEdition';
 import { AppearanceProvider } from '@/components/appearance/AppearanceProvider';
@@ -9,17 +9,18 @@ import { LanguageProvider } from '@/components/language/LanguageProvider';
 import { requestLanguage } from '@/shared/infrastructure/i18n/requestLanguage';
 import './globals.css';
 
-// Tipografía de marca (Reverberación): display con carácter para titulares + Inter
-// para cuerpo. Self-hosted por next/font (0 layout-shift), expuestas como variables.
-const display = Bricolage_Grotesque({
+// Tipografía de «Tinta y hojas»: Rosarivo para titulares (tiene un solo grosor) y
+// Commissioner para todo lo que se lee o se pulsa. next/font las sirve desde el programa.
+const display = Rosarivo({
   subsets: ['latin'],
-  variable: '--font-bricolage',
+  weight: '400',
+  variable: '--font-titulo',
   display: 'swap',
 });
 
-const sans = Inter({
+const sans = Commissioner({
   subsets: ['latin'],
-  variable: '--font-inter',
+  variable: '--font-texto',
   display: 'swap',
 });
 
@@ -44,7 +45,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#16181d',
+  themeColor: '#2f5a44',
   width: 'device-width',
   initialScale: 1,
 };

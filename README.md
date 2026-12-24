@@ -8,7 +8,7 @@ Programa de escritorio en español para gestionar una consulta psicológica: age
 
 [Manual de usuario PDF](public/manual-escuchainterna.pdf) · [Guía para agentes de IA y colaboradores](docs/guia-para-ias.md)
 
-![Inicio de EscuchaInterna para PC en una instalación de prueba](public/showcase/programa.webp)
+![Pantalla «Hoy» de Escucha Interna con pacientes inventados](public/showcase/programa.webp)
 
 ## Apoya el proyecto
 

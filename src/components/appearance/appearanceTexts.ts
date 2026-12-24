@@ -15,7 +15,7 @@ export const appearanceTexts = translations(
     modes: { light: 'Día', dark: 'Noche', system: 'Automático' },
     palette: 'Paleta de color',
     palettes: {
-      bosque: { name: 'Bosque', description: 'Pino, helecho y salvia sobre papel', simpleDescription: 'Verde con toques ámbar, sobre gris neutro' },
+      bosque: { name: 'Bosque', description: 'Tinta azul y verde hoja sobre blanco', simpleDescription: 'Tinta azul y verde hoja, sobre blanco' },
       salvia: { name: 'Salvia', description: 'Eucalipto, oliva y arena cálida', simpleDescription: 'Verde suave con toques ámbar' },
       jardin: { name: 'Jardín', description: 'Verde hoja, menta y verde azulado', simpleDescription: 'Verde hoja con toques ámbar' },
       oceano: { name: 'Océano', description: 'Azul profundo, verde mar y perla', simpleDescription: 'Azul con toques coral' },
@@ -39,7 +39,7 @@ export const appearanceTexts = translations(
     modes: { light: 'Day', dark: 'Night', system: 'Automatic' },
     palette: 'Color palette',
     palettes: {
-      bosque: { name: 'Forest', description: 'Pine, fern and sage on paper', simpleDescription: 'Green with amber accents, on neutral gray' },
+      bosque: { name: 'Forest', description: 'Blue ink and leaf green on white', simpleDescription: 'Blue ink and leaf green, on white' },
       salvia: { name: 'Sage', description: 'Eucalyptus, olive and warm sand', simpleDescription: 'Soft green with amber accents' },
       jardin: { name: 'Garden', description: 'Leaf green, mint and teal', simpleDescription: 'Leaf green with amber accents' },
       oceano: { name: 'Ocean', description: 'Deep blue, sea green and pearl', simpleDescription: 'Blue with coral accents' },

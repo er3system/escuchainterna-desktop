@@ -15,12 +15,12 @@ export async function generateMetadata(): Promise<Metadata> {
     const texts = desktopHomeTexts[await requestLanguage()];
     return { title: texts.metaTitle, description: texts.metaDescription };
   }
-  const title = 'EscuchaInterna — Gestión de consulta para Windows';
-  const description = 'Tu consulta, tu espacio. Agenda, expedientes y consentimientos en tu PC. EscuchaInterna es gratuito, funciona sin conexión y comparte su código con licencia MIT.';
+  const title = 'Escucha Interna · Gestión de consulta para Windows';
+  const description = 'La agenda, las historias y los cobros de tu consulta, en tu PC. Lo hizo un psicólogo, es gratis, funciona sin internet y su código está abierto.';
   return {
     title, description,
     alternates: { canonical: 'https://escuchainterna.com' },
-    openGraph: { title, description, url: 'https://escuchainterna.com', siteName: 'EscuchaInterna', locale: 'es_ES', type: 'website', images: [{ url: 'https://escuchainterna.com/showcase/social.png', width: 1200, height: 630, alt: 'EscuchaInterna: gestión de consulta para Windows' }] },
+    openGraph: { title, description, url: 'https://escuchainterna.com', siteName: 'Escucha Interna', locale: 'es_ES', type: 'website', images: [{ url: 'https://escuchainterna.com/showcase/social.png', width: 1200, height: 630, alt: 'Escucha Interna, para la consulta de psicología, junto a hojas y flores dibujadas con tinta' }] },
     twitter: { card: 'summary_large_image', title, description },
   };
 }

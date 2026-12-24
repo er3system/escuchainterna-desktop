@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useActionState, useState } from 'react';
 import { UserCheck } from 'lucide-react';
-import { LogoMark } from '@/components/Logo';
+import { LogoMark, Wordmark } from '@/components/Logo';
 import { PhoneInput } from '@/components/PhoneInput';
 import { Button, Input } from '@/components/ui';
 import { useLanguage } from '@/components/language/LanguageProvider';
@@ -24,7 +24,7 @@ export function RegisterCard({ referralCode = '', desktopEdition = false }: { re
         <div className="flex items-center justify-center gap-2">
           <LogoMark size={30} />
           <p className="text-2xl font-bold tracking-tight text-ink">
-            escucha<span className="text-primary dark:text-accent-2">interna</span>
+            <Wordmark />
           </p>
         </div>
         <h1 className="mt-4 text-lg font-semibold text-ink">{desktopEdition ? texts.title : 'Crea tu cuenta'}</h1>

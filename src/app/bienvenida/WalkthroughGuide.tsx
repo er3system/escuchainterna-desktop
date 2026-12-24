@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowLeft, ArrowRight, Check, CircleAlert, Cloud, ExternalLink, FolderOpen, FolderPlus, HardDrive, KeyRound, Laptop, LockKeyhole, MousePointerClick, RefreshCw, Save, ShieldCheck, Usb } from 'lucide-react';
-import { LogoMark } from '@/components/Logo';
+import { LogoMark, Wordmark } from '@/components/Logo';
 import { LanguageChoice } from '@/components/language/LanguageChoice';
 import { useLanguage } from '@/components/language/LanguageProvider';
 import { bridgeErrorMessage, type DesktopBridge, type SynchronizationStatus } from '@/components/desktop/desktopBridge';
@@ -144,7 +144,7 @@ export function WalkthroughGuide({ consultationConfigured }: { consultationConfi
     <main id="recorrido" className="mx-auto max-w-3xl px-5 py-8 text-ink sm:py-10">
       <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <p className="flex items-center gap-2 font-display text-xl font-bold tracking-tight">
-          <LogoMark size={30} /> <span>escucha<span className="text-accent-strong">interna</span></span>
+          <LogoMark size={30} /> <span><Wordmark /></span>
         </p>
         <p className="text-base font-medium text-ink-soft">{t.progress(index + 1, WALKTHROUGH_STEPS.length)}</p>
       </header>

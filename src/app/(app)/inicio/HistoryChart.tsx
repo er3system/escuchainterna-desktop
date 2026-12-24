@@ -157,7 +157,7 @@ export function HistoryChart({
               type="monotone"
               dataKey="sessions"
               name="Sesiones"
-              stroke="var(--color-success)"
+              stroke="var(--ei-companion)"
               strokeWidth={2}
               dot={{ r: 2.5 }}
             />

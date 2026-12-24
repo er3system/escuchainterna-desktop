@@ -89,7 +89,7 @@ export default async function PatientLayout({
         </div>
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-bold text-ink">{patient.fullName}</h1>
+            <h1 className="font-display text-3xl leading-tight text-ink">{patient.fullName}</h1>
             <Badge tone={patient.archived ? 'neutral' : 'success'}>
               {patient.archived ? 'Archivado' : '• Activo'}
             </Badge>

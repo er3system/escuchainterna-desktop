@@ -209,7 +209,7 @@ export function AgendaClient({
     <div>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <h1 className="text-2xl font-bold text-ink">Agenda</h1>
+          <h1 className="font-display text-[1.75rem] leading-tight text-ink">Agenda</h1>
           <div className="flex items-center gap-1">
             <button
               type="button"
