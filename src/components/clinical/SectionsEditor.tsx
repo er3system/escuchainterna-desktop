@@ -1,13 +1,10 @@
 'use client';
 
-import { useMemo, useState, useTransition } from 'react';
+import { useMemo, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Check, ChevronDown, ChevronRight, Loader2, Plus, Save, Search, Trash2, X } from 'lucide-react';
 import { Button } from '@/components/ui';
-import type {
-  ClinicalField,
-  ClinicalSection,
-} from '@/shared/infrastructure/persistence/builtinTemplates';
+import type { ClinicalSection } from '@/shared/infrastructure/persistence/builtinTemplates';
 import { FieldControl, isAnswered, type AnswerValue, type Answers } from '@/components/clinical/FieldControl';
 import {
   HISTORIA_NUCLEO_TEMPLATE_ID,
@@ -15,6 +12,7 @@ import {
   searchHistoriaBlocks,
   type BlockAddableIn,
 } from '@/contexts/clinical-records/domain/historiaBlocks';
+import { useAutosave } from '@/shared/infrastructure/autosave/useAutosave';
 import { MODEL_DESCRIPTORS } from '@/contexts/clinical-records/domain/modelKeys';
 
 const PASTELS = ['#F9D7DC', '#D5F0D9', '#CDE6F9', '#E3D7F5', '#FCF3C8', '#FBE3C0'];
@@ -47,6 +45,7 @@ function BlockPicker({
   context,
   label,
   addBlockAction,
+  beforeChange,
 }: {
   entityId: string;
   patientId: string;
@@ -54,6 +53,8 @@ function BlockPicker({
   context?: BlockAddableIn;
   label: string;
   addBlockAction: AddBlockAction;
+  /** Guarda lo escrito antes de cambiar la estructura; `false` si no se pudo. */
+  beforeChange: () => Promise<boolean>;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -71,6 +72,10 @@ function BlockPicker({
   function add(blockId: string) {
     setError('');
     startTransition(async () => {
+      if (!(await beforeChange())) {
+        setError('No se pudo guardar lo escrito. Inténtalo de nuevo antes de añadir el bloque.');
+        return;
+      }
       const result = await addBlockAction(entityId, patientId, blockId);
       if (result.ok) {
         router.refresh();
@@ -215,9 +220,14 @@ export function SectionsEditor({
   const router = useRouter();
   const [removing, startRemoveTransition] = useTransition();
   const [answers, setAnswers] = useState<Answers>(initialAnswers);
-  const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
-  const [errorMessage, setErrorMessage] = useState('');
-  const [, startTransition] = useTransition();
+  const [blockError, setBlockError] = useState('');
+  // Se guarda solo: `latest` da al guardado diferido el valor más reciente de cada campo.
+  const latest = useRef(answers);
+  const { status, error: saveError, mark, flush } = useAutosave((fieldIds) => {
+    const payload: Answers = {};
+    for (const fieldId of fieldIds) payload[fieldId] = latest.current[fieldId] ?? '';
+    return saveAction(entityId, patientId, payload);
+  });
 
   // Plegado de secciones (densidad): muchas piezas hacen el editor muy largo, así
   // que cada sección se puede contraer. Por defecto todas abiertas. Solo UI.
@@ -243,13 +253,14 @@ export function SectionsEditor({
 
   function removeBlock(sectionId: string) {
     if (!removeBlockAction) return;
+    setBlockError('');
     startRemoveTransition(async () => {
+      if (!(await flush())) return;
       const result = await removeBlockAction(entityId, patientId, sectionId);
       if (result.ok) {
         router.refresh();
       } else {
-        setStatus('error');
-        setErrorMessage(result.error ?? 'No se pudo quitar el bloque.');
+        setBlockError(result.error ?? 'No se pudo quitar el bloque.');
       }
     });
   }
@@ -261,26 +272,9 @@ export function SectionsEditor({
   }
 
   function setAnswer(fieldId: string, value: AnswerValue) {
-    setAnswers((previous) => ({ ...previous, [fieldId]: value }));
-    setStatus('idle');
-  }
-
-  function persist(fields: ClinicalField[]) {
-    const payload: Answers = {};
-    for (const field of fields) {
-      const value = answers[field.id];
-      payload[field.id] = value === undefined ? '' : value;
-    }
-    setStatus('saving');
-    startTransition(async () => {
-      const result = await saveAction(entityId, patientId, payload);
-      if (result.ok) {
-        setStatus('saved');
-      } else {
-        setStatus('error');
-        setErrorMessage(result.error ?? 'No se pudo guardar.');
-      }
-    });
+    latest.current = { ...latest.current, [fieldId]: value };
+    setAnswers(latest.current);
+    mark(fieldId);
   }
 
   return (
@@ -410,7 +404,7 @@ export function SectionsEditor({
                 <div className="flex justify-end">
                   <button
                     type="button"
-                    onClick={() => persist(section.fields)}
+                    onClick={() => void flush()}
                     className="inline-flex items-center gap-1.5 rounded-lg bg-primary-light px-3 py-1.5 text-sm font-medium text-primary hover:bg-primary hover:text-white"
                   >
                     <Save size={14} /> Guardar sección
@@ -430,6 +424,7 @@ export function SectionsEditor({
           context={blockContext}
           label={addBlockLabel}
           addBlockAction={addBlockAction}
+          beforeChange={flush}
         />
       ) : null}
 
@@ -442,16 +437,20 @@ export function SectionsEditor({
                 <Check size={14} /> Guardado
               </span>
             ) : null}
-            {status === 'error' ? <span className="text-danger">{errorMessage}</span> : null}
-            {status === 'idle' ? 'Los cambios se guardan al pulsar Guardar.' : null}
+            {status === 'dirty' ? 'Guardado automático en un momento…' : null}
+            {status === 'error' ? (
+              <span className="text-danger">{saveError} Se volverá a intentar solo.</span>
+            ) : null}
+            {status === 'idle' ? 'Lo que escribes se guarda solo.' : null}
+            {blockError ? <span className="ml-2 text-danger">{blockError}</span> : null}
           </span>
           <Button
             type="button"
-            onClick={() => persist(allFields)}
+            onClick={() => void flush()}
             disabled={status === 'saving'}
             className="disabled:opacity-50"
           >
-            <Save size={16} /> Guardar todo
+            <Save size={16} /> Guardar ahora
           </Button>
         </div>
       ) : null}

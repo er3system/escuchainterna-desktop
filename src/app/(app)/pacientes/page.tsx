@@ -1,14 +1,13 @@
 import Link from 'next/link';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Archive, ArchiveRestore, CheckCircle2, Download, Eye, Lock, Plus, Trash2, Upload, Users, Mail } from 'lucide-react';
+import { Archive, ArchiveRestore, CheckCircle2, ChevronLeft, ChevronRight, Download, Eye, Lock, Plus, Trash2, Upload, Users, Mail } from 'lucide-react';
 import { Badge, Button, Card, EmptyState, PageHeader } from '@/components/ui';
 import { TagChips } from '@/components/TagChips';
 import { MoreMenu } from '@/components/MoreMenu';
 import { isDesktopEdition } from '@/shared/infrastructure/config/desktopEdition';
 import { SearchPatients } from '@/contexts/patients/application/search-patients/SearchPatients';
 import { SearchPatientsQuery } from '@/contexts/patients/application/search-patients/SearchPatientsQuery';
-import { ExportPatientsCsv } from '@/contexts/patients/application/export-patients-csv/ExportPatientsCsv';
 import { SqlitePatientRepository } from '@/contexts/patients/infrastructure/persistence/SqlitePatientRepository';
 import { SqliteActiveDiagnosisReader } from '@/contexts/clinical-records/infrastructure/persistence/SqliteActiveDiagnosisReader';
 import { requireSessionUserId } from '@/shared/infrastructure/auth/session';
@@ -35,6 +34,7 @@ interface PacientesSearchParams {
   proxima?: string;
   creado?: string;
   aviso?: string;
+  pagina?: string;
 }
 
 export default async function PacientesPage({
@@ -57,7 +57,7 @@ export default async function PacientesPage({
   const createdName = (params.creado ?? '').trim();
 
   const repository = new SqlitePatientRepository(ownerUserId);
-  const items = await new SearchPatients(repository).search(
+  const { items, total, page, pages } = await new SearchPatients(repository).searchPage(
     new SearchPatientsQuery({
       text: q,
       archived: archivedParam,
@@ -67,6 +67,7 @@ export default async function PacientesPage({
       lastSession: params.ultima,
       nextAppointment: params.proxima,
     }),
+    Number(params.pagina ?? 1),
   );
   const knownTags = await repository.distinctTags();
 
@@ -80,8 +81,16 @@ export default async function PacientesPage({
     (params.ultima && params.ultima !== 'todos') ||
     (params.proxima && params.proxima !== 'todos');
 
-  const csv = await new ExportPatientsCsv(repository).exportAll();
-  const exportHref = `data:text/csv;charset=utf-8;base64,${Buffer.from(csv, 'utf8').toString('base64')}`;
+  // El CSV se genera al descargarlo: incrustado aquí pesaba más que la propia lista.
+  const exportHref = '/api/pacientes/exportar';
+  const pageHref = (target: number) => {
+    const query = new URLSearchParams();
+    for (const [key, value] of Object.entries(params)) {
+      if (typeof value === 'string' && !['pagina', 'creado', 'aviso'].includes(key)) query.set(key, value);
+    }
+    if (target > 1) query.set('pagina', String(target));
+    return query.size > 0 ? `/pacientes?${query}` : '/pacientes';
+  };
 
   // Spec v2 §6.11: diagnóstico activo más reciente por paciente (columna
   // Diagnóstico). Contenido clínico: oculto para el rol asistente (v3 §4).
@@ -174,7 +183,7 @@ export default async function PacientesPage({
 
       <PatientFilters
         knownTags={knownTags}
-        resultCount={items.length}
+        resultCount={total}
         showDiagnosis={!assistantView}
       />
 
@@ -331,6 +340,19 @@ export default async function PacientesPage({
               ))}
             </tbody>
           </table>
+          {pages > 1 ? (
+            <nav aria-label="Páginas de pacientes" className="flex items-center justify-between gap-3 border-t border-line px-4 py-3 text-sm">
+              <PageLink href={page > 1 ? pageHref(page - 1) : null}>
+                <ChevronLeft size={15} aria-hidden="true" /> Anteriores
+              </PageLink>
+              <span className="text-ink-soft">
+                Página {page} de {pages}
+              </span>
+              <PageLink href={page < pages ? pageHref(page + 1) : null}>
+                Siguientes <ChevronRight size={15} aria-hidden="true" />
+              </PageLink>
+            </nav>
+          ) : null}
         </Card>
       )}
 
@@ -376,6 +398,12 @@ export default async function PacientesPage({
       ) : null}
     </div>
   );
+}
+
+function PageLink({ href, children }: { href: string | null; children: React.ReactNode }) {
+  const className = 'inline-flex items-center gap-1 rounded-lg border border-line px-3 py-1.5 font-medium';
+  if (!href) return <span aria-disabled="true" className={`${className} text-ink-soft opacity-50`}>{children}</span>;
+  return <Link href={href} className={`${className} bg-surface text-ink transition hover:bg-bg`}>{children}</Link>;
 }
 
 function initials(fullName: string): string {

@@ -19,12 +19,15 @@ export function AutoRemindersToggle({
   templateName,
   templateBody,
   channel = 'WhatsApp',
+  automaticOff = false,
 }: {
   initialEnabled: boolean;
   templateName: string;
   templateBody: string;
   /** Por dónde sale el recordatorio: en el programa de PC solo puede ser el correo conectado. */
   channel?: 'WhatsApp' | 'correo';
+  /** Programa de PC: el envío automático general está apagado en Ajustes › Recordatorios. */
+  automaticOff?: boolean;
 }) {
   const [enabled, setEnabled] = useState(initialEnabled);
   const [editorOpen, setEditorOpen] = useState(false);
@@ -50,7 +53,9 @@ export function AutoRemindersToggle({
       <div className="min-w-0">
         <p className="text-sm font-semibold text-ink">Recordatorios de pago automáticos</p>
         <p className="text-xs text-ink-soft">
-          {enabled
+          {enabled && automaticOff
+            ? 'No salen todavía: activa el envío automático en Ajustes › Recordatorios.'
+            : enabled
             ? `Las sesiones con pago pendiente reciben un recordatorio por ${channel}.`
             : 'Desactivados: nadie recibirá recordatorios de pago.'}
         </p>

@@ -9,12 +9,32 @@ const CHANNEL_MAGIC = Buffer.from('EICHANNEL1');
 const REVISION_MAGIC = Buffer.from('EISYNC1');
 const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
 const MAX_REVISION = 512 * 1024 * 1024;
+const REVISION_FILE = /^([a-f0-9-]{36})\.eisync$/;
+const CHANNEL_FILE = /^([a-f0-9-]{36})\.eichannel$/;
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 const revisionError = () => new Error('La carpeta contiene una versión incompleta, dañada o incompatible. Espera a que Drive termine de sincronizar. No se han reemplazado tus datos.');
+
+/**
+ * Drive crea a veces copias con otro nombre («… (1).eisync»). Una copia cuyo original sigue en
+ * la carpeta no aporta nada y se ignora; si el original falta, la copia se lee en su lugar.
+ */
+function withoutCopies(entries, extension, exact) {
+  const files = entries.filter(name => name.endsWith(extension));
+  return files.filter(name => exact.test(name) || !files.includes(`${name.slice(0, 36)}${extension}`));
+}
 
 function within(directory, candidate) {
   const relative = path.relative(directory, candidate);
   return relative === '' || (!relative.startsWith('..' + path.sep) && relative !== '..' && !path.isAbsolute(relative));
+}
+
+function channelFiles(folder) {
+  return withoutCopies(fs.readdirSync(folder), '.eichannel', CHANNEL_FILE);
+}
+
+/** La carpeta ya guarda una consulta: su contraseña se comprueba al conectar. */
+function hasChannel(folder) {
+  try { return channelFiles(folder).length > 0; } catch { return false; }
 }
 
 function workspaceFingerprint(workspace, databaseDigest) {
@@ -73,18 +93,19 @@ class FolderSynchronization {
     folder = this.validatedFolder(folder);
     if (folder === config.folder) return this.status();
     if (within(folder, config.folder) || within(config.folder, folder)) throw new Error('Usa una carpeta independiente de la original.');
-    const { revisions } = this.inspect(config);
-    const files = [`${config.channel}.eichannel`, ...revisions.map(meta => `${meta.id}.eisync`)];
+    const { revisions, channelFile } = this.inspect(config);
+    const sources = new Map([[`${config.channel}.eichannel`, channelFile], ...revisions.map(meta => [`${meta.id}.eisync`, meta.file])]);
+    const files = [...sources.keys()];
     if (fs.readdirSync(folder).some(name => !files.includes(name))) throw new Error('La carpeta destino contiene otros archivos. Usa una carpeta vacía para esta consulta.');
     // Valida todos los destinos antes de copiar. Nunca sobrescribe una versión existente.
     for (const name of files) {
-      const source = path.join(config.folder, name), target = path.join(folder, name);
+      const source = sources.get(name), target = path.join(folder, name);
       if (!fs.lstatSync(source).isFile() || fs.lstatSync(source).isSymbolicLink()) throw revisionError();
       if (fs.existsSync(target) && (fs.lstatSync(target).isSymbolicLink() || !fs.lstatSync(target).isFile() || digest(fs.readFileSync(source)) !== digest(fs.readFileSync(target)))) throw revisionError();
     }
     for (const name of files) {
       const target = path.join(folder, name);
-      if (!fs.existsSync(target)) fs.copyFileSync(path.join(config.folder, name), target, fs.constants.COPYFILE_EXCL);
+      if (!fs.existsSync(target)) fs.copyFileSync(sources.get(name), target, fs.constants.COPYFILE_EXCL);
     }
     return this.connect(folder, config.password);
   }
@@ -92,7 +113,7 @@ class FolderSynchronization {
   connect(folder, password) {
     if (typeof password !== 'string' || password.length < 12 || password.length > 1024) throw new Error('Usa una contraseña de al menos 12 caracteres.');
     folder = this.validatedFolder(folder);
-    const channels = fs.readdirSync(folder).filter(name => name.endsWith('.eichannel'));
+    const channels = channelFiles(folder);
     if (channels.length > 1) throw new Error('Hay más de una consulta en esta carpeta. Usa una carpeta independiente para cada consulta.');
     let channel, salt, key;
     if (!channels.length) {
@@ -108,7 +129,7 @@ class FolderSynchronization {
       if (!header.subarray(0, CHANNEL_MAGIC.length).equals(CHANNEL_MAGIC)) throw revisionError();
       salt = header.subarray(CHANNEL_MAGIC.length, CHANNEL_MAGIC.length + 32);
       channel = header.subarray(CHANNEL_MAGIC.length + 32, CHANNEL_MAGIC.length + 68).toString();
-      if (!UUID.test(channel) || channels[0] !== `${channel}.eichannel`) throw revisionError();
+      if (!UUID.test(channel) || !channels[0].startsWith(channel)) throw revisionError();
       key = scryptSync(password, salt, 32, { N: 32768, r: 8, p: 1, maxmem: 64 * 1024 * 1024 });
       const expected = createHmac('sha256', key).update(channel).digest();
       if (!timingSafeEqual(expected, header.subarray(CHANNEL_MAGIC.length + 68))) throw new Error('La contraseña de esta carpeta no coincide. La consulta actual se conserva.');
@@ -137,7 +158,7 @@ class FolderSynchronization {
       const cipher = createDecipheriv('aes-256-gcm', Buffer.from(config.key, 'hex'), encrypted.subarray(0, 12));
       cipher.setAuthTag(encrypted.subarray(12, 28));
       const meta = JSON.parse(Buffer.concat([cipher.update(encrypted.subarray(28)), cipher.final()]).toString());
-      if (meta.format !== 1 || !UUID.test(meta.id) || meta.channel !== config.channel || !UUID.test(meta.device) || !Array.isArray(meta.parents) || meta.parents.length > 1000 || meta.parents.some(id => !UUID.test(id) || id === meta.id) || new Set(meta.parents).size !== meta.parents.length || !/^[a-f0-9]{64}$/.test(meta.backupHash) || !Number.isFinite(Date.parse(meta.createdAt)) || path.basename(file) !== `${meta.id}.eisync`) throw revisionError();
+      if (meta.format !== 1 || !UUID.test(meta.id) || meta.channel !== config.channel || !UUID.test(meta.device) || !Array.isArray(meta.parents) || meta.parents.length > 1000 || meta.parents.some(id => !UUID.test(id) || id === meta.id) || new Set(meta.parents).size !== meta.parents.length || !/^[a-f0-9]{64}$/.test(meta.backupHash) || !Number.isFinite(Date.parse(meta.createdAt)) || !path.basename(file).startsWith(meta.id)) throw revisionError();
       return { ...meta, offset: prefix.length + length, file };
     } catch { throw revisionError(); }
     finally { fs.closeSync(descriptor); }
@@ -146,12 +167,19 @@ class FolderSynchronization {
   inspect(config = this.config()) {
     if (!config) return { revisions: [], heads: [] };
     const entries = fs.readdirSync(config.folder);
-    if (entries.filter(name => name.endsWith('.eichannel')).length !== 1 || !entries.includes(`${config.channel}.eichannel`)) throw revisionError();
-    const files = entries.filter(name => name.endsWith('.eisync'));
+    const channels = withoutCopies(entries, '.eichannel', CHANNEL_FILE);
+    if (channels.length !== 1 || !channels[0].startsWith(config.channel)) throw revisionError();
+    const files = withoutCopies(entries, '.eisync', REVISION_FILE);
     if (files.length > 1000) throw new Error('Esta carpeta supera las 1.000 versiones. Conserva una copia completa y configura una carpeta nueva.');
-    const revisions = files.map(name => this.metadata(path.join(config.folder, name), config));
-    const byId = new Map(revisions.map(meta => [meta.id, meta]));
-    if (byId.size !== revisions.length) throw revisionError();
+    // Dos copias del mismo original perdido llevan el mismo identificador: basta con una.
+    const byId = new Map();
+    for (const name of files) {
+      const meta = this.metadata(path.join(config.folder, name), config);
+      const known = byId.get(meta.id);
+      if (known && known.backupHash !== meta.backupHash) throw revisionError();
+      if (!known) byId.set(meta.id, meta);
+    }
+    const revisions = [...byId.values()];
     if (config.base && !byId.has(config.base)) throw revisionError();
     const visiting = new Set(), visited = new Set();
     function validate(meta) {
@@ -163,7 +191,7 @@ class FolderSynchronization {
     }
     revisions.forEach(validate);
     const ancestors = new Set(revisions.flatMap(meta => meta.parents));
-    return { revisions, heads: revisions.filter(meta => !ancestors.has(meta.id)) };
+    return { revisions, channelFile: path.join(config.folder, channels[0]), heads: revisions.filter(meta => !ancestors.has(meta.id)) };
   }
 
   status() {
@@ -223,4 +251,4 @@ class FolderSynchronization {
   }
 }
 
-module.exports = { FolderSynchronization, workspaceFingerprint };
+module.exports = { FolderSynchronization, workspaceFingerprint, hasChannel };

@@ -33,6 +33,11 @@ export class InMemoryPatientRepository implements PatientRepository {
     });
   }
 
+  public async searchPage(criteria: PatientSearchCriteria, limit: number, offset: number) {
+    const found = await this.search(criteria);
+    return { patients: found.slice(offset, offset + limit), total: found.length };
+  }
+
   public async distinctTags(): Promise<string[]> {
     const tags = new Set<string>();
     for (const patient of this.patients.values()) {

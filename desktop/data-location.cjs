@@ -31,4 +31,25 @@ function previousWorkspaces(userData, fileSystem = require('node:fs')) {
   } catch { return []; }
 }
 
-module.exports = { DATA_FOLDER, WORKSPACE_FOLDER, dataDirectory, workspaceDirectory, previousWorkspaces };
+/** Tamaño en disco de una carpeta, sin seguir enlaces. */
+function folderBytes(directory, fileSystem = require('node:fs')) {
+  let bytes = 0;
+  for (const entry of fileSystem.readdirSync(directory, { withFileTypes: true })) {
+    const absolute = path.join(directory, entry.name);
+    if (entry.isDirectory()) bytes += folderBytes(absolute, fileSystem);
+    else if (entry.isFile()) bytes += fileSystem.statSync(absolute).size;
+  }
+  return bytes;
+}
+
+/**
+ * Consultas anteriores que se pueden retirar cuando la persona lo pide: todas menos la más
+ * reciente, que siempre se conserva. Nada se retira solo.
+ */
+function removableWorkspaces(userData, fileSystem = require('node:fs')) {
+  const [latest, ...older] = previousWorkspaces(userData, fileSystem);
+  const folders = older.map(name => path.join(userData, name));
+  return { latest: latest ?? null, folders, bytes: folders.reduce((total, folder) => total + folderBytes(folder, fileSystem), 0) };
+}
+
+module.exports = { DATA_FOLDER, WORKSPACE_FOLDER, dataDirectory, workspaceDirectory, previousWorkspaces, removableWorkspaces };

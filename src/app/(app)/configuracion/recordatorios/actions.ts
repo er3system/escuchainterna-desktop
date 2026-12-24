@@ -2,6 +2,8 @@
 
 import { revalidatePath } from 'next/cache';
 import { SqlitePractitionerProfileRepository } from '@/contexts/practitioner/infrastructure/persistence/SqlitePractitionerProfileRepository';
+import { SqliteAutomaticReminderRepository } from '@/contexts/scheduling/infrastructure/persistence/SqliteAutomaticReminderRepository';
+import { isDesktopEdition } from '@/shared/infrastructure/config/desktopEdition';
 import { requireClinicalConfigAccess } from '@/shared/infrastructure/auth/dataOwner';
 
 export interface RecordatoriosFormState {
@@ -32,6 +34,13 @@ export async function updateRemindersAction(
         : profile.cancellationMinHours,
       autoPaymentReminders: formData.get('recordatorios_pago') === '1',
     });
+    if (isDesktopEdition()) {
+      await new SqliteAutomaticReminderRepository(userId).setEnabled(
+        formData.get('envio_automatico') === '1',
+        new Date(),
+      );
+    }
+    revalidatePath('/pagos');
     revalidatePath('/configuracion/recordatorios');
     return { ok: '¡Se ha guardado exitosamente!' };
   } catch (error) {

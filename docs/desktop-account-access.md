@@ -15,7 +15,7 @@ La contraseña nueva debe tener al menos 10 caracteres con letras y números, o 
 La consulta completa —base de datos, adjuntos y las claves de cifrado selladas para tu usuario de Windows (`installation-keys.bin`)— vive siempre en `%APPDATA%\escuchainterna-desktop\workspace`. Esa ubicación está fijada en `desktop/data-location.cjs` y **no depende del nombre del paquete, del producto ni de la versión**: instalar una versión nueva, cambiar la carpeta de instalación o desinstalar el programa no la mueve ni la borra. Una prueba (`desktop/tests/data-location.test.cjs`) impide cambiar esos nombres por accidente; si alguna vez hiciera falta mover los datos, tendría que ser con una migración explícita que conserve la carpeta anterior.
 
 - **Ayuda → Acerca de EscuchaInterna** muestra la carpeta de datos y cuántas consultas anteriores se conservan junto a ella.
-- Cada vez que se restaura un respaldo o se recibe una versión de Drive, la consulta que había queda intacta en `workspace.previous-<fecha>`, al lado de la actual.
+- Cada vez que se restaura un respaldo o se recibe una versión de Drive, la consulta que había queda intacta en `workspace.previous-<fecha>`, al lado de la actual. **Archivo → Consultas anteriores…** manda las más antiguas a la Papelera de Windows; la más reciente siempre se conserva.
 - Las claves están ligadas a tu usuario de Windows. Copiar la carpeta a otro usuario u otra PC no sirve: para eso están **Archivo → Crear respaldo cifrado…** y la sincronización con Drive, que llevan las claves dentro del archivo protegido por contraseña.
 
 ## Si el programa abre sin tu cuenta

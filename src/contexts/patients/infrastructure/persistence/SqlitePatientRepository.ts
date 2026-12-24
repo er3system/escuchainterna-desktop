@@ -151,6 +151,33 @@ export class SqlitePatientRepository implements PatientRepository {
   }
 
   public async search(criteria: PatientSearchCriteria): Promise<Patient[]> {
+    const { where, params } = this.conditionsFor(criteria);
+    const rows = await this.db.query<PatientRow>(
+      `SELECT p.* FROM patients p ${where} ORDER BY LOWER(p.full_name) ASC`,
+      params,
+    );
+    return rows.map(rowToPatient);
+  }
+
+  public async searchPage(
+    criteria: PatientSearchCriteria,
+    limit: number,
+    offset: number,
+  ): Promise<{ patients: Patient[]; total: number }> {
+    const { where, params } = this.conditionsFor(criteria);
+    const count = await this.db.queryRow<{ total: number }>(
+      `SELECT COUNT(*) AS total FROM patients p ${where}`,
+      params,
+    );
+    // El id desempata a los homónimos para que ninguno se repita o falte entre páginas.
+    const rows = await this.db.query<PatientRow>(
+      `SELECT p.* FROM patients p ${where} ORDER BY LOWER(p.full_name) ASC, p.id ASC LIMIT ? OFFSET ?`,
+      [...params, limit, offset],
+    );
+    return { patients: rows.map(rowToPatient), total: Number(count?.total ?? 0) };
+  }
+
+  private conditionsFor(criteria: PatientSearchCriteria): { where: string; params: SqlParam[] } {
     // Las subconsultas a bookings/diagnoses se acotan SIEMPRE por el mismo
     // owner_user_id (regla de oro v2): el dueño solo cruza con SUS sesiones.
     const conditions: string[] = ['p.owner_user_id = ?'];
@@ -235,12 +262,7 @@ export class SqlitePatientRepository implements PatientRepository {
       params.push(now.toISOString());
     }
 
-    const where = `WHERE ${conditions.join(' AND ')}`;
-    const rows = await this.db.query<PatientRow>(
-      `SELECT p.* FROM patients p ${where} ORDER BY LOWER(p.full_name) ASC`,
-      params,
-    );
-    return rows.map(rowToPatient);
+    return { where: `WHERE ${conditions.join(' AND ')}`, params };
   }
 
   /** Etiquetas distintas usadas por los pacientes del dueño, ordenadas A→Z. */

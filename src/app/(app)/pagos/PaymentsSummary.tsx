@@ -7,13 +7,14 @@ import { ArrowRightLeft, Coins, Info, Wallet } from 'lucide-react';
 import type { CurrencyAmount } from '@/contexts/billing/domain/value-objects/currencyTotals';
 import { formatMoney, SUPPORTED_CURRENCIES } from '@/shared/domain/currencies';
 import { Card } from '@/components/ui';
+import { readPreference, writePreference } from '@/shared/infrastructure/preferences/browserPreference';
 import { convertTotalsAction, type ConvertedTotals } from './actions';
 
-const STORAGE_KEY = 'escuchainterna:pagos:moneda-totales';
+const STORAGE_KEY = 'ei-totals-currency';
 
 /**
  * Cards «Cobrado» y «Por cobrar» del filtro actual con UN RENGLÓN POR MONEDA,
- * selector «Ver totales en:» (persistido en localStorage) y botón de
+ * selector «Ver totales en:» (se recuerda en este equipo) y botón de
  * conversión aproximada con tasas del día (solo informativo).
  */
 export function PaymentsSummary({
@@ -30,9 +31,9 @@ export function PaymentsSummary({
   const [error, setError] = useState<string | null>(null);
   const [pendingAction, startTransition] = useTransition();
 
-  // La elección de moneda persiste entre visitas (localStorage, solo cliente).
+  // La elección de moneda persiste entre visitas (cookie, solo cliente).
   useEffect(() => {
-    const stored = window.localStorage.getItem(STORAGE_KEY);
+    const stored = readPreference(STORAGE_KEY);
     if (stored && SUPPORTED_CURRENCIES.some((item) => item.code === stored)) {
       setTarget(stored);
     }
@@ -47,7 +48,7 @@ export function PaymentsSummary({
 
   const chooseTarget = (code: string) => {
     setTarget(code);
-    window.localStorage.setItem(STORAGE_KEY, code);
+    writePreference(STORAGE_KEY, code);
     setConversion(null);
     setError(null);
   };

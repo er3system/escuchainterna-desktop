@@ -76,7 +76,7 @@ Los datos se guardan en la carpeta de usuario de Windows, fuera del programa. La
 
 Agenda, registro e importación de pacientes, expedientes clínicos, notas, archivos y registro de pagos usan SQLite y archivos en la PC. La autenticación, los permisos por profesional y el cifrado de campos se conservan. El modo escritorio no crea usuarios ni pacientes demo.
 
-Las integraciones externas necesitan conectividad y un proveedor configurado. El outbox local registra mensajes, pero no significa que se hayan entregado por correo o WhatsApp. Los enlaces con dirección local solo funcionan en esta PC. Los recordatorios no se ejecutan si el programa está cerrado.
+Las integraciones externas necesitan conectividad y un proveedor configurado. El outbox local registra mensajes, pero no significa que se hayan entregado por correo o WhatsApp. Los enlaces con dirección local solo funcionan en esta PC. Los recordatorios automáticos por correo están apagados hasta activarlos en **Ajustes › Recordatorios**, y no salen mientras el programa está cerrado.
 
 El catálogo CIE-11 y las publicaciones de la instalación original se distribuyen por separado y no vienen incluidos en esta primera versión pública. Consulta [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
