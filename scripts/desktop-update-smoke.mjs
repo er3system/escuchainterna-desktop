@@ -57,7 +57,7 @@ function packageTest(version) {
   const official = fs.readFileSync(channelFile);
   try {
     fs.writeFileSync(channelFile, JSON.stringify({ url: `http://127.0.0.1:${channelServer.address().port}/version.txt`, publicKey: keys.publicKey.export({ format: 'der', type: 'spki' }).toString('base64') }));
-    const result = spawnSync('npx', ['electron-builder', '--config', 'desktop/electron-builder.cjs', '--win', 'nsis', '--x64', '-c.compression=store', `-c.extraMetadata.version=${version}`, `-c.directories.output=${path.join(work, version)}`], { cwd: root, stdio: 'inherit', shell: true });
+    const result = spawnSync('npx', ['electron-builder', '--config', 'desktop/electron-builder.cjs', '--win', 'nsis', '--x64', '--publish', 'never', '-c.compression=store', `-c.extraMetadata.version=${version}`, `-c.directories.output=${path.join(work, version)}`], { cwd: root, stdio: 'inherit', shell: true });
     assert.equal(result.status, 0, `empaquetar ${version}`);
   } finally { fs.writeFileSync(channelFile, official); }
   return path.join(work, version, updates.installerName(version));
@@ -68,7 +68,7 @@ const registry = name => {
   return result.stdout.trim();
 };
 const running = () => spawnSync('tasklist', ['/FI', 'IMAGENAME eq EscuchaInterna.exe', '/NH'], { encoding: 'utf8' }).stdout.includes('EscuchaInterna.exe');
-const executable = () => path.join(process.env.LOCALAPPDATA, 'Programs', 'escuchainterna-desktop', 'EscuchaInterna.exe');
+const executable = () => registry('DisplayIcon').replace(/,\d+$/, '');
 
 function installByHand(installer) {
   const result = spawnSync(installer, ['/S'], { timeout: 300_000 });
@@ -77,6 +77,7 @@ function installByHand(installer) {
 
 /** Abre el programa instalado. Responde a los avisos con el último botón y anota lo que dicen. */
 async function open(answer = true) {
+  assert.ok(fs.existsSync(executable()), `No está instalado en «${executable()}»`);
   const app = await electron.launch({ executablePath: executable(), timeout: 120_000 });
   await app.evaluate(({ dialog }, press) => {
     globalThis.shown = [];
