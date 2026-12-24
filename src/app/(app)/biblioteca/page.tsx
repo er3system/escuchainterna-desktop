@@ -130,7 +130,7 @@ export default async function BibliotecaPage({
               <Sparkles size={13} />
               Colección EscuchaInterna
             </span>
-            <h1 className="mt-4 text-3xl font-bold leading-tight">
+            <h1 className="mt-4 font-display text-4xl leading-tight">
               Colección EscuchaInterna
             </h1>
             <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/85">

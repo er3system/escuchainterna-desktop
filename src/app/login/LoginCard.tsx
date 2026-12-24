@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useActionState, useState } from 'react';
-import { LogoMark } from '@/components/Logo';
+import { LogoMark, Wordmark } from '@/components/Logo';
 import { Button, Input } from '@/components/ui';
 import { useLanguage } from '@/components/language/LanguageProvider';
 import { loginAction, type AuthFormState } from './actions';
@@ -36,7 +36,7 @@ export function LoginCard({ desktopEdition = false, emptyInstallation = false, r
         <div className="flex items-center justify-center gap-2">
           <LogoMark size={30} />
           <p className="text-2xl font-bold tracking-tight text-ink">
-            escucha<span className="text-primary dark:text-accent-2">interna</span>
+            <Wordmark />
           </p>
         </div>
         <h1 className="mt-4 text-lg font-semibold text-ink">{texts.welcome}</h1>

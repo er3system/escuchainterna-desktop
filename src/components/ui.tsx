@@ -30,7 +30,7 @@ export function PageHeader({
   return (
     <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h1 className="ei-page-title font-display text-3xl font-bold tracking-tight text-ink">{title}</h1>
+        <h1 className="ei-page-title font-display text-4xl leading-tight text-ink">{title}</h1>
         {subtitle ? <p className="mt-1 text-sm text-ink-soft">{subtitle}</p> : null}
       </div>
       {actions ? <div className="flex items-center gap-2">{actions}</div> : null}
@@ -50,7 +50,7 @@ const BADGE_TONES: Record<BadgeTone, string> = {
 
 export function Badge({ children, tone = 'neutral' }: { children: ReactNode; tone?: BadgeTone }) {
   return (
-    <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ${BADGE_TONES[tone]}`}>
+    <span className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[0.8125rem] font-semibold ${BADGE_TONES[tone]}`}>
       {children}
     </span>
   );

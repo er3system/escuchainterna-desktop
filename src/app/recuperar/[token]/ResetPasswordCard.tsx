@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useActionState } from 'react';
 import { CheckCircle2 } from 'lucide-react';
-import { LogoMark } from '@/components/Logo';
+import { LogoMark, Wordmark } from '@/components/Logo';
 import { Button, Input } from '@/components/ui';
 import { resetPasswordAction, type ResetPasswordState } from '../actions';
 import { MIN_PASSWORD_LENGTH } from '@/contexts/identity/domain/value-objects/passwordPolicy';
@@ -19,7 +19,7 @@ export function ResetPasswordCard({ token }: { token: string }) {
         <div className="flex items-center justify-center gap-2">
           <LogoMark size={30} />
           <p className="text-2xl font-bold tracking-tight text-ink">
-            escucha<span className="text-primary dark:text-accent-2">interna</span>
+            <Wordmark />
           </p>
         </div>
         <h1 className="mt-4 text-lg font-semibold text-ink">Crea una nueva contraseña</h1>

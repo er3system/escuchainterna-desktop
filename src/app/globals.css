@@ -42,10 +42,14 @@
   --color-panel-ink: #14151c;      /* paneles negros redondeados (más profundo que --color-ink) */
   --color-panel-ink-soft: #c9ccd6; /* texto secundario sobre panel negro (cumple AA sobre #14151c) */
 
-  /* Tipografía de marca: Inter (cuerpo) + Bricolage Grotesque (titulares).
-     Las vars --font-inter/--font-bricolage las inyecta next/font en <html>. */
-  --font-sans: var(--font-inter, 'Inter'), 'Segoe UI', system-ui, -apple-system, sans-serif;
-  --font-display: var(--font-bricolage, 'Bricolage Grotesque'), var(--font-inter, 'Inter'), 'Segoe UI', sans-serif;
+  /* Tipografía de marca: Commissioner (cuerpo) + Rosarivo (titulares).
+     Las vars --font-texto/--font-titulo las inyecta next/font en <html>. */
+  --font-sans: var(--font-texto, 'Commissioner'), 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-display: var(--font-titulo, 'Rosarivo'), Georgia, serif;
+
+  /* Esquinas apenas redondeadas, como una lámina recortada. */
+  --radius-lg: 0.375rem;
+  --radius-xl: 0.5rem;
 
   --radius-card: 0.75rem;
   --radius-panel: 2rem; /* radio único de los paneles flotantes de la landing */
@@ -572,72 +576,88 @@ body {
 
 /* Apariencia de la consulta: paletas independientes de los estados clínicos. */
 :root {
-  --color-primary: #245b43;
-  --color-primary-dark: #194731;
-  --color-primary-light: #e4eddc;
-  --color-accent: #73936a;
-  --color-accent-2: #c9dbb2;
-  --color-accent-strong: #2f6347;
-  --color-bg: #f5f3ed;
+  --color-primary: #2f5a44;
+  --color-primary-dark: #234635;
+  --color-primary-light: #e4ecdf;
+  --color-accent: #8fa67a;
+  --color-accent-2: #c9d8b8;
+  --color-accent-strong: #2f5a44;
+  --color-bg: #f5f8f3;
   --color-surface: #ffffff;
-  --color-ink: #25302d;
-  --color-ink-soft: #596660;
-  --color-line: #dce3da;
-  --color-cream: #eef0e6;
-  --color-canvas: #e9ece4;
-  --ei-sidebar: #edf1e7;
-  --ei-companion: #8ba66b;
+  --color-ink: #1b2a3d;
+  --color-ink-soft: #4c5a6b;
+  --color-line: #d3dad2;
+  --color-cream: #eef3ea;
+  --color-canvas: #e4ecdf;
+  --color-success: #1f6b45; --color-success-soft: #e4ecdf;
+  --color-warning: #8f4a1d; --color-warning-soft: #fbe6d9;
+  --color-danger: #b3261e; --color-danger-soft: #fbe4e1;
+  --ei-sidebar: #fbfcfa;
+  --ei-companion: #e39a83;
   --ei-leaf: #427349;
   --ei-moss: #7a6837;
   --ei-teal: #36776a;
-  --radius-card: 1.1rem;
-  --shadow-card: 0 4px 20px -9px rgb(30 61 44 / 0.12), 0 1px 2px rgb(30 61 44 / 0.03);
+  --radius-card: 0.5rem;
+  --shadow-card: none;
   --shadow-glow: 0 0 0 1px color-mix(in srgb, var(--color-accent) 20%, transparent), 0 16px 45px -15px color-mix(in srgb, var(--color-accent) 30%, transparent);
   color-scheme: light;
 }
 :root[data-palette='salvia'] { --color-primary: #42634e; --color-primary-dark: #304b39; --color-primary-light: #e6ebda; --color-accent: #8e9b76; --color-accent-2: #d5d9b3; --color-accent-strong: #446449; --color-bg: #f5f2e9; --ei-sidebar: #edeee1; --ei-companion: #aca66a; }
 :root[data-palette='jardin'] { --color-primary: #276447; --color-primary-dark: #1b4c35; --color-primary-light: #def0df; --color-accent: #619b93; --color-accent-2: #b8d9c0; --color-accent-strong: #29694f; --color-bg: #f0f5ef; --ei-sidebar: #e4eee2; --ei-companion: #619b93; }
-:root[data-palette='oceano'] { --color-primary: #315d91; --color-primary-dark: #234774; --color-primary-light: #e3ecf6; --color-accent: #719cc0; --color-accent-2: #bfd6ed; --color-accent-strong: #315d91; --color-bg: #f1f4f8; --color-ink: #243449; --color-ink-soft: #536279; --color-line: #dde5ef; }
-:root[data-palette='lavanda'] { --color-primary: #70528d; --color-primary-dark: #573f72; --color-primary-light: #ece6f4; --color-accent: #a28bbb; --color-accent-2: #d9cbea; --color-accent-strong: #70528d; --color-bg: #f5f3f8; --color-ink: #342b43; --color-ink-soft: #685975; --color-line: #e5dfee; }
-:root[data-palette='terracota'] { --color-primary: #995138; --color-primary-dark: #7c3e28; --color-primary-light: #f5e8df; --color-accent: #c48c6f; --color-accent-2: #ebcfbc; --color-accent-strong: #995138; --color-bg: #f8f3ee; --color-ink: #3f2f28; --color-ink-soft: #715d54; --color-line: #e9dfd5; }
+:root[data-palette='oceano'] { --ei-sidebar: #fafbfd; --color-primary: #315d91; --color-primary-dark: #234774; --color-primary-light: #e3ecf6; --color-accent: #719cc0; --color-accent-2: #bfd6ed; --color-accent-strong: #315d91; --color-bg: #f1f4f8; --color-ink: #243449; --color-ink-soft: #536279; --color-line: #dde5ef; }
+:root[data-palette='lavanda'] { --ei-sidebar: #fbfafd; --color-primary: #70528d; --color-primary-dark: #573f72; --color-primary-light: #ece6f4; --color-accent: #a28bbb; --color-accent-2: #d9cbea; --color-accent-strong: #70528d; --color-bg: #f5f3f8; --color-ink: #342b43; --color-ink-soft: #685975; --color-line: #e5dfee; }
+:root[data-palette='terracota'] { --ei-sidebar: #fdfbf9; --color-primary: #995138; --color-primary-dark: #7c3e28; --color-primary-light: #f5e8df; --color-accent: #c48c6f; --color-accent-2: #ebcfbc; --color-accent-strong: #995138; --color-bg: #f8f3ee; --color-ink: #3f2f28; --color-ink-soft: #715d54; --color-line: #e9dfd5; }
 :root.dark {
-  --color-primary: #30684b; --color-primary-dark: #3c7352; --color-primary-light: #2b3c2e;
-  --color-accent: #8db885; --color-accent-2: #ccddb6; --color-accent-strong: #b5d7a6;
-  --color-bg: #14191c; --color-surface: #202729; --color-ink: #eef0e8; --color-ink-soft: #b2beb5; --color-line: #3a4843;
-  --color-cream: #262e2b; --color-canvas: #101518;
-  --ei-sidebar: #1b2c25; --ei-companion: #93b580;
+  --color-primary: #35694f; --color-primary-dark: #3f785b; --color-primary-light: #28392f;
+  --color-accent: #93b58a; --color-accent-2: #cbdcbd; --color-accent-strong: #b5d3a8;
+  --color-bg: #141a1e; --color-surface: #1d252b; --color-ink: #eceff1; --color-ink-soft: #b1bcc4; --color-line: #36424a;
+  --color-cream: #232c33; --color-canvas: #101518;
+  --color-success: #7fd0a3; --color-success-soft: #1c3529;
+  --color-warning: #f0b48f; --color-warning-soft: #3a271c;
+  --color-danger: #dc2626; --color-danger-soft: #3a1d1d;
+  --ei-sidebar: #171d22; --ei-companion: #e39a83;
   --ei-leaf: #a3c996; --ei-moss: #d5c49c; --ei-teal: #8cc7ba;
-  --shadow-card: 0 4px 24px -8px rgb(0 0 0 / 0.25), 0 1px 0 rgb(255 255 255 / 0.025);
+  --shadow-card: none;
   color-scheme: dark;
 }
 :root.dark[data-palette='salvia'] { --color-primary: #506c4d; --color-primary-dark: #587448; --color-primary-light: #373e2b; --color-accent: #a5b58a; --color-accent-2: #d4dcb8; --color-accent-strong: #cfdbad; --color-bg: #1b1c19; --ei-sidebar: #292e23; --ei-companion: #b3b283; }
 :root.dark[data-palette='jardin'] { --color-primary: #286950; --color-primary-dark: #32775a; --color-primary-light: #263f31; --color-accent: #8bc5aa; --color-accent-2: #c2e0c0; --color-accent-strong: #b6e1c4; --color-bg: #151c1d; --ei-sidebar: #1b302b; --ei-companion: #80bcb4; }
-:root.dark[data-palette='oceano'] { --color-primary: #376caa; --color-primary-dark: #427fba; --color-primary-light: #23374c; --color-accent: #82aed5; --color-accent-2: #c0d9f1; --color-accent-strong: #a6c8ed; --color-bg: #111a26; --color-surface: #1b2838; --color-cream: #1b2838; --color-ink: #e6edf6; --color-ink-soft: #a4b4c9; --color-line: #314257; }
-:root.dark[data-palette='lavanda'] { --color-primary: #80619f; --color-primary-dark: #9070af; --color-primary-light: #392e47; --color-accent: #b49bce; --color-accent-2: #dfceef; --color-accent-strong: #d1b8e7; --color-bg: #1a1521; --color-surface: #282132; --color-cream: #282132; --color-ink: #eee8f5; --color-ink-soft: #b9acc7; --color-line: #44394f; }
-:root.dark[data-palette='terracota'] { --color-primary: #a45b40; --color-primary-dark: #b56b4d; --color-primary-light: #432e24; --color-accent: #d89e7f; --color-accent-2: #efcbb5; --color-accent-strong: #e7b597; --color-bg: #201712; --color-surface: #30231c; --color-cream: #30231c; --color-ink: #f2eae4; --color-ink-soft: #c2ada0; --color-line: #4c3b30; }
+:root.dark[data-palette='oceano'] { --ei-sidebar: #0e1620; --color-primary: #376caa; --color-primary-dark: #427fba; --color-primary-light: #23374c; --color-accent: #82aed5; --color-accent-2: #c0d9f1; --color-accent-strong: #a6c8ed; --color-bg: #111a26; --color-surface: #1b2838; --color-cream: #1b2838; --color-ink: #e6edf6; --color-ink-soft: #a4b4c9; --color-line: #314257; }
+:root.dark[data-palette='lavanda'] { --ei-sidebar: #15111b; --color-primary: #80619f; --color-primary-dark: #9070af; --color-primary-light: #392e47; --color-accent: #b49bce; --color-accent-2: #dfceef; --color-accent-strong: #d1b8e7; --color-bg: #1a1521; --color-surface: #282132; --color-cream: #282132; --color-ink: #eee8f5; --color-ink-soft: #b9acc7; --color-line: #44394f; }
+:root.dark[data-palette='terracota'] { --ei-sidebar: #1a120e; --color-primary: #a45b40; --color-primary-dark: #b56b4d; --color-primary-light: #432e24; --color-accent: #d89e7f; --color-accent-2: #efcbb5; --color-accent-strong: #e7b597; --color-bg: #201712; --color-surface: #30231c; --color-cream: #30231c; --color-ink: #f2eae4; --color-ink-soft: #c2ada0; --color-line: #4c3b30; }
 .dark .text-primary { color: var(--color-accent-strong); }
+/* El rojo de los botones no se lee como letra sobre el fondo oscuro. */
+.dark .text-danger { color: #ff9d94; }
 /* Leyendas de gráficas: Recharts pinta el texto con el color de la serie, que en Noche no se lee sobre la tarjeta. */
 .recharts-legend-item-text { color: var(--color-ink) !important; }
-.ei-workspace { background-image: radial-gradient(ellipse at 95% 0%, color-mix(in srgb, var(--ei-companion) 9%, transparent), transparent 55%); }
-.ei-sidebar { background-color: var(--ei-sidebar); background-image: linear-gradient(155deg, color-mix(in srgb, var(--color-surface) 30%, transparent), transparent 50%); }
+.font-display { font-weight: 400; letter-spacing: -0.01em; }
+/* Rosarivo solo existe en un grosor: sin esto el navegador inventa una negrita borrosa. */
+.font-display, .ei-wordmark { font-synthesis: none; }
+.ei-wordmark { font-family: var(--font-display); font-weight: 400; letter-spacing: -0.01em; }
+/* De día se trabaja sobre blanco; de noche, sobre el fondo oscuro de cada paleta. */
+:root:not(.dark) .ei-workspace { background-color: var(--color-surface); }
+.ei-sidebar { background-color: var(--ei-sidebar); }
+/* Fila de la sesión que sigue, con el tono de la paleta elegida. */
+.ei-row-next { background-color: color-mix(in srgb, var(--color-primary-light) 62%, var(--color-surface)); }
+/* Dibujos: solo en los bordes, nunca detrás de datos. */
+.ei-rama { flex: 1 1 0; min-height: 0; background: url('/ilustraciones/rama.webp') left bottom / min(100%, 13rem) auto no-repeat; }
+.dark .ei-rama { background-image: url('/ilustraciones/rama-noche.webp'); }
+.ei-franja { height: clamp(7rem, 17vw, 12.5rem); background: url('/ilustraciones/franja.webp') left bottom / auto 100% repeat-x; }
+.dark .ei-franja { background-image: url('/ilustraciones/franja-noche.webp'); }
+.ei-franja-corta { height: 7rem; background-position: center bottom; }
+@media (max-height: 760px) { .ei-rama { background-image: none !important; } }
 .ei-nav-group[data-nav-group='Consulta'] .ei-nav-icon { color: var(--ei-leaf); }
 .ei-nav-group[data-nav-group='Comunicación'] .ei-nav-icon { color: var(--ei-moss); }
 .ei-nav-group[data-nav-group='Recursos'] .ei-nav-icon { color: var(--ei-teal); }
-.ei-nav-active { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 25%, transparent); }
 .ei-navigation-dialog::backdrop { background: rgb(10 20 16 / 0.55); backdrop-filter: blur(3px); }
 .ei-quick-navigation:hover { border-color: var(--color-accent-strong); color: var(--color-ink); }
 .ei-skip-link { position: fixed; left: 1rem; top: -5rem; z-index: 100; padding: .75rem 1rem; border-radius: .75rem; background: var(--color-surface); color: var(--color-ink); border: 2px solid var(--color-accent-strong); }
 .ei-skip-link:focus { top: 1rem; }
-.ei-nav-link { position: relative; transition: background-color 180ms, color 180ms, transform 180ms; }
-.ei-nav-link:hover { transform: translateX(2px); }
-.ei-nav-active::before { content: ''; position: absolute; left: 0; height: 16px; width: 3px; border-radius: 3px; background: var(--color-accent-strong); }
-.ei-icon-tile { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: 14px; background: var(--color-primary-light); color: var(--color-accent-strong); }
-.ei-welcome { background: linear-gradient(115deg, color-mix(in srgb, var(--color-primary-light) 80%, var(--color-surface)), var(--color-surface) 65%, color-mix(in srgb, var(--ei-companion) 12%, var(--color-surface))); border-left: 4px solid var(--color-accent); }
+.ei-nav-link { position: relative; min-height: 2.75rem; font-size: 1rem; font-weight: 600; transition: background-color 180ms, color 180ms; }
+.ei-icon-tile { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: 8px; background: var(--color-primary-light); color: var(--color-accent-strong); }
 .ei-card { transition: border-color 180ms, box-shadow 180ms; }
 .ei-option, .ei-button { transition: background-color 180ms, border-color 180ms, color 180ms, transform 180ms, box-shadow 180ms; }
 .ei-option:hover { background-color: color-mix(in srgb, var(--color-primary-light) 45%, var(--color-surface)); }
-.ei-button:hover { transform: translateY(-1px); box-shadow: var(--shadow-elev-sm); }
-.ei-button:active { transform: translateY(0); }
 .ei-option:focus-visible, .ei-button:focus-visible, a:focus-visible, button:focus-visible { outline: 2px solid var(--color-accent-strong); outline-offset: 3px; }
 /* Selector de idioma: el radio de verdad está oculto a la vista; el foco se dibuja en su tarjeta. */
 .ei-language-option:has(input:focus-visible) { outline: 2px solid var(--color-accent-strong); outline-offset: 3px; }
@@ -665,19 +685,19 @@ button.ei-tag[aria-pressed='true'] { font-weight: 700; box-shadow: inset 0 0 0 2
 .dark .ei-tag::before { background: color-mix(in srgb, var(--tag) 65%, white); }
 .dark .ei-tag-more { background: transparent; color: var(--color-ink-soft); }
 
-/* ===== Programa de PC (docs/desktop-simple.md): fondos neutros y un color fijo por sección ===== */
+/* ===== Programa de PC (docs/desktop-simple.md): fondo blanco y un color de hoja fijo por sección ===== */
 :root[data-edition='pc'] {
-  --sec-hoy: #2f6fb5; --sec-agenda: #1f8a80; --sec-pacientes: #3d8b4a; --sec-cobros: #b7791f;
-  --sec-biblioteca: #7a55b0; --sec-asistente: #c2476b; --sec-ajustes: #5a6b7d;
+  --sec-hoy: #2f5a44; --sec-agenda: #3f7f7b; --sec-pacientes: #6f7f2c; --sec-cobros: #a86f16;
+  --sec-biblioteca: #6d567a; --sec-asistente: #b85f45; --sec-ajustes: #4c5a6b;
   --section: var(--sec-ajustes);
 }
-/* Bosque y sus variantes dejan de teñir de verde el fondo: el color queda para lo que orienta. */
+/* Bosque y sus variantes trabajan sobre blanco: el color queda para lo que orienta. */
 :root[data-edition='pc']:not([data-palette='oceano'], [data-palette='lavanda'], [data-palette='terracota']) {
-  --color-bg: #f4f4f1; --color-line: #dfe1dc; --color-cream: #eeefeb; --color-canvas: #e8e9e5; --ei-sidebar: #ebece8; --ei-companion: #c98a2b;
+  --color-bg: #f5f8f3; --color-line: #d3dad2; --color-cream: #eef3ea; --color-canvas: #e4ecdf; --ei-sidebar: #fbfcfa; --ei-companion: #e39a83;
 }
 :root.dark[data-edition='pc']:not([data-palette='oceano'], [data-palette='lavanda'], [data-palette='terracota']) {
-  --color-bg: #15171a; --color-surface: #1f2226; --color-line: #373c42; --color-cream: #262a2e; --color-canvas: #101214; --ei-sidebar: #1a1d20;
-  --color-ink: #eceef0; --color-ink-soft: #b4bbc3; --ei-companion: #d9a857;
+  --color-bg: #141a1e; --color-surface: #1d252b; --color-line: #36424a; --color-cream: #232c33; --color-canvas: #101518; --ei-sidebar: #171d22;
+  --color-ink: #eceff1; --color-ink-soft: #b1bcc4; --ei-companion: #e39a83;
 }
 /* Segundo color de cada paleta: contrasta con el principal en vez de repetirlo. */
 :root[data-edition='pc'][data-palette='oceano'] { --ei-companion: #d9734e; }
@@ -699,23 +719,13 @@ button.ei-tag[aria-pressed='true'] { font-weight: 700; box-shadow: inset 0 0 0 2
 :root[data-edition='pc']:has(.ei-nav-active[data-section='asistente']) { --section: var(--sec-asistente); }
 :root[data-edition='pc'] .ei-nav-link[data-section] .ei-nav-icon { color: color-mix(in srgb, var(--section) 85%, var(--color-ink)); }
 :root.dark[data-edition='pc'] .ei-nav-link[data-section] .ei-nav-icon { color: color-mix(in srgb, var(--section) 55%, white); }
-:root[data-edition='pc'] .ei-nav-active[data-section] { background: color-mix(in srgb, var(--section) 15%, var(--color-surface)); color: var(--color-ink); font-weight: 600; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--section) 32%, transparent); }
-:root.dark[data-edition='pc'] .ei-nav-active[data-section] { background: color-mix(in srgb, var(--section) 28%, var(--color-surface)); color: #fff; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--section) 55%, transparent); }
-:root[data-edition='pc'] .ei-nav-active[data-section]::before { height: 20px; width: 4px; background: var(--section); }
-:root.dark[data-edition='pc'] .ei-nav-active[data-section]::before { background: color-mix(in srgb, var(--section) 65%, white); }
-:root[data-edition='pc'] .ei-workspace { background-image: radial-gradient(ellipse at 95% 0%, color-mix(in srgb, var(--section) 12%, transparent), transparent 55%); }
-:root[data-edition='pc'] .ei-page-title { position: relative; padding-left: .95rem; }
-:root[data-edition='pc'] .ei-page-title::before { content: ''; position: absolute; left: 0; top: .18em; bottom: .18em; width: 5px; border-radius: 5px; background: var(--section); }
-:root.dark[data-edition='pc'] .ei-page-title::before { background: color-mix(in srgb, var(--section) 65%, white); }
+:root[data-edition='pc'] .ei-nav-active[data-section] { background: var(--color-primary-light); color: var(--color-ink); }
 @keyframes consultation-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 .ei-route-enter { animation: consultation-enter 300ms ease-out both; }
 .ei-home { position: relative; isolation: isolate; overflow: hidden; }
-.ei-home::before { content: ''; position: absolute; inset: -25%; z-index: -1; pointer-events: none; background: radial-gradient(ellipse at 75% 30%, color-mix(in srgb, var(--color-accent) 16%, transparent), transparent 42%), radial-gradient(ellipse at 10% 80%, color-mix(in srgb, var(--color-accent-2) 16%, transparent), transparent 40%); animation: aura-drift 22s ease-in-out infinite; }
-.ei-orbit { border: 1px solid color-mix(in srgb, var(--color-accent) 23%, transparent); border-radius: 50%; }
 :root[data-motion='reduced'] *, :root[data-motion='reduced'] *::before, :root[data-motion='reduced'] *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
-@media (prefers-reduced-motion: reduce) { .ei-route-enter, .ei-home::before { animation: none; } .ei-button:hover, .ei-nav-link:hover { transform: none; } }
-:root[data-motion='reduced'] .ei-button:hover, :root[data-motion='reduced'] .ei-nav-link:hover { transform: none; }
-@media print { .ei-sidebar, .ei-home::before { display: none; } .ei-workspace { margin-left: 0; background: white; } }
+@media (prefers-reduced-motion: reduce) { .ei-route-enter { animation: none; } }
+@media print { .ei-sidebar { display: none; } .ei-workspace { margin-left: 0; background: white; } }
 /* Clinical documents stay legible on paper, regardless of the chosen theme. */
 @media print {
   :root, :root[data-theme] {

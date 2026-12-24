@@ -11,6 +11,7 @@ Para cuentas recordadas y recuperación local, consulta [el contrato de acceso](
 Lee `AGENTS.md`, `README.md` y el documento de la función que vas a modificar. Distingue tres procesos:
 
 - **Landing pública**: `src/components/showcase/OpenSourceShowcase.tsx` y `Showcase.module.css`. Se renderiza en `/` fuera del modo escritorio, sin consultar datos clínicos. Enlaces públicos en `src/components/project/projectLinks.ts`.
+- **Apariencia «Tinta y hojas»**: los colores, las esquinas y las letras salen de `src/app/globals.css` y `src/app/layout.tsx`. Los dibujos están en `public/ilustraciones/`; los que acaban en `-noche` son para el fondo oscuro. En el programa el dibujo va solo en los bordes (pie del menú, día sin sesiones y portada), nunca detrás de datos.
 - **Aplicación de PC**: Electron abre un servidor Next local en un puerto loopback elegido al arrancar. `ESCUCHAINTERNA_DESKTOP=1` elimina gates comerciales; conserva sesiones, roles y aislamiento por dueño.
 - **Integraciones de Google**: Drive para escritorio entrega archivos; Calendar usa OAuth del usuario; Forms usa un proyecto Apps Script del usuario. Conectar Google a tu agente no conecta la cuenta de Windows ni el programa.
 
