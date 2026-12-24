@@ -8,8 +8,8 @@ const COLORS = ['bar', 'surface', 'bg', 'ink', 'inkSoft', 'line', 'accent'];
 
 // Paleta «Bosque» del programa en Día y en Noche: lo que se ve antes de que cargue la consulta.
 const DEFAULTS = Object.freeze({
-  light: Object.freeze({ mode: 'system', dark: false, bar: '#edf1e7', surface: '#ffffff', bg: '#f5f3ed', ink: '#25302d', inkSoft: '#596660', line: '#dce3da', accent: '#73936a' }),
-  dark: Object.freeze({ mode: 'system', dark: true, bar: '#1b2c25', surface: '#202729', bg: '#14191c', ink: '#eef0e8', inkSoft: '#b2beb5', line: '#3a4843', accent: '#8db885' }),
+  light: Object.freeze({ mode: 'system', dark: false, bar: '#fbfcfa', surface: '#ffffff', bg: '#f5f8f3', ink: '#1b2a3d', inkSoft: '#4c5a6b', line: '#d3dad2', accent: '#8fa67a' }),
+  dark: Object.freeze({ mode: 'system', dark: true, bar: '#171d22', surface: '#1d252b', bg: '#141a1e', ink: '#eceff1', inkSoft: '#b1bcc4', line: '#36424a', accent: '#93b58a' }),
 });
 
 function channels(hex) {

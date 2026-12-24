@@ -1,23 +1,17 @@
 import Link from 'next/link';
 import { isDesktopEdition } from '@/shared/infrastructure/config/desktopEdition';
-import { endOfDay, format, parseISO, startOfDay } from 'date-fns';
+import { endOfDay, format, parseISO, startOfDay, subDays } from 'date-fns';
 import { es } from 'date-fns/locale';
 import {
   ArrowRight,
-  BookOpen,
   CalendarCheck2,
-  CalendarDays,
-  Clock,
   Coins,
   CreditCard,
   Gift,
-  MapPin,
-  NotebookPen,
   TrendingDown,
   TrendingUp,
   UserPlus,
   Users,
-  Video,
   Wallet,
 } from 'lucide-react';
 import { CalendarBookings } from '@/contexts/scheduling/application/calendar-bookings/CalendarBookings';
@@ -44,8 +38,8 @@ import {
 } from '@/shared/infrastructure/auth/dataOwner';
 import { Card, EmptyState } from '@/components/ui';
 import { SqliteDraftSessionNotesReader } from '@/contexts/clinical-records/infrastructure/persistence/SqliteDraftSessionNotesReader';
-import type { DraftSessionNote } from '@/contexts/clinical-records/domain/repositories/DraftSessionNotesReader';
-import { startGuidedNoteAction } from '../pacientes/[id]/sesiones/actions';
+import { daySentence, upcomingBooking } from './dayAgenda';
+import { isPaymentDue, NextPatient, PendingList, TodayAgenda, type TodayBookingItem } from './TodayAgenda';
 import { greetingName } from './greetingName';
 import { HistoryChart } from './HistoryChart';
 import { OnboardingChecklist } from './OnboardingChecklist';
@@ -120,178 +114,6 @@ function MoneyDelta({ current, previous }: { current: CurrencyAmount[]; previous
   return <Delta current={current[0]?.amount ?? 0} previous={previous[0].amount} />;
 }
 
-const BOOKING_STATUS_TONE: Record<string, string> = {
-  agendada: 'bg-primary-light text-primary',
-  confirmada: 'bg-success-soft text-success',
-  completada: 'bg-success-soft text-success',
-  cancelada: 'bg-danger-soft text-danger',
-  inasistencia: 'bg-warning-soft text-warning',
-};
-
-const BOOKING_STATUS_LABEL: Record<string, string> = {
-  agendada: 'Agendada',
-  confirmada: 'Confirmada',
-  completada: 'Completada',
-  cancelada: 'Cancelada',
-  inasistencia: 'Inasistencia',
-};
-
-interface TodayBookingItem {
-  id: string;
-  startAt: string;
-  patientId: string;
-  /** Nota de la cita, si ya se empezó: para continuarla o verla desde aquí. */
-  note: { noteId: string; draft: boolean } | null;
-  patientName: string;
-  modality: 'presencial' | 'virtual';
-  status: string;
-  /** Sesión ya realizada y aún sin cobrar (solo si el profesional registra cobros). */
-  paymentPending: boolean;
-  agendaColor: string;
-  agendaName: string;
-}
-
-/** «Tu agenda de hoy»: timeline de las reservas del día del profesional. */
-function TodayAgenda({ bookings, todayIso }: { bookings: TodayBookingItem[]; todayIso: string }) {
-  const dayLink = `/agenda?vista=dia&fecha=${todayIso}`;
-  return (
-    <Card className="mb-6">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 text-lg font-bold text-ink">
-          <CalendarDays size={18} className="text-primary dark:text-accent-2" /> Tu agenda de hoy
-        </h2>
-        <Link
-          href={dayLink}
-          className="inline-flex items-center gap-1 text-sm font-semibold text-primary dark:text-accent-2 hover:underline"
-        >
-          Ver agenda <ArrowRight size={14} />
-        </Link>
-      </div>
-      {bookings.length === 0 ? (
-        <div className="rounded-card border border-dashed border-line bg-bg/50 px-6 py-10 text-center">
-          <CalendarCheck2 size={28} className="mx-auto text-ink-soft" />
-          <p className="mt-2 text-base font-semibold text-ink">No tienes sesiones hoy</p>
-          <p className="mt-1 text-sm text-ink-soft">
-            Disfruta tu día o agenda una nueva sesión desde la agenda.
-          </p>
-        </div>
-      ) : (
-        <ul className="divide-y divide-line">
-          {bookings.map((booking) => {
-            const start = parseISO(booking.startAt);
-            const cancelled = booking.status === 'cancelada';
-            return (
-              <li key={booking.id} className="flex items-center gap-2">
-                <Link
-                  href={`${dayLink}&cita=${booking.id}`}
-                  title="Abrir la cita en la agenda"
-                  className="flex min-w-0 flex-1 items-center gap-4 py-3 transition hover:bg-bg"
-                >
-                  <span
-                    className={`flex w-14 items-center gap-1 text-sm font-bold tabular-nums ${
-                      cancelled ? 'text-ink-soft line-through' : 'text-ink'
-                    }`}
-                  >
-                    <Clock size={13} className="text-ink-soft" />
-                    {format(start, 'HH:mm')}
-                  </span>
-                  <span
-                    className="h-2.5 w-2.5 shrink-0 rounded-full"
-                    style={{ backgroundColor: booking.agendaColor }}
-                  />
-                  <span className="min-w-0 flex-1">
-                    <span
-                      className={`block truncate text-sm font-semibold ${
-                        cancelled ? 'text-ink-soft line-through' : 'text-ink'
-                      }`}
-                    >
-                      {booking.patientName}
-                    </span>
-                    <span className="block truncate text-xs text-ink-soft">{booking.agendaName}</span>
-                  </span>
-                  <span className="hidden items-center gap-1 text-xs text-ink-soft sm:inline-flex">
-                    {booking.modality === 'virtual' ? <Video size={13} /> : <MapPin size={13} />}
-                    {booking.modality === 'virtual' ? 'Virtual' : 'Presencial'}
-                  </span>
-                  {booking.paymentPending ? (
-                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-warning-soft px-2.5 py-0.5 text-xs font-medium text-warning">
-                      <Coins size={12} /> Por cobrar
-                    </span>
-                  ) : null}
-                  <span
-                    className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                      BOOKING_STATUS_TONE[booking.status] ?? 'bg-bg text-ink-soft'
-                    }`}
-                  >
-                    {BOOKING_STATUS_LABEL[booking.status] ?? booking.status}
-                  </span>
-                </Link>
-                {/* Del paciente de hoy a su nota en un clic: empezar, continuar o ver. */}
-                {booking.note ? (
-                  <Link
-                    href={`/pacientes/${booking.patientId}/sesiones/${booking.note.noteId}`}
-                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
-                      booking.note.draft
-                        ? 'border-warning/50 bg-warning-soft text-warning hover:border-warning'
-                        : 'border-line bg-surface text-ink-soft hover:border-primary hover:text-ink'
-                    }`}
-                  >
-                    <NotebookPen size={13} /> {booking.note.draft ? 'Continuar nota' : 'Ver nota'}
-                  </Link>
-                ) : cancelled ? null : (
-                  <form action={startGuidedNoteAction.bind(null, booking.patientId, booking.id)} className="shrink-0">
-                    <button
-                      type="submit"
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-primary-light px-3 py-1.5 text-xs font-semibold text-primary transition hover:bg-primary hover:text-white"
-                    >
-                      <NotebookPen size={13} /> Tomar notas
-                    </button>
-                  </form>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </Card>
-  );
-}
-
-/** «Notas por terminar»: borradores de notas guiadas, para retomarlos en un clic. */
-function DraftNotes({ drafts }: { drafts: DraftSessionNote[] }) {
-  if (drafts.length === 0) return null;
-  return (
-    <Card className="mb-6">
-      <h2 className="mb-1 flex items-center gap-2 text-lg font-bold text-ink">
-        <NotebookPen size={18} className="text-primary dark:text-accent-2" /> Notas por terminar
-      </h2>
-      <p className="mb-3 text-sm text-ink-soft">
-        Se guardaron solas como borrador. Retómalas cuando quieras: nada se pierde.
-      </p>
-      <ul className="divide-y divide-line">
-        {drafts.map((draft) => (
-          <li key={draft.noteId}>
-            <Link
-              href={`/pacientes/${draft.patientId}/sesiones/${draft.noteId}`}
-              className="flex items-center gap-3 py-2.5 transition hover:bg-bg"
-            >
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-semibold text-ink">{draft.patientName}</span>
-                <span className="block truncate text-xs text-ink-soft">
-                  {draft.title} · editada {format(parseISO(draft.updatedAt), "d 'de' MMM, HH:mm", { locale: es })}
-                </span>
-              </span>
-              <span className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-primary dark:text-accent-2">
-                Continuar <ArrowRight size={14} />
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </Card>
-  );
-}
-
 export default async function InicioPage() {
   // El profesor (supervisa, no atiende) no tiene un tablero de consulta: su inicio es /supervision.
   await forbidProfessorRole();
@@ -309,7 +131,7 @@ export default async function InicioPage() {
 
   const now = new Date();
   const firstName = greetingName(profile?.fullName ?? '');
-  const todayLabel = format(now, "EEEE d 'de' MMMM 'de' yyyy", { locale: es });
+  const todayLabel = format(now, "EEEE d 'de' MMMM", { locale: es });
   const monthLabel = format(now, 'LLLL yyyy', { locale: es });
 
   // Banner del programa de referidos (v3 §11).
@@ -318,7 +140,8 @@ export default async function InicioPage() {
   );
 
   // «Tu agenda de hoy»: reservas del profesional para el día en curso, por hora.
-  const todayCalendar = await new CalendarBookings(new SqliteBookingCalendarReadModel(ownerUserId)).list(
+  const calendar = new CalendarBookings(new SqliteBookingCalendarReadModel(ownerUserId));
+  const todayCalendar = await calendar.list(
     new CalendarBookingsQuery({
       fromIso: startOfDay(now).toISOString(),
       toIso: endOfDay(now).toISOString(),
@@ -338,33 +161,52 @@ export default async function InicioPage() {
     .map((booking) => ({
       id: booking.id,
       startAt: booking.startAt,
-      patientId: booking.patientId,
-      note: noteByBooking.get(booking.id) ?? null,
-      patientName: booking.patientName,
-      modality: booking.modality,
+      endAt: booking.endAt,
       status: booking.status,
-      paymentPending: canCharge && booking.status === 'completada' && booking.paymentStatus === 'pendiente',
+      patientId: booking.patientId,
+      patientName: booking.patientName,
+      note: noteByBooking.get(booking.id) ?? null,
+      modality: booking.modality,
+      consultorioName: booking.consultorioName,
       agendaColor: booking.agendaColor,
       agendaName: booking.agendaName,
+      payment: canCharge ? { paid: booking.paymentStatus === 'pagada', price: booking.price, currency: booking.currency } : null,
     }))
     .sort((a, b) => a.startAt.localeCompare(b.startAt));
   const todayIso = format(now, 'yyyy-MM-dd');
+  const next = upcomingBooking(todayBookings, now.getTime());
+  // Última sesión hecha con quien sigue, en los últimos seis meses.
+  const lastVisitIso = next
+    ? ((await calendar.list(new CalendarBookingsQuery({ fromIso: subDays(startOfDay(now), 180).toISOString(), toIso: now.toISOString() })))
+        .filter((booking) => booking.patientId === next.patientId && booking.id !== next.id && booking.status === 'completada')
+        .map((booking) => booking.startAt)
+        .sort()
+        .at(-1) ?? null)
+    : null;
+  const due = todayBookings.filter(isPaymentDue);
+  const hasAside = next !== null || draftNotes.length > 0 || due.length > 0;
 
   return (
     <div>
-      <div className="ei-welcome mb-6 rounded-[1.5rem] border border-line p-6">
-        <p className="mb-2 text-xs font-medium uppercase tracking-[0.15em] text-accent-strong">Un nuevo día en tu consulta</p>
-        <h1 className="font-display text-3xl font-bold tracking-tight text-ink">{firstName ? `Hola, ${firstName}` : 'Hola'}</h1>
-        <p className="mt-1 text-sm text-ink-soft">
-          {todayLabel.charAt(0).toLocaleUpperCase('es') + todayLabel.slice(1)}
-        </p>
-      </div>
+      <header className="mb-8 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+        <div>
+          <h1 className="font-display text-4xl leading-tight text-ink">
+            {todayLabel.charAt(0).toLocaleUpperCase('es') + todayLabel.slice(1)}
+          </h1>
+          <p className="mt-1 text-[1.0625rem] text-ink-soft">
+            {firstName ? `Hola, ${firstName}. ` : ''}{daySentence(todayBookings, now.getTime(), (iso) => format(parseISO(iso), 'H:mm'))}
+          </p>
+        </div>
+        {desktopEdition ? (
+          <nav aria-label="Acciones de tu consulta" className="flex flex-wrap items-center gap-3">
+            <Link href="/biblioteca" className="inline-flex min-h-11 items-center px-2 font-semibold text-primary underline underline-offset-4 hover:no-underline">Biblioteca</Link>
+            <Link href="/pacientes/nuevo" className="inline-flex min-h-11 items-center rounded-lg border border-ink-soft/50 bg-surface px-4 font-semibold text-primary transition hover:border-primary hover:bg-primary-light">Nuevo paciente</Link>
+            <Link href={`/agenda?vista=dia&fecha=${todayIso}`} className="inline-flex min-h-11 items-center rounded-lg bg-primary px-5 font-semibold text-white transition hover:bg-primary-dark">Agendar sesión</Link>
+          </nav>
+        ) : null}
+      </header>
 
       {showOnboarding && !desktopEdition ? <OnboardingChecklist state={onboarding} /> : null}
-
-      {desktopEdition ? <nav aria-label="Acciones de tu consulta" className="mb-6 grid gap-3 sm:grid-cols-3">
-        {[{ href: '/pacientes/nuevo', title: 'Nuevo paciente', description: 'Abre su expediente', icon: UserPlus }, { href: `/agenda?vista=dia&fecha=${todayIso}`, title: 'Agenda de hoy', description: 'Consulta y organiza tus sesiones', icon: CalendarDays }, { href: '/biblioteca', title: 'Biblioteca', description: 'Lecturas y recursos de consulta', icon: BookOpen }].map(({ href, title, description, icon: Icon }) => <Link key={href} href={href} className="ei-option flex items-center gap-3 rounded-card border border-line bg-surface p-4"><span className="ei-icon-tile"><Icon size={18} /></span><span><span className="block text-sm font-semibold">{title}</span><span className="block text-xs text-ink-soft">{description}</span></span></Link>)}
-      </nav> : null}
 
       {!isDesktopEdition() ? <Link
         href="/configuracion/suscripcion"
@@ -382,9 +224,15 @@ export default async function InicioPage() {
         </span>
       </Link> : null}
 
-      <TodayAgenda bookings={todayBookings} todayIso={todayIso} />
-
-      <DraftNotes drafts={draftNotes} />
+      <div className={`mb-10 grid items-start gap-8 ${hasAside ? 'xl:grid-cols-[minmax(0,1fr)_19rem]' : ''}`}>
+        <TodayAgenda bookings={todayBookings} todayIso={todayIso} nextId={next?.id ?? null} now={now.getTime()} />
+        {hasAside ? (
+          <div className="grid gap-8 md:grid-cols-2 xl:grid-cols-1">
+            {next ? <NextPatient booking={next} lastVisitIso={lastVisitIso} now={now.getTime()} /> : null}
+            <PendingList drafts={draftNotes} due={due} />
+          </div>
+        ) : null}
+      </div>
 
       {showOnboarding && desktopEdition ? <OnboardingChecklist state={onboarding} compact /> : null}
 
@@ -443,23 +291,23 @@ export default async function InicioPage() {
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-lg font-bold text-ink">Sesiones de {monthLabel}</h2>
             </div>
-            <div className="flex flex-wrap gap-2 text-xs font-medium">
-              <span className="rounded-full bg-success-soft px-3 py-1 text-success">
+            <div className="flex flex-wrap gap-2 text-sm font-medium">
+              <span className="rounded-md bg-success-soft px-3 py-1 text-success">
                 Completadas: {metrics.sessions.completed}
               </span>
-              <span className="rounded-full bg-primary-light px-3 py-1 text-primary">
+              <span className="rounded-md bg-primary-light px-3 py-1 text-primary">
                 Confirmadas: {metrics.sessions.confirmed}
               </span>
-              <span className="rounded-full border border-line bg-bg px-3 py-1 text-ink-soft">
+              <span className="rounded-md border border-line bg-bg px-3 py-1 text-ink-soft">
                 Agendadas: {metrics.sessions.scheduled}
               </span>
-              <span className="rounded-full bg-danger-soft px-3 py-1 text-danger">
+              <span className="rounded-md bg-danger-soft px-3 py-1 text-danger">
                 Canceladas: {metrics.sessions.cancelled}
               </span>
-              <span className="rounded-full bg-warning-soft px-3 py-1 text-warning">
+              <span className="rounded-md bg-warning-soft px-3 py-1 text-warning">
                 Inasistencias: {metrics.sessions.noShow}
               </span>
-              <span className="rounded-full border border-line bg-bg px-3 py-1 text-ink-soft">
+              <span className="rounded-md border border-line bg-bg px-3 py-1 text-ink-soft">
                 Reprogramadas: {metrics.sessions.rescheduled}
               </span>
             </div>

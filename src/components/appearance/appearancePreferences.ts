@@ -1,6 +1,6 @@
 export const PALETTES = [
   // `contrast` y `simpleDescription`: lo que muestra el programa de PC, donde cada paleta lleva un segundo color que contrasta.
-  { id: 'bosque', name: 'Bosque', description: 'Pino, helecho y salvia sobre papel', color: '#245b43', companion: '#8ba66b', paper: '#f5f3ed', contrast: '#c98a2b', simpleDescription: 'Verde con toques ámbar, sobre gris neutro' },
+  { id: 'bosque', name: 'Bosque', description: 'Tinta azul y verde hoja sobre blanco', color: '#2f5a44', companion: '#8fa67a', paper: '#e4ecdf', contrast: '#e39a83', simpleDescription: 'Tinta azul y verde hoja, sobre blanco' },
   { id: 'salvia', name: 'Salvia', description: 'Eucalipto, oliva y arena cálida', color: '#42634e', companion: '#aca66a', paper: '#f5f2e9', contrast: '#c98a2b', simpleDescription: 'Verde suave con toques ámbar' },
   { id: 'jardin', name: 'Jardín', description: 'Verde hoja, menta y verde azulado', color: '#276447', companion: '#619b93', paper: '#f0f5ef', contrast: '#c98a2b', simpleDescription: 'Verde hoja con toques ámbar' },
   { id: 'oceano', name: 'Océano', description: 'Azul profundo, verde mar y perla', color: '#315d91', companion: '#699b92', paper: '#f1f4f8', contrast: '#d9734e', simpleDescription: 'Azul con toques coral' },

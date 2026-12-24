@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { CheckCircle2, XCircle } from 'lucide-react';
-import { LogoMark } from '@/components/Logo';
+import { LogoMark, Wordmark } from '@/components/Logo';
 import { createIdentityUseCases } from '@/contexts/identity/infrastructure/createIdentityUseCases';
 
 export const metadata = { title: 'Confirmar correo · EscuchaInterna' };
@@ -19,7 +19,7 @@ export default async function VerificarCorreoPage({
         <div className="mb-6 flex items-center justify-center gap-2">
           <LogoMark size={30} />
           <p className="text-2xl font-bold tracking-tight text-ink">
-            escucha<span className="text-primary dark:text-accent-2">interna</span>
+            <Wordmark />
           </p>
         </div>
 

@@ -29,7 +29,7 @@ import {
 } from 'lucide-react';
 import { NotificationsBell } from '@/components/NotificationsBell';
 import { ThemeToggle } from '@/components/ThemeToggle';
-import { LogoMark } from '@/components/Logo';
+import { Wordmark } from '@/components/Logo';
 import { logoutAction } from '@/app/login/actions';
 import { QuickNavigation } from '@/components/QuickNavigation';
 import { useLanguage } from '@/components/language/LanguageProvider';
@@ -272,8 +272,8 @@ export function Sidebar({
         >
           <Menu size={20} />
         </button>
-        <Link href={home} className="text-lg font-bold tracking-tight text-ink">
-          escucha<span className="text-primary dark:text-accent-2">interna</span>
+        <Link href={home} className="text-lg text-ink">
+          <Wordmark />
         </Link>
         {unreadNotifications !== null ? (
           <div className="ml-auto">
@@ -302,8 +302,8 @@ export function Sidebar({
       >
       <div className="flex flex-col gap-1 px-6 pb-2 pt-4">
         <div className="flex items-center justify-between">
-          <Link href={home} className="logo-echo flex items-center gap-1 font-display text-lg font-bold tracking-tight text-ink">
-            <LogoMark size={29} /> escucha<span className="text-accent-strong">interna</span>
+          <Link href={home} className="text-2xl leading-tight text-ink">
+            <Wordmark />
           </Link>
           {/* Campana en la parte superior del sidebar (desktop); en móvil vive en la barra. */}
           {unreadNotifications !== null ? (
@@ -348,11 +348,13 @@ export function Sidebar({
         ) : null}
       </div>
       {desktopEdition ? <QuickNavigation destinations={destinations} trigger={false} /> : null}
-      <nav aria-label={texts.sections} className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
+      <nav aria-label={texts.sections} className="min-h-0 shrink overflow-y-auto px-3 py-3">
         {desktopEdition ? <div className="space-y-1">{mainItems.map(renderLink)}</div> : (
           <div data-nav-group="Tu espacio de trabajo" className="ei-nav-group mb-2 space-y-0.5"><p className="px-3 pb-1 pt-1 text-[10px] font-semibold uppercase tracking-[0.15em] text-ink-soft">Tu espacio de trabajo</p>{mainItems.map(renderLink)}</div>
         )}
       </nav>
+      {/* El único dibujo de la pantalla de trabajo: vive al pie del menú y se esconde si falta alto. */}
+      <div aria-hidden="true" className="ei-rama" />
       {desktopEdition ? (
         // Programa de PC: apariencia, respaldo y cierre de sesión viven dentro de Ajustes.
         <nav aria-label={texts.settingsAndHelp} className="space-y-1 border-t border-line px-3 py-3">{footerItems.map(renderLink)}</nav>

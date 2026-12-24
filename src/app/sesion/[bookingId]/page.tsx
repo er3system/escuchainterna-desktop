@@ -1,3 +1,4 @@
+import { Wordmark } from '@/components/Logo';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { format, parseISO } from 'date-fns';
@@ -110,7 +111,7 @@ export default async function SesionPublicaPage({
       <header className="border-b border-line bg-surface">
         <div className="mx-auto flex h-14 max-w-2xl items-center px-4">
           <p className="text-lg font-bold tracking-tight text-ink">
-            escucha<span className="text-primary dark:text-accent-2">interna</span>
+            <Wordmark />
           </p>
         </div>
       </header>

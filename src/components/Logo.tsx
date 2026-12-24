@@ -11,13 +11,16 @@ export function LogoMark({ size = 28 }: { size?: number }) {
   );
 }
 
+/** Nombre del programa con la letra de los titulares. */
+export function Wordmark() {
+  return <span className="ei-wordmark">Escucha Interna</span>;
+}
+
 export function Logo({ className = '' }: { className?: string }) {
   return (
     <span className={`logo-echo inline-flex items-center gap-2 ${className}`}>
       <LogoMark />
-      <span className="font-display text-xl font-bold tracking-tight text-ink">
-        escuchainterna<span className="text-accent">.</span>
-      </span>
+      <span className="text-xl text-ink"><Wordmark /></span>
     </span>
   );
 }

@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useActionState } from 'react';
 import { MailCheck } from 'lucide-react';
-import { LogoMark } from '@/components/Logo';
+import { LogoMark, Wordmark } from '@/components/Logo';
 import { Button, Input } from '@/components/ui';
 import { requestPasswordResetAction, type RequestResetState } from './actions';
 
@@ -21,7 +21,7 @@ export function RequestResetCard({ emailUnavailable = false }: { emailUnavailabl
           <div className="flex items-center justify-center gap-2">
             <LogoMark size={30} />
             <p className="text-2xl font-bold tracking-tight text-ink">
-              escucha<span className="text-primary dark:text-accent-2">interna</span>
+              <Wordmark />
             </p>
           </div>
           <h1 className="mt-4 text-lg font-semibold text-ink">Recupera tu contraseña</h1>
@@ -51,7 +51,7 @@ export function RequestResetCard({ emailUnavailable = false }: { emailUnavailabl
         <div className="flex items-center justify-center gap-2">
           <LogoMark size={30} />
           <p className="text-2xl font-bold tracking-tight text-ink">
-            escucha<span className="text-primary dark:text-accent-2">interna</span>
+            <Wordmark />
           </p>
         </div>
         <h1 className="mt-4 text-lg font-semibold text-ink">Recupera tu contraseña</h1>
