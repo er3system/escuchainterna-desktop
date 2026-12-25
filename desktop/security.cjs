@@ -44,4 +44,9 @@ function isSynchronizationSender(event, webContents, origin) {
   } catch { return false; }
 }
 
-module.exports = { isLocalUrl, isAllowedRendererRequest, externalWebsite, isSynchronizationSender };
+/** Cualquier pantalla de la consulta, en la ventana principal. */
+function isConsultationSender(event, webContents, origin) {
+  return event.sender === webContents && event.senderFrame === webContents.mainFrame && isLocalUrl(event.senderFrame.url, origin);
+}
+
+module.exports = { isConsultationSender, isLocalUrl, isAllowedRendererRequest, externalWebsite, isSynchronizationSender };

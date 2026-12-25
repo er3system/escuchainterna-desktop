@@ -30,6 +30,12 @@ class CloudDesk {
   fingerprint() { return workspaceFingerprint(this.workspace, this.database.fingerprint(this.databaseFile())); }
   configured() { try { return this.cloud.config(); } catch { return null; } }
 
+  /** Lo justo para la barra de la consulta. `null` si no hay nube conectada. */
+  summary() {
+    const { connected, provider, state, savedAt } = this.status();
+    return connected ? { provider, saved: state === 'al-dia' && Boolean(savedAt) } : null;
+  }
+
   status() {
     const available = PROVIDERS.filter(provider => this.cloud.clients[provider]);
     let config, unreadable = false;

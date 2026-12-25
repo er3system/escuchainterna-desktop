@@ -8,7 +8,7 @@ const { DatabaseSync } = require('node:sqlite');
 const { FolderSynchronization, workspaceFingerprint, hasChannel } = require('../synchronization.cjs');
 const { loadSecrets, restoreBackup } = require('../storage.cjs');
 const { databaseFingerprint } = require('../runtime.cjs');
-const { isSynchronizationSender } = require('../security.cjs');
+const { isConsultationSender, isSynchronizationSender } = require('../security.cjs');
 const password = 'Una contraseña portable de prueba';
 const protection = machine => ({ isEncryptionAvailable: () => true, encryptString: value => Buffer.from(`${machine}:${value}`), decryptString: value => { assert.ok(value.toString().startsWith(machine + ':')); return value.toString().slice(machine.length + 1); } });
 
@@ -177,6 +177,14 @@ test('native synchronization bridge rejects foreign origins, subframes and unrel
   mainFrame.url = origin + '/bienvenida'; assert.equal(isSynchronizationSender(event, sender, origin), true);
   for (const url of [origin + '/', origin + '/pacientes', origin + '/bienvenida/otra', origin + '/onboarding', 'http://127.0.0.1:3001/sincronizacion', 'https://example.com/sincronizacion']) { mainFrame.url = url; assert.equal(isSynchronizationSender(event, sender, origin), false); }
   assert.equal(isSynchronizationSender({ sender, senderFrame: { url: origin + '/sincronizacion' } }, sender, origin), false);
+});
+
+test('the cloud summary answers any screen of the main window and nothing else', () => {
+  const origin = 'http://127.0.0.1:3000', mainFrame = { url: origin + '/pacientes' }, sender = { mainFrame };
+  assert.equal(isConsultationSender({ sender, senderFrame: mainFrame }, sender, origin), true);
+  assert.equal(isConsultationSender({ sender: {}, senderFrame: mainFrame }, sender, origin), false);
+  assert.equal(isConsultationSender({ sender, senderFrame: { url: mainFrame.url } }, sender, origin), false);
+  for (const url of ['http://127.0.0.1:3001/pacientes', 'https://example.com/pacientes']) { mainFrame.url = url; assert.equal(isConsultationSender({ sender, senderFrame: mainFrame }, sender, origin), false); }
 });
 
 test('copies that Drive renames do not block the folder, and replace a missing original', t => {

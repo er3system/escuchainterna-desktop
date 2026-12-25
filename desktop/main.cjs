@@ -4,7 +4,7 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { spawn, spawnSync } = require('node:child_process');
 const { startServer, stopServer, onUnexpectedExit, validateDatabase, databaseFingerprint, snapshotDatabase, countAccounts } = require('./runtime.cjs');
-const { isLocalUrl, isAllowedRendererRequest, externalWebsite, isSynchronizationSender } = require('./security.cjs');
+const { isConsultationSender, isLocalUrl, isAllowedRendererRequest, externalWebsite, isSynchronizationSender } = require('./security.cjs');
 const { loadSecrets, encodeBackup, decodeBackup, restoreBackup, rollbackRestoration, writeAtomicFile } = require('./storage.cjs');
 const { FolderSynchronization, workspaceFingerprint, hasChannel } = require('./synchronization.cjs');
 const { driveFolders } = require('./drive.cjs');
@@ -382,6 +382,11 @@ function createDesk() {
 }
 
 function configureCloudIPC() {
+  // La barra de cada pantalla dice dónde está la consulta. Sin cuenta, copias ni código: eso es de Respaldo y sincronización.
+  handle('desktop:cloud-summary', event => {
+    if (!isConsultationSender(event, contents, server.origin)) throw new Error(t().sync.onlySyncScreen);
+    return desk.summary();
+  });
   const operations = {
     'desktop:cloud-status': () => desk.status(),
     'desktop:cloud-connect': (value, event) => desk.connect({ provider: value?.provider, mode: value?.mode }, senderPath(event)),

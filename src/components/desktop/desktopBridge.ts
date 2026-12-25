@@ -17,6 +17,12 @@ export type CloudProvider = 'google' | 'microsoft';
 export type CloudMode = 'mixto' | 'nube';
 export type CloudState = 'al-dia' | 'subir' | 'traer' | 'elegir' | 'sin-conexion' | 'reconectar' | 'llena' | 'actualizar' | 'error';
 
+export interface CloudSummary {
+  provider: CloudProvider;
+  /** La última comprobación terminó con la copia al día. */
+  saved: boolean;
+}
+
 export interface CloudStatus {
   /** Nubes registradas en este instalador. */
   available: CloudProvider[];
@@ -40,6 +46,8 @@ export interface GoogleIdentity {
 }
 
 export interface DesktopBridge {
+  /** Desde cualquier pantalla: en qué nube está la última copia. `null` si no hay ninguna conectada. */
+  cloudSummary?: () => Promise<CloudSummary | null>;
   cloudStatus?: () => Promise<CloudStatus>;
   connectCloud?: (provider: CloudProvider, mode: CloudMode) => Promise<CloudStatus>;
   cancelCloud?: () => Promise<CloudStatus>;
