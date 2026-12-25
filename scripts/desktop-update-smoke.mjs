@@ -126,7 +126,8 @@ try {
 
   installByHand(old);
   assert.equal(registry('DisplayVersion'), PREVIOUS);
-  let { app, page, origin } = await open();
+  // La anterior usa el canal de verdad: si ya hay otra publicada, «Más tarde».
+  let { app, page, origin } = await open(false);
   await page.goto(`${origin}/registro`, { waitUntil: 'networkidle' });
   await page.locator('#registro-nombre').fill('Profesional de prueba');
   await page.locator('#registro-email').fill(EMAIL);
