@@ -192,7 +192,7 @@ function ensureAgendaFor(db: DatabaseSync, ownerUserId: string): string {
   db.prepare(
     `INSERT INTO agendas (id, name, color, slug, duration_minutes, slot_interval_minutes, min_booking_hours,
        active, created_at, owner_user_id, currency)
-     VALUES (?, 'Sesión individual', '#5b5bd6', ?, 60, 60, 8, 1, ?, ?, 'COP')`,
+     VALUES (?, 'Sesión individual', '#3F7F7B', ?, 60, 60, 8, 1, ?, ?, 'COP')`,
   ).run(id, `sesion-${randomUUID().slice(0, 8)}`, new Date().toISOString(), ownerUserId);
   return id;
 }

@@ -12,14 +12,14 @@ import type { DayAvailabilityPrimitives } from './WeeklyAvailabilityEditor';
 import { createAgendaAction, updateAgendaAction } from './actions';
 
 export const AGENDA_COLOR_PALETTE = [
-  '#5B5BD6',
-  '#2180DB',
-  '#22C55E',
-  '#F59E0B',
-  '#E5638C',
-  '#A445B2',
-  '#14B8A6',
-  '#EF4444',
+  '#3F7F7B',
+  '#2F6FB5',
+  '#427349',
+  '#A86F16',
+  '#B85F45',
+  '#B8456A',
+  '#7A55B0',
+  '#5A6B7D',
 ];
 
 const DURATION_OPTIONS = [30, 45, 50, 60, 75, 90, 120];
@@ -174,7 +174,8 @@ export function AgendaForm({
           <div className="sm:col-span-2">
             <FieldLabel>Color</FieldLabel>
             <div className="flex gap-2">
-              {AGENDA_COLOR_PALETTE.map((option) => (
+              {/* Una agenda anterior puede tener un color que ya no se ofrece: se conserva a la vista. */}
+              {[...new Set([...AGENDA_COLOR_PALETTE, initial.color])].map((option) => (
                 <button
                   key={option}
                   type="button"

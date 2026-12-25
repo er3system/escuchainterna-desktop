@@ -11,7 +11,7 @@ const { driveFolders } = require('./drive.cjs');
 const { CloudConsultation } = require('./cloud.cjs');
 const { CloudDesk } = require('./cloud-desk.cjs');
 const { cloudClients } = require('./cloud-clients.cjs');
-const { codeWindow, waitWindow, returnPage } = require('./cloud-window.cjs');
+const { smallWindowBackground, codeWindow, waitWindow, aboutWindow, returnPage } = require('./cloud-window.cjs');
 const { randomUUID } = require('node:crypto');
 const { isConsentFolderSender, signConsentFolderSelection } = require('./consent-folder.cjs');
 const { isAccountRecoverySender, requestAccountRecovery } = require('./account-recovery.cjs');
@@ -138,7 +138,7 @@ async function openWebsite(value) {
 /** `confirm`: la contraseña es nueva y se escribe dos veces; una que ya existe se comprueba al abrir. */
 function passwordDialog({ restoring = false, synchronizing = false, confirm = false }) {
   return new Promise(resolve => {
-    const prompt = new BrowserWindow({ parent: window, modal: true, show: false, width: 530, height: confirm ? 510 : 420, resizable: false, minimizable: false, maximizable: false, title: restoring ? t().password.restoreTitle : t().password.createTitle, autoHideMenuBar: true,
+    const prompt = new BrowserWindow({ parent: window, modal: true, show: false, width: 530, height: confirm ? 510 : 420, resizable: false, minimizable: false, maximizable: false, title: restoring ? t().password.restoreTitle : t().password.createTitle, autoHideMenuBar: true, backgroundColor: smallWindowBackground(),
       webPreferences: { preload: path.join(__dirname, 'password-preload.cjs'), sandbox: true, nodeIntegration: false, contextIsolation: true, partition: 'backup-password', webviewTag: false } });
     prompt.setMenu(null);
     const query = { purpose: synchronizing ? 'sync' : restoring ? 'restore' : 'backup', confirm: confirm ? '1' : '0', lang: language };
@@ -611,7 +611,9 @@ function configureMenu() {
       { type: 'separator' },
       { label: menu.about, click: () => {
         const kept = previousWorkspaces(app.getPath('userData'));
-        return dialog.showMessageBox(window, { type: 'info', title: 'EscuchaInterna', message: `EscuchaInterna ${app.getVersion()}`, detail: `${t().about.detail(workspace)}${kept.length ? t().about.previous(kept.length, kept[0]) : ''}` });
+        const about = t().about;
+        aboutWindow({ parent: window, language, openFolder: () => { void shell.openPath(app.getPath('userData')); },
+          texts: { title: menu.about, version: about.version(app.getVersion()), lead: about.lead, where: `${about.where(workspace)}${kept.length ? about.previous(kept.length, kept[0]) : ''}`, folder: menu.dataFolder, close: about.close } });
       } },
     ] },
   ]));

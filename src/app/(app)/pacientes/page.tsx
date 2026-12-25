@@ -218,7 +218,7 @@ export default async function PacientesPage({
                 <th className="px-4 py-3">Teléfono</th>
                 {activeDiagnoses ? <th className="px-4 py-3">Diagnóstico</th> : null}
                 <th className="min-w-[12rem] px-4 py-3">Etiquetas</th>
-                <th className="px-4 py-3">Fecha de alta</th>
+                <th className="whitespace-nowrap px-4 py-3">Fecha de alta</th>
                 {rowActions ? (
                   <th className={simple ? 'w-12 px-2 py-3' : 'px-4 py-3 text-right'}>
                     {simple ? <span className="sr-only">Acciones</span> : 'Acciones'}
@@ -239,14 +239,14 @@ export default async function PacientesPage({
                       </span>
                       <Link
                         href={`/pacientes/${patient.id}`}
-                        className="font-medium text-ink transition hover:text-primary dark:hover:text-accent-2 hover:underline"
+                        className="whitespace-nowrap font-medium text-ink transition hover:text-primary dark:hover:text-accent-2 hover:underline"
                       >
                         {patient.fullName}
                       </Link>
                       {patient.archived ? <Badge tone="neutral">Archivado</Badge> : null}
                     </div>
                   </td>
-                  <td className="w-[17%] max-w-0 truncate px-4 py-3 text-ink-soft" title={patient.email || undefined}>{patient.email || '—'}</td>
+                  <td className="w-[16%] max-w-0 truncate px-4 py-3 text-ink-soft" title={patient.email || undefined}>{patient.email || '—'}</td>
                   <td className="px-4 py-3">
                     {patient.phone ? (
                       <span
@@ -284,7 +284,7 @@ export default async function PacientesPage({
                   </td>
                   ) : null}
                   {/* `max-w-0` + ancho en %: la columna no crece con las etiquetas; si no caben, se recortan con «…». */}
-                  <td className="w-[24%] max-w-0 px-4 py-3">
+                  <td className="w-[22%] max-w-0 px-4 py-3">
                     {patient.tags.length > 0 ? (
                       <TagChips tags={patient.tags} max={2} />
                     ) : (

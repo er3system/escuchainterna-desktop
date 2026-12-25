@@ -139,8 +139,8 @@ export function PaymentsTable({
             return (
               <tr key={entry.bookingId} className="border-b border-line last:border-b-0 hover:bg-bg/60">
                 <td className="px-4 py-3">
-                  <p className="font-medium text-ink">{entry.patientName}</p>
-                  <p className="flex items-center gap-1.5 text-xs text-ink-soft">
+                  <p className="whitespace-nowrap font-medium text-ink">{entry.patientName}</p>
+                  <p className="flex items-center gap-1.5 whitespace-nowrap text-xs text-ink-soft">
                     <span
                       className="inline-block h-2 w-2 rounded-full"
                       style={{ backgroundColor: entry.agendaColor }}
@@ -149,7 +149,7 @@ export function PaymentsTable({
                   </p>
                 </td>
                 <td className="px-4 py-3">
-                  <p className="font-medium text-ink">{money(entry.chargeAmount, entry.currency)}</p>
+                  <p className="whitespace-nowrap font-medium text-ink">{money(entry.chargeAmount, entry.currency)}</p>
                   {feeLabel ? (
                     <span className="mt-1 inline-block">
                       <Badge tone="warning">{feeLabel}</Badge>
@@ -158,7 +158,7 @@ export function PaymentsTable({
                 </td>
                 <td className="px-4 py-3">
                   <p className="text-xs text-ink-soft">{format(date, 'h:mm a', { locale: es })}</p>
-                  <p className="text-ink">{format(date, 'EEE, d MMM yyyy', { locale: es })}</p>
+                  <p className="whitespace-nowrap text-ink">{format(date, 'EEE, d MMM yyyy', { locale: es })}</p>
                 </td>
                 <td className="px-4 py-3">
                   <Badge tone={status.tone}>{status.label}</Badge>

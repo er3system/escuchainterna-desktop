@@ -143,14 +143,10 @@ export function AgendaSidebar({
             ))}
           </ul>
         )}
-      </div>
-
-      {/* Alta rápida de recordatorio (general o por paciente) */}
-      <div className="rounded-card border border-line bg-surface p-4 shadow-card">
-        <h3 className="mb-3 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-ink-soft">
-          <AlarmClock size={14} className="text-primary dark:text-accent-2" /> Recordatorio rápido
-        </h3>
-        <NewReminderForm patients={reminderPatients} searchable />
+        {/* Alta rápida (general o por paciente): se despliega al pedirla. */}
+        <div className="mt-3">
+          <NewReminderForm patients={reminderPatients} searchable compact />
+        </div>
       </div>
     </aside>
   );

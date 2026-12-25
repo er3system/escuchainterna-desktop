@@ -4,6 +4,10 @@ La licencia MIT de este repositorio cubre el código propio. Las dependencias co
 
 Electron incluye Chromium y Node.js. El instalador incluye además un runtime oficial de Node.js para ejecutar SQLite y Next.js sin requerir una instalación previa. Su licencia se conserva en los recursos distribuidos.
 
+## Tipografías
+
+Las ventanas propias del programa usan Rosarivo (UGR Design) y Commissioner (The Commissioner Project Authors; aquí, reducida a los caracteres del español y el inglés). Las dos se distribuyen con la SIL Open Font License 1.1, incluida junto a cada una en `desktop/letras`.
+
 ## Catálogos clínicos
 
 El dataset CIE-11 y las publicaciones clínicas de la instalación original no forman parte de la distribución pública inicial. Su ausencia no impide abrir el programa ni crear pacientes, citas y expedientes. El buscador CIE-11 requiere un catálogo instalado por separado.

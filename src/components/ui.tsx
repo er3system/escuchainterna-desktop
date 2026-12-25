@@ -11,8 +11,10 @@ import {
 } from 'react';
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
+  // Dos rellenos a la vez no se resuelven por orden de clases: el que pide la tarjeta sustituye al de siempre.
+  const padding = /(^|\s)p-\d/.test(className) ? '' : 'p-5';
   return (
-    <div className={`ei-card rounded-card border border-line bg-surface p-5 shadow-card ${className}`}>
+    <div className={`ei-card rounded-card border border-line bg-surface shadow-card ${padding} ${className}`}>
       {children}
     </div>
   );

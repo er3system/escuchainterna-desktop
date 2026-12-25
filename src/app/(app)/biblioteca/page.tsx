@@ -13,7 +13,6 @@ import {
   Scale,
   ScrollText,
   Search,
-  Sparkles,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { Badge, Card, EmptyState } from '@/components/ui';
@@ -111,33 +110,18 @@ export default async function BibliotecaPage({
     <div>
       {isDesktopEdition() ? <CollectionNavigation selected="publicaciones" /> : null}
       {/* ---- Hero de la colección ---- */}
-      <section className="relative mb-6 overflow-hidden rounded-card bg-gradient-to-br from-primary to-primary-dark p-8 text-white shadow-card">
-        <svg
-          viewBox="0 0 88 88"
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-6 -top-10 h-56 w-56 opacity-15"
-        >
-          <g fill="none" stroke="currentColor" strokeLinecap="round">
-            <path d="M44 14 a30 30 0 0 1 0 60" strokeWidth="7" />
-            <path d="M38 24 a20 20 0 0 1 0 40" strokeWidth="6" opacity="0.75" />
-            <path d="M32 34 a10 10 0 0 1 0 20" strokeWidth="5" opacity="0.5" />
-          </g>
-          <circle cx="22" cy="44" r="7" fill="currentColor" />
-        </svg>
-        <div className="relative flex flex-wrap items-end justify-between gap-6">
-          <div className="max-w-2xl">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-widest">
-              <Sparkles size={13} />
-              Colección EscuchaInterna
-            </span>
-            <h1 className="mt-4 font-display text-4xl leading-tight">
-              Colección EscuchaInterna
+      <section className="relative mb-6 overflow-hidden rounded-card border border-line bg-bg p-8">
+        <div aria-hidden="true" className="ei-franja ei-franja-suave absolute bottom-0 right-0 hidden w-[38%] lg:block" />
+        <div className="relative lg:max-w-[58%]">
+          <div>
+            <h1 className="ei-page-title font-display text-4xl leading-tight text-ink">
+              Colección Escucha Interna
             </h1>
-            <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/85">
+            <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink-soft">
               Modelos terapéuticos, temas clínicos y marcos normativos por país, redactados para la
               comunidad hispanohablante y citando solo fuentes públicas verificables.
             </p>
-            <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-white/85">
+            <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-ink-soft">
               <span className="flex items-center gap-1.5">
                 <BookOpen size={15} />
                 {formatNumber.format(totalCatalog)} publicaciones
@@ -155,10 +139,10 @@ export default async function BibliotecaPage({
               </span>
             </div>
           </div>
-          <form action={reloadPublicationCatalogAction}>
+          <form action={reloadPublicationCatalogAction} className="mt-5">
             <button
               type="submit"
-              className="flex items-center gap-2 rounded-lg border border-white/30 bg-white/10 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-white/20"
+              className="flex items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-sm font-medium text-ink transition-colors hover:border-accent-strong"
             >
               <RefreshCw size={15} />
               Recargar catálogo

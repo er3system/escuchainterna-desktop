@@ -7,7 +7,7 @@
  *  - /_next/static (inmutable por hash de build): cache-first.
  *  - NUNCA se cachean respuestas de datos (server actions, /api, páginas).
  */
-const CACHE_NAME = 'escuchainterna-static-v2';
+const CACHE_NAME = 'escuchainterna-static-v3';
 const PRECACHE_URLS = [
   '/offline.html',
   '/manifest.webmanifest',

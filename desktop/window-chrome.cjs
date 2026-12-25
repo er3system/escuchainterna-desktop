@@ -10,7 +10,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const {
-  TITLE_BAR_HEIGHT, WINDOW_BUTTONS_WIDTH, DEFAULTS, normalizeAppearance, sameAppearance, loadAppearance,
+  TITLE_BAR_HEIGHT, WINDOW_BUTTONS_WIDTH, WINDOW_BUTTONS_HEIGHT, DEFAULTS, normalizeAppearance, sameAppearance, loadAppearance,
   windowLayout, pageTitle, isTitleBarSender, menuRequest, createAltTap,
 } = require('./window-appearance.cjs');
 
@@ -30,7 +30,7 @@ function createConsultationWindow({ webPreferences, stateFile, isConsultationSen
 
   const window = new BaseWindow({
     width: 1440, height: 940, minWidth: 1000, minHeight: 700, title, show: false, backgroundColor: appearance.bar,
-    titleBarStyle: 'hidden', titleBarOverlay: { color: appearance.bar, symbolColor: appearance.ink, height: TITLE_BAR_HEIGHT },
+    titleBarStyle: 'hidden', titleBarOverlay: { color: appearance.bar, symbolColor: appearance.ink, height: WINDOW_BUTTONS_HEIGHT },
   });
   // La consulta se crea primero: es «la ventana» para las herramientas de verificación.
   const consultation = new WebContentsView({ webPreferences });
@@ -52,7 +52,7 @@ function createConsultationWindow({ webPreferences, stateFile, isConsultationSen
   barContents.on('will-navigate', event => event.preventDefault());
   barContents.session.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
   barContents.session.setPermissionCheckHandler(() => false);
-  barContents.session.webRequest.onBeforeRequest((details, callback) => callback({ cancel: !details.url.startsWith(`${barFolder}titlebar`) }));
+  barContents.session.webRequest.onBeforeRequest((details, callback) => callback({ cancel: ![`${barFolder}titlebar`, `${barFolder}letras/`].some(allowed => details.url.startsWith(allowed)) }));
 
   const layout = () => {
     if (window.isDestroyed()) return;
@@ -77,7 +77,7 @@ function createConsultationWindow({ webPreferences, stateFile, isConsultationSen
     nativeTheme.themeSource = next.mode; // los menús emergentes acompañan al modo elegido en la consulta
     if (!window.isDestroyed()) {
       window.setBackgroundColor(next.bar);
-      try { window.setTitleBarOverlay({ color: next.bar, symbolColor: next.ink, height: TITLE_BAR_HEIGHT }); }
+      try { window.setTitleBarOverlay({ color: next.bar, symbolColor: next.ink, height: WINDOW_BUTTONS_HEIGHT }); }
       catch { /* Windows no admite cambiar los botones en este estado; se aplican al volver. */ }
       consultation.setBackgroundColor(next.bg);
       bar.setBackgroundColor(next.bar);
