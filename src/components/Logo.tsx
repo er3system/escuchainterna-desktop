@@ -1,5 +1,5 @@
 /** La hoja que escucha: sus nervios son ondas. Los mismos trazos que desktop/instalador/icono.svg. */
-export function LogoMark({ size = 28 }: { size?: number }) {
+export function LogoMark({ size = 28 }: { size?: number | string }) {
   return (
     <svg viewBox="0 0 96 96" width={size} height={size} aria-hidden="true" className="shrink-0">
       <rect width="96" height="96" rx="20" fill="var(--color-primary)" />
@@ -18,6 +18,16 @@ export function LogoMark({ size = 28 }: { size?: number }) {
 /** Nombre del programa con la letra de los titulares. */
 export function Wordmark() {
   return <span className="ei-wordmark">Escucha Interna</span>;
+}
+
+/** La hoja y el nombre, al tamaño de letra del lugar donde se ponga. */
+export function Brand() {
+  return (
+    <span className="logo-echo inline-flex items-center gap-[0.4em] whitespace-nowrap">
+      <LogoMark size="1.15em" />
+      <Wordmark />
+    </span>
+  );
 }
 
 export function Logo({ className = '' }: { className?: string }) {

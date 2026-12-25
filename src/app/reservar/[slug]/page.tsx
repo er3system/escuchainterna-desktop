@@ -1,4 +1,4 @@
-import { Wordmark } from '@/components/Logo';
+import { Brand } from '@/components/Logo';
 import { notFound } from 'next/navigation';
 import { createSchedulingUseCases } from '@/contexts/scheduling/infrastructure/createSchedulingUseCases';
 import { SqlitePractitionerProfileRepository } from '@/contexts/practitioner/infrastructure/persistence/SqlitePractitionerProfileRepository';
@@ -65,7 +65,7 @@ export default async function ReservarPage({ params }: { params: Promise<{ slug:
       <header className="border-b border-line bg-surface">
         <div className="mx-auto flex h-14 max-w-4xl items-center px-4">
           <p className="text-lg font-bold tracking-tight text-ink">
-            <Wordmark />
+            <Brand />
           </p>
         </div>
       </header>

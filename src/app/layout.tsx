@@ -30,12 +30,13 @@ export const metadata: Metadata = {
     'Plataforma de gestión de consulta para psicólogos: agenda, pacientes, expedientes, diagnóstico CIE-11, pagos y biblioteca.',
   applicationName: 'EscuchaInterna',
   manifest: '/manifest.webmanifest',
+  // `v` cambia con el dibujo: los navegadores guardan mucho tiempo el icono de la pestaña.
   icons: {
     icon: [
-      { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
-      { url: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+      { url: '/icons/icon-192.png?v=2', sizes: '192x192', type: 'image/png' },
+      { url: '/icons/icon-512.png?v=2', sizes: '512x512', type: 'image/png' },
     ],
-    apple: '/icons/icon-192.png',
+    apple: '/icons/icon-192.png?v=2',
   },
   appleWebApp: {
     capable: true,
