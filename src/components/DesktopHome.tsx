@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { ArrowRight, CalendarDays, FileText, LockKeyhole, Palette } from 'lucide-react';
-import { Wordmark } from '@/components/Logo';
+import { Brand } from '@/components/Logo';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { AppearanceSettings } from '@/components/appearance/AppearanceSettings';
 import { LanguageChoice } from '@/components/language/LanguageChoice';
@@ -16,7 +16,7 @@ export function DesktopHome({ authenticated, language = DEFAULT_LANGUAGE }: { au
     <main className="ei-home min-h-screen bg-bg px-6 py-8 text-ink sm:px-12">
       <div className="mx-auto max-w-6xl">
         <header className="flex items-center justify-between gap-4">
-          <div className="logo-echo flex items-center gap-2"><span className="text-2xl"><Wordmark /></span><span className="rounded-md border border-line px-2 py-0.5 text-xs font-semibold text-ink-soft">{texts.edition}</span></div>
+          <div className="flex items-center gap-3"><span className="text-2xl"><Brand /></span><span className="rounded-md border border-line px-2 py-0.5 text-xs font-semibold text-ink-soft">{texts.edition}</span></div>
           <ThemeToggle variant="icon" />
         </header>
         <div className="ei-route-enter grid items-center gap-12 py-14 lg:grid-cols-[1.1fr_0.9fr] lg:py-20">

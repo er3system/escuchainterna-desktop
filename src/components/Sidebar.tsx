@@ -29,7 +29,7 @@ import {
 } from 'lucide-react';
 import { NotificationsBell } from '@/components/NotificationsBell';
 import { ThemeToggle } from '@/components/ThemeToggle';
-import { Wordmark } from '@/components/Logo';
+import { Brand } from '@/components/Logo';
 import { logoutAction } from '@/app/login/actions';
 import { QuickNavigation } from '@/components/QuickNavigation';
 import { useLanguage } from '@/components/language/LanguageProvider';
@@ -273,7 +273,7 @@ export function Sidebar({
           <Menu size={20} />
         </button>
         <Link href={home} className="text-lg text-ink">
-          <Wordmark />
+          <Brand />
         </Link>
         {unreadNotifications !== null ? (
           <div className="ml-auto">
@@ -302,8 +302,8 @@ export function Sidebar({
       >
       <div className="flex flex-col gap-1 px-6 pb-2 pt-4">
         <div className="flex items-center justify-between">
-          <Link href={home} className="text-2xl leading-tight text-ink">
-            <Wordmark />
+          <Link href={home} className={`${unreadNotifications !== null ? 'text-base' : 'text-[1.3125rem]'} leading-tight text-ink`}>
+            <Brand />
           </Link>
           {/* Campana en la parte superior del sidebar (desktop); en móvil vive en la barra. */}
           {unreadNotifications !== null ? (

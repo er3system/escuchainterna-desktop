@@ -1,4 +1,4 @@
-import { Wordmark } from '@/components/Logo';
+import { Brand } from '@/components/Logo';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
@@ -13,7 +13,7 @@ export default function ConsentimientoPublicoLayout({ children }: { children: Re
       <header className="border-b border-line bg-surface">
         <div className="mx-auto flex h-14 max-w-2xl items-center px-4">
           <p className="text-lg font-bold tracking-tight text-ink">
-            <Wordmark />
+            <Brand />
           </p>
         </div>
       </header>

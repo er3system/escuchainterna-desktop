@@ -1,6 +1,6 @@
 'use client';
 
-import { Wordmark } from '@/components/Logo';
+import { Brand } from '@/components/Logo';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -55,7 +55,7 @@ export function AdminSidebar({ adminEmail }: { adminEmail: string }) {
     >
       <div className="px-6 pb-3 pt-5">
         <Link href="/admin" className="text-xl font-bold tracking-tight text-white">
-          <Wordmark />
+          <Brand />
         </Link>
         <p className="mt-1 flex items-center gap-1.5 text-xs font-medium text-white/70">
           <ShieldCheck size={13} />

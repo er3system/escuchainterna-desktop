@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Image from 'next/image';
 import { Menu, X } from 'lucide-react';
-import { Wordmark } from '@/components/Logo';
+import { Brand } from '@/components/Logo';
 import { PROJECT_LINKS } from '@/components/project/projectLinks';
 import styles from './Showcase.module.css';
 
@@ -51,7 +51,7 @@ export function OpenSourceShowcase() {
     <div className={styles.showcase}>
       <a href="#contenido" className={styles.skipLink}>Saltar al contenido</a>
       <header className={styles.header}>
-        <a href="#" className={styles.brand}><Wordmark /></a>
+        <a href="#" className={styles.brand}><Brand /></a>
         <button type="button" className={styles.menuToggle} aria-label={menuOpen ? 'Cerrar menú' : 'Abrir menú'} aria-expanded={menuOpen} aria-controls="showcase-navigation" onClick={() => setMenuOpen(!menuOpen)}>
           {menuOpen ? <X size={24} aria-hidden="true" /> : <Menu size={24} aria-hidden="true" />}
         </button>
