@@ -20,8 +20,8 @@ const data = path.join(process.env.APPDATA ?? '', 'escuchainterna-desktop');
 if (process.env.CI !== 'true' || process.platform !== 'win32') throw new Error('Esta verificación instala el programa y crea cuentas: solo se ejecuta en CI.');
 if (fs.existsSync(data)) throw new Error('Este equipo ya tiene una consulta. No se toca.');
 
-const PREVIOUS = '0.9.0';
-const PREVIOUS_URL = `https://github.com/er3system/escuchainterna-desktop/releases/download/v${PREVIOUS}/EscuchaInterna-${PREVIOUS}-Windows-x64.exe`;
+const PREVIOUS = '0.9.2';
+const PREVIOUS_URL = `https://escuchainterna.pages.dev/EscuchaInterna-${PREVIOUS}-Windows-x64.exe`;
 
 const current = JSON.parse(fs.readFileSync(path.join(root, 'desktop', 'package.json'), 'utf8')).version;
 const next = current.replace(/\d+$/, patch => String(Number(patch) + 1));
