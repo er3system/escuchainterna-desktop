@@ -518,7 +518,7 @@ export async function englishTour({ browser, origin, evidence, database, email, 
   await page.getByRole('heading', { name: 'Appearance', exact: true }).waitFor();
   await page.getByRole('button', { name: /^Ocean/ }).waitFor();
   await page.goto(`${origin}/configuracion/sincronizacion`, { waitUntil: 'networkidle' });
-  await page.getByRole('heading', { name: 'Sync with Drive', exact: true }).waitFor();
+  await page.getByRole('heading', { name: 'Backup and sync', exact: true }).waitFor();
   await page.getByRole('button', { name: 'Publish changes', exact: true }).waitFor();
   await page.screenshot({ path: path.join(evidence, 'respaldo-en.png'), fullPage: true });
 
