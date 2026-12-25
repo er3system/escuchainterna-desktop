@@ -25,7 +25,7 @@ export default function LegalLayout({ children }: { children: React.ReactNode })
 
       <footer className="border-t border-line bg-surface py-8">
         <div className="mx-auto flex max-w-3xl flex-col items-center justify-between gap-3 px-4 text-xs text-ink-soft sm:flex-row sm:px-6">
-          <p>© {new Date().getFullYear()} EscuchaInterna. Todos los derechos reservados.</p>
+          <p>© {new Date().getFullYear()} EscuchaInterna. Código abierto con licencia MIT.</p>
           <div className="flex gap-4">
             <Link href="/legal/privacidad" className="transition-colors hover:text-primary">
               Aviso de privacidad

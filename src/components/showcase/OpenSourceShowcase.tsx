@@ -22,15 +22,22 @@ const PLATES = [
 
 const STEPS = [
   ['Descarga el instalador', 'Es para Windows de 64 bits. Después, el programa te avisa cuando hay una versión nueva.'],
-  ['Ábrelo y crea tu cuenta', 'La cuenta vive en tu PC, no en un servidor mío.'],
-  ['Pon tus horarios', 'Y guarda un primer respaldo, que nunca sobra.'],
+  ['Ábrelo y crea tu cuenta', 'Con Google o con tu correo. La cuenta vive en tu PC, no en un servidor mío.'],
+  ['Conecta tu Google Drive', 'Es opcional, pero así tienes una copia si a la PC le pasa algo. Guarda bien el código que te da.'],
+];
+
+const PLACES = [
+  ['En tu PC y en tu Drive', 'Trabajas con o sin internet y la copia se actualiza sola. Es la que yo recomiendo.'],
+  ['Solo en tu Drive', 'Al cerrar, la consulta se guarda en tu Drive y se quita de la PC. Necesita internet para abrir.'],
+  ['Solo en tu PC', 'No sube nada a ningún lado. Eso sí, acuérdate de hacer respaldos.'],
 ];
 
 const FAQ = [
   ['¿El programa es gratuito?', 'Sí. No hay suscripción ni versión de pago. El apoyo en Ko-fi es voluntario. Si conectas un proveedor de correo o de IA, sus tarifas se pagan por separado.'],
   ['¿Qué necesito para instalarlo?', 'Windows de 64 bits. Descarga el instalador, ábrelo y crea tu cuenta en el programa. Todavía no hay instaladores para macOS ni Linux.'],
-  ['¿Puedo trabajar sin internet?', 'Sí. Puedes consultar la agenda, las historias, los cobros y las lecturas instaladas sin conexión. Google Drive, Calendar, el envío de correo y la IA sí necesitan internet.'],
-  ['¿Cómo continúo en otra PC?', 'Con una carpeta de Google Drive para escritorio y una contraseña de cifrado en las dos PC. Envías una copia completa desde una y la recibes en la otra. Usa una PC a la vez: los cambios simultáneos no se combinan. También puedes llevar un respaldo cifrado.'],
+  ['¿Puedo trabajar sin internet?', 'Sí. Puedes consultar la agenda, las historias, los cobros y las lecturas instaladas sin conexión, y entrar con tu contraseña. Copiar a Google Drive, entrar con Google, Calendar, el envío de correo y la IA sí necesitan internet. Si eliges guardar la consulta solo en tu Drive, también lo necesitas para abrirla.'],
+  ['¿Cómo continúo en otra PC?', 'Conecta tu Google Drive en la primera. En la otra, instala el programa, trae tu consulta con la misma cuenta de Google y escribe tu código de recuperación. Usa una PC a la vez: los cambios simultáneos no se combinan. También puedes llevar un respaldo cifrado.'],
+  ['¿Google puede leer mis historias?', 'No. La copia se cifra en tu PC antes de subir, y el programa solo puede ver los archivos que él mismo guarda en tu Drive, no el resto. La llave es tu código de recuperación. Guárdalo bien: si lo pierdes, nadie puede abrir la copia por ti, ni yo.'],
   ['¿Cómo conecto correo, IA o Google Calendar?', 'En Ajustes puedes añadir tus claves de OpenAI, Anthropic o Resend. Para Calendar necesitas registrar un cliente OAuth de escritorio y autorizarlo en Google. Todo eso es opcional.'],
   ['¿Qué incluye la biblioteca?', 'Un lugar para organizar y leer los archivos que instales en cada equipo. El instalador no trae libros, publicaciones externas ni el catálogo CIE-11, porque cada uno tiene su propia licencia.'],
 ];
@@ -89,10 +96,13 @@ export function OpenSourceShowcase() {
 
         <section id="datos" className={styles.section} aria-labelledby="data-title">
           <div className={styles.split}>
-            <h2 id="data-title">Lo que anotas no sale de tu PC</h2>
+            <h2 id="data-title">Lo que anotas es tuyo, y tú eliges dónde vive</h2>
             <div>
-              <p>Funciona sin internet y guarda las notas cifradas en tu equipo. Solo viaja algo si tú conectas un servicio, como el correo o Google.</p>
-              <p>Puedes guardar respaldos con contraseña y <a className={styles.link} href={`${PROJECT_LINKS.repository}/blob/main/docs/desktop-sync.md`}>pasarlos a otra PC</a>. Si tus pacientes firman consentimientos, también puedes <a className={styles.link} href={PROJECT_LINKS.reception}>recibirlos por Google Drive</a> y revisarlos antes de guardarlos.</p>
+              <p>Conectas tu Google Drive desde el navegador, sin andar buscando carpetas. La copia sale cifrada de tu PC: ni Google ni yo podemos leerla.</p>
+              <dl className={styles.places}>
+                {PLACES.map(([title, text]) => <div key={title}><dt>{title}</dt><dd>{text}</dd></div>)}
+              </dl>
+              <p>También puedes guardar respaldos con contraseña y <a className={styles.link} href={`${PROJECT_LINKS.repository}/blob/main/docs/desktop-cloud.md`}>seguir en otra PC</a>. Si tus pacientes firman consentimientos, también puedes <a className={styles.link} href={PROJECT_LINKS.reception}>recibirlos por Google Drive</a> y revisarlos antes de guardarlos.</p>
             </div>
           </div>
         </section>
