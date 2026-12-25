@@ -15,6 +15,7 @@ const { codeWindow, waitWindow, returnPage } = require('./cloud-window.cjs');
 const { randomUUID } = require('node:crypto');
 const { isConsentFolderSender, signConsentFolderSelection } = require('./consent-folder.cjs');
 const { isAccountRecoverySender, requestAccountRecovery } = require('./account-recovery.cjs');
+const { isGoogleIdentitySender, signGoogleIdentity } = require('./google-identity.cjs');
 const { isPdfExportSender, savePagePdf } = require('./pdf-export.cjs');
 const { dataDirectory, workspaceDirectory, previousWorkspaces, removableWorkspaces } = require('./data-location.cjs');
 const { flushPendingWork } = require('./pending-work.cjs');
@@ -403,6 +404,24 @@ function configureCloudIPC() {
   });
 }
 
+/** «Continuar con Google»: el navegador confirma quién es y el servidor local recibe la respuesta firmada. */
+function configureGoogleIPC() {
+  const operations = {
+    'desktop:google-available': () => desk.status().available.includes('google'),
+    'desktop:google-identify': async value => {
+      const { subject, email, files } = await desk.identify({ files: value === true && !desk.configured() });
+      return { ticket: signGoogleIdentity({ subject, email }, server.origin, secrets.SESSION_SECRET), email, files };
+    },
+    'desktop:google-cancel': () => { desk.cancel(); },
+    // Guardar la copia en Drive justo después de crear la cuenta, con el permiso que acaba de dar.
+    'desktop:google-save': async () => { if (desk.permission) await desk.connect({ provider: 'google', mode: 'mixto' }, '/'); },
+  };
+  for (const [channel, operation] of Object.entries(operations)) handle(channel, (event, value) => {
+    if (!isGoogleIdentitySender(event, contents, server.origin)) throw new Error(t().google.onlyAccount);
+    return operation(value);
+  });
+}
+
 async function backup(restoring) {
   if (busy) return;
   busy = true;
@@ -726,6 +745,7 @@ if (lock) app.whenReady().then(async () => {
   chrome.refresh();
   configureSynchronizationIPC();
   configureCloudIPC();
+  configureGoogleIPC();
   handle('desktop:save-pdf', async (event, suggestedName) => {
     if (!isPdfExportSender(event, contents, server.origin)) throw new Error(t().pdfOnlyMain);
     if (suggestedName !== undefined && (typeof suggestedName !== 'string' || suggestedName.length > 240)) throw new Error(t().invalidPdfName);

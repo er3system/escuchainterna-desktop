@@ -74,13 +74,24 @@ function listen(server, host) {
   });
 }
 
+/** Quién es la persona en Google. Llega por TLS desde Google y tiene que ser la respuesta a esta petición. */
+function googleIdentity(idToken, client, nonce, now = Date.now()) {
+  let claims;
+  try { claims = JSON.parse(Buffer.from(idToken.split('.')[1], 'base64url').toString()); } catch { throw badAnswer(); }
+  const email = typeof claims.email === 'string' ? claims.email.trim().toLowerCase() : '';
+  if (!['https://accounts.google.com', 'accounts.google.com'].includes(claims.iss) || claims.aud !== client.id || !sameText(claims.nonce ?? '', nonce)
+    || !(Number(claims.exp) * 1000 > now) || typeof claims.sub !== 'string' || !/^[\w-]{1,255}$/.test(claims.sub) || claims.email_verified !== true || email.length > 254 || !email.includes('@')) throw badAnswer();
+  return { subject: claims.sub, email };
+}
+
 /**
  * Abre el navegador y espera la respuesta. `page(ok)` es la página que ve la persona al volver;
- * `signal` permite cancelar desde el programa.
+ * `signal` permite cancelar desde el programa. Con `identify` (solo Google) la respuesta dice además
+ * quién es la persona, y el permiso de archivos se pide únicamente si `files`; puede no darlo.
  */
-async function authorize({ provider, client, fetch, openBrowser, page, signal, timeout = TIMEOUT_MS }) {
+async function authorize({ provider, client, fetch, openBrowser, page, signal, identify = false, files = true, timeout = TIMEOUT_MS }) {
   const service = SERVICES[provider];
-  const state = randomBytes(32).toString('base64url'), verifier = randomBytes(32).toString('base64url');
+  const state = randomBytes(32).toString('base64url'), verifier = randomBytes(32).toString('base64url'), nonce = randomBytes(32).toString('base64url');
   let settle;
   const answer = new Promise((resolve, reject) => { settle = { resolve, reject }; });
   answer.catch(() => {});
@@ -107,15 +118,19 @@ async function authorize({ provider, client, fetch, openBrowser, page, signal, t
     signal?.addEventListener('abort', abort, { once: true });
     timer = setTimeout(abort, timeout);
     const redirect = `http://${service.host}:${port}${provider === 'google' ? '/' : ''}`;
-    const query = new URLSearchParams({ client_id: client.id, redirect_uri: redirect, response_type: 'code', scope: service.scope, state, code_challenge: createHash('sha256').update(verifier).digest('base64url'), code_challenge_method: 'S256', ...service.extra });
+    const query = new URLSearchParams({ client_id: client.id, redirect_uri: redirect, response_type: 'code', scope: files ? service.scope : 'openid email', state, code_challenge: createHash('sha256').update(verifier).digest('base64url'), code_challenge_method: 'S256', ...(files ? service.extra : { prompt: 'select_account' }), ...(identify ? { nonce } : {}) });
     await openBrowser(`${service.authorize}?${query}`);
     const code = await answer;
     const value = await requestToken({ provider, client, fetch, body: { grant_type: 'authorization_code', code, redirect_uri: redirect, code_verifier: verifier } });
+    const identity = identify ? googleIdentity(value.id_token, client, nonce) : null;
     // En Google la persona puede desmarcar el permiso de Drive y aun así continuar.
     const granted = String(value.scope ?? '').toLowerCase().split(' ');
-    if (!granted.some(scope => scope === service.permission.toLowerCase() || scope.endsWith(`/${service.permission.toLowerCase()}`))) throw failure('permission', new Error('Falta marcar el permiso para guardar archivos. Vuelve a conectar y acéptalo.'));
+    const allowed = files && granted.some(scope => scope === service.permission.toLowerCase() || scope.endsWith(`/${service.permission.toLowerCase()}`));
+    if (identity && !(allowed && typeof value.refresh_token === 'string')) return { identity, tokens: null };
+    if (!allowed) throw failure('permission', new Error('Falta marcar el permiso para guardar archivos. Vuelve a conectar y acéptalo.'));
     if (typeof value.refresh_token !== 'string') throw badAnswer();
-    return { provider, account: accountEmail(value.id_token), accessToken: value.access_token, expires: Date.now() + (Number(value.expires_in) || 3600) * 1000 - 60_000, refreshToken: value.refresh_token };
+    const tokens = { provider, account: accountEmail(value.id_token), accessToken: value.access_token, expires: Date.now() + (Number(value.expires_in) || 3600) * 1000 - 60_000, refreshToken: value.refresh_token };
+    return identity ? { identity, tokens } : tokens;
   } finally {
     clearTimeout(timer);
     signal?.removeEventListener('abort', abort);

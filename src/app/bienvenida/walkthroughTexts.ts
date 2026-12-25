@@ -75,14 +75,14 @@ export const walkthroughTexts = translations(
       continueWithout: 'Continuar sin Google Drive',
     },
 
-    // Cuando el instalador trae la conexión directa con Google Drive y OneDrive.
+    // Cuando el instalador trae la conexión directa con Google Drive.
     nube: {
       title: 'Elige dónde guardar la copia',
       stepName: 'Dónde guardar',
       points: ['Te explicamos por qué importa esa copia.', 'Eliges si tu consulta vive en esta PC, en tu nube o en las dos.', 'Guardamos la primera copia y la vemos funcionando.'],
       how: [
         { title: 'Va cifrada', text: 'Se cierra con un código que solo tienes tú. Ni Google ni Microsoft pueden leerla.' },
-        { title: 'Queda en tu propia nube', text: 'EscuchaInterna la guarda en tu cuenta de Google Drive o de OneDrive. No pasa por ningún servidor nuestro.' },
+        { title: 'Queda en tu propia nube', text: 'EscuchaInterna la guarda en tu cuenta de Google Drive. No pasa por ningún servidor nuestro.' },
         { title: 'Se hace sola', text: 'Conectas tu cuenta una vez y la copia se actualiza mientras trabajas y al cerrar.' },
       ],
       folder: 'Si prefieres no conectar una cuenta, puedes guardar la copia a mano en una carpeta: Google Drive para escritorio, una memoria USB o un disco externo.',
@@ -228,14 +228,14 @@ export const walkthroughTexts = translations(
       continueWithout: 'Continue without Google Drive',
     },
 
-    // When the installer includes the direct connection to Google Drive and OneDrive.
+    // When the installer includes the direct connection to Google Drive.
     nube: {
       title: 'Choose where to keep the copy',
       stepName: 'Where to keep it',
       points: ['We explain why that copy matters.', 'You choose whether your practice lives on this PC, in your cloud or in both.', 'We save the first copy and see it working.'],
       how: [
         { title: 'It is encrypted', text: 'It is locked with a code only you have. Neither Google nor Microsoft can read it.' },
-        { title: 'It stays in your own cloud', text: 'EscuchaInterna saves it in your Google Drive or OneDrive account. It does not go through any server of ours.' },
+        { title: 'It stays in your own cloud', text: 'EscuchaInterna saves it in your Google Drive account. It does not go through any server of ours.' },
         { title: 'It happens by itself', text: 'You connect your account once and the copy is updated while you work and when you close.' },
       ],
       folder: 'If you would rather not connect an account, you can save the copy by hand in a folder: Google Drive for desktop, a USB stick or an external disk.',

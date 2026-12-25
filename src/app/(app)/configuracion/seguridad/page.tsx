@@ -3,6 +3,9 @@ import { requireSessionUserId } from '@/shared/infrastructure/auth/session';
 import { totpEnabled } from '@/shared/infrastructure/auth/totp';
 import { Card, PageHeader } from '@/components/ui';
 import { TotpPanel } from './TotpPanel';
+import { createIdentityUseCases } from '@/contexts/identity/infrastructure/createIdentityUseCases';
+import { isDesktopEdition } from '@/shared/infrastructure/config/desktopEdition';
+import { GooglePanel } from './GooglePanel';
 import { ChangePasswordPanel } from './ChangePasswordPanel';
 import { CloseSessionsPanel } from './CloseSessionsPanel';
 import { DeleteAccountPanel } from './DeleteAccountPanel';
@@ -16,6 +19,8 @@ export const metadata = { title: 'Seguridad · EscuchaInterna' };
 export default async function SeguridadPage() {
   const userId = await requireSessionUserId();
   const enabled = await totpEnabled(userId);
+  const desktopEdition = isDesktopEdition();
+  const google = desktopEdition ? await createIdentityUseCases().googleAccess.linked(userId) : null;
 
   return (
     <div className="mx-auto max-w-2xl">
@@ -24,6 +29,8 @@ export default async function SeguridadPage() {
         subtitle="Protege tu cuenta y los expedientes de tus pacientes con verificación en dos pasos."
       />
       <TotpPanel enabled={enabled} />
+
+      {desktopEdition ? <div className="mt-4 empty:hidden"><GooglePanel linkedEmail={google?.email ?? null} /></div> : null}
 
       <div className="mt-4">
         <ChangePasswordPanel />

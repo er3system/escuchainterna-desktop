@@ -59,7 +59,7 @@ export function CloudPanel({ cloud, refresh, showCode = false }: { cloud: CloudS
             );
           })}
         </fieldset>
-        {mode === 'nube' ? <p className="mt-3 text-sm leading-relaxed text-ink-soft">{texts.cloudOnlyNote}</p> : null}
+        {mode === 'nube' ? <p className="mt-3 flex gap-2.5 rounded-xl border border-warning/40 bg-bg p-3 text-sm leading-relaxed text-ink"><AlertTriangle size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-warning" />{texts.cloudOnlyNote}</p> : null}
 
         {!cloud.connected && mode === 'pc' ? <p className="mt-5 text-sm leading-relaxed">{texts.pcOnly}</p> : null}
         {!cloud.connected && mode !== 'pc' ? (

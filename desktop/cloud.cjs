@@ -99,10 +99,21 @@ class CloudConsultation {
   }
 
   /** Pide permiso en el navegador y mira qué hay en la cuenta. Aún no cambia nada en esta PC. */
-  async open({ provider, openBrowser, page, signal }) {
+  client(provider) {
     const client = PROVIDERS.includes(provider) && this.clients[provider];
     if (!client) throw new Error('Esta versión del programa no puede conectarse a esa nube.');
-    const tokens = await authorize({ provider, client, fetch: this.fetch, openBrowser, page, signal });
+    return client;
+  }
+
+  /** Quién es la persona en Google y, si `files` y lo acepta, el permiso para guardar sus copias. */
+  identify({ files, openBrowser, page, signal }) {
+    return authorize({ provider: 'google', client: this.client('google'), fetch: this.fetch, openBrowser, page, signal, identify: true, files });
+  }
+
+  /** `tokens`: un permiso recién dado; sin él se pide en el navegador. */
+  async open({ provider, tokens, openBrowser, page, signal }) {
+    const client = this.client(provider);
+    tokens ??= await authorize({ provider, client, fetch: this.fetch, openBrowser, page, signal });
     const account = this.accounts({ provider, client, fetch: this.fetch, tokens });
     const channels = (await account.list()).filter(item => CHANNEL_FILE.test(item.name));
     return { provider, email: tokens.account, account, channels };

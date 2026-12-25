@@ -4,6 +4,11 @@ const invalid = (es, en) => Promise.reject(new Error(document.documentElement.la
 contextBridge.exposeInMainWorld('escuchaDesktop', Object.freeze({
   savePdf: name => name === undefined || (typeof name === 'string' && name.length <= 240) ? ipcRenderer.invoke('desktop:save-pdf', name) : invalid('Nombre de documento inválido.', 'Invalid document name.'),
   recoverLocalAccount: email => typeof email === 'string' && email.length <= 254 ? ipcRenderer.invoke('desktop:recover-account', email) : invalid('Correo inválido.', 'Invalid email.'),
+  // «Continuar con Google» para entrar, crear la cuenta o vincularla.
+  googleAvailable: () => ipcRenderer.invoke('desktop:google-available'),
+  identifyWithGoogle: files => ipcRenderer.invoke('desktop:google-identify', files === true),
+  cancelGoogle: () => ipcRenderer.invoke('desktop:google-cancel'),
+  saveInGoogleDrive: () => ipcRenderer.invoke('desktop:google-save'),
   driveStatus: () => ipcRenderer.invoke('desktop:drive-status'),
   chooseConsentFolder: owner => typeof owner === 'string' && owner.length === 36 ? ipcRenderer.invoke('desktop:consent-folder', owner) : invalid('Cuenta inválida.', 'Invalid account.'),
   synchronizationStatus: () => ipcRenderer.invoke('desktop:sync-status'),

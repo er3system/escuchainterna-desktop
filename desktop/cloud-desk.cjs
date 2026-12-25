@@ -12,6 +12,7 @@ const { previousWorkspaces } = require('./data-location.cjs');
 const STAGING_PREFIX = 'nube-tmp-';
 const INTERVAL_MS = 10 * 60_000;
 const OPENING_MS = 8000;
+const PERMISSION_MS = 15 * 60_000;
 
 /**
  * deps: { cloud, userData, workspace, safeStorage, secrets(), database: { snapshot, fingerprint, validate, accounts },
@@ -119,8 +120,10 @@ class CloudDesk {
     if (!PROVIDERS.includes(provider) || !MODES.includes(mode)) throw new Error('Elige Google Drive u OneDrive.');
     if (this.configured()) throw new Error('Esta PC ya está conectada a una nube. Desconéctala antes de usar otra.');
     this.connecting = new AbortController();
+    // Si acaba de aceptarlo al crear su cuenta con Google, no se le vuelve a preguntar.
+    const tokens = this.takePermission(provider);
     let session;
-    try { session = await this.cloud.open({ provider, openBrowser: this.openBrowser, page: this.page, signal: this.connecting.signal }); }
+    try { session = await this.cloud.open({ provider, tokens, openBrowser: this.openBrowser, page: this.page, signal: this.connecting.signal }); }
     finally { this.connecting = null; }
     this.focus?.();
     const empty = this.database.accounts(this.databaseFile()) === 0;
@@ -160,6 +163,26 @@ class CloudDesk {
       try { await this.cloud.join(session, answer, mode); return true; }
       catch (caught) { if (caught.code !== 'code') throw caught; error = this.said(caught); }
     }
+  }
+
+  /** Entrar o crear la cuenta con Google. El permiso de Drive, si lo dio, espera a `connect`. */
+  async identify({ files = false } = {}) {
+    if (this.connecting) throw new Error('Ya hay una conexión abierta en tu navegador.');
+    this.permission = null;
+    this.connecting = new AbortController();
+    let answer;
+    try { answer = await this.cloud.identify({ files, openBrowser: this.openBrowser, page: this.page, signal: this.connecting.signal }); }
+    finally { this.connecting = null; }
+    this.focus?.();
+    if (answer.tokens) this.permission = { tokens: answer.tokens, until: Date.now() + PERMISSION_MS };
+    return { ...answer.identity, files: Boolean(answer.tokens) };
+  }
+
+  /** Un permiso guardado sirve una sola vez y por poco tiempo; nunca sale de la memoria. */
+  takePermission(provider) {
+    const permission = this.permission;
+    this.permission = null;
+    return permission && permission.tokens.provider === provider && permission.until > Date.now() ? permission.tokens : undefined;
   }
 
   cancel() { this.connecting?.abort(); return this.status(); }

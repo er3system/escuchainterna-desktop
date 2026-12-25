@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 
-const idToken = email => `x.${Buffer.from(JSON.stringify({ email })).toString('base64url')}.x`;
+const idToken = claims => `x.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.x`;
 
 /** Google Drive y OneDrive de mentira: hablan el mismo HTTP que los de verdad. */
 function fakeCloud(provider) {
@@ -19,7 +19,8 @@ function fakeCloud(provider) {
       if (form.get('grant_type') === 'authorization_code') { assert.ok(form.get('code_verifier').length > 40); cloud.revoked = false; cloud.redirect = form.get('redirect_uri'); }
       if (provider === 'microsoft') cloud.keys.add(cloud.refresh = `llave-${++cloud.issued + 1}`);
       cloud.access = `acceso-${++cloud.issued}`; cloud.valid.add(cloud.access);
-      return reply({ access_token: cloud.access, refresh_token: provider === 'google' && form.get('grant_type') === 'refresh_token' ? undefined : cloud.refresh, expires_in: 3600, scope: cloud.partial ? 'openid' : scope, id_token: idToken('psicologa@example.test') });
+      return reply({ access_token: cloud.access, refresh_token: provider === 'google' && form.get('grant_type') === 'refresh_token' ? undefined : cloud.refresh, expires_in: 3600, scope: cloud.partial || cloud.asked === 'openid email' ? 'openid' : scope,
+        id_token: idToken({ iss: 'https://accounts.google.com', aud: form.get('client_id'), sub: 'persona-1', email: 'psicologa@example.test', email_verified: true, exp: Date.now() / 1000 + 3600, nonce: cloud.nonce, ...cloud.claims }) });
     }
     const upload = cloud.sessions.get(url.href);
     if (upload && provider === 'microsoft') {
@@ -56,12 +57,12 @@ function fakeCloud(provider) {
   cloud.browser = async address => {
     const url = new URL(address);
     assert.equal(url.searchParams.get('code_challenge_method'), 'S256');
+    cloud.asked = cloud.scope = url.searchParams.get('scope'); cloud.nonce = url.searchParams.get('nonce') ?? undefined; cloud.prompt = url.searchParams.get('prompt');
     const target = new URL(url.searchParams.get('redirect_uri'));
     const foreign = await fetch(`http://127.0.0.1:${target.port}/?code=robado&state=otro`);
     assert.equal(foreign.status, 404);
     target.hostname = '127.0.0.1';
     target.search = new URLSearchParams({ state: url.searchParams.get('state'), ...(cloud.deny ? { error: 'access_denied' } : { code: 'codigo' }) });
-    cloud.scope = url.searchParams.get('scope');
     await (await fetch(target)).text();
   };
   cloud.copies = () => [...cloud.files.values()].filter(file => file.name.endsWith('.eicloud'));

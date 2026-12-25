@@ -107,12 +107,12 @@ const TEXTS = {
       },
       onlyCloud: {
         title: 'Solo en la nube', message: '¿Guardar tu consulta solo en la nube?',
-        detail: 'Al cerrar, el programa sube tu consulta, comprueba la copia y la quita de esta PC. Para abrirla necesitarás internet. Mientras trabajas hay una copia en esta PC.',
+        detail: 'Al cerrar, el programa sube tu consulta, comprueba la copia y la quita de esta PC. Para abrirla necesitarás internet y tu cuenta: si pierdes el acceso a ella o tu código de recuperación, pierdes los expedientes. Mientras trabajas hay una copia en esta PC.',
         previous: count => `\n\nEn esta PC quedan consultas anteriores (${count}). Puedes retirarlas desde Archivo › Consultas anteriores.`, confirm: 'Usar solo la nube',
       },
       disconnect: {
         title: 'Trabajar solo en esta PC', message: '¿Desconectar esta PC de la nube?',
-        detail: 'Tu consulta se queda en esta PC y deja de copiarse. Las copias que ya están en tu cuenta no se borran: puedes quitarlas tú desde Google Drive u OneDrive.', confirm: 'Desconectar',
+        detail: 'Tu consulta se queda en esta PC y deja de copiarse. Las copias que ya están en tu cuenta no se borran: puedes quitarlas tú desde tu nube.', confirm: 'Desconectar',
       },
       chooseLocal: {
         title: 'Elegir versión', message: '¿Seguir con la consulta que tienes abierta en esta PC?',
@@ -143,6 +143,7 @@ const TEXTS = {
       errorTitle: 'Respaldo de la consulta', failed: 'No se pudo completar la operación. Los datos se conservan.',
     },
     recovery: { onlyLogin: 'La recuperación solo está disponible desde el inicio de sesión del programa.' },
+    google: { onlyAccount: 'Continuar con Google solo está disponible al entrar, al crear tu cuenta o en Seguridad.' },
     invalidPdfName: 'Nombre de documento inválido.',
     pdfOnlyMain: 'Guarda el PDF desde la ventana principal de EscuchaInterna.',
   },
@@ -233,12 +234,12 @@ const TEXTS = {
       },
       onlyCloud: {
         title: 'Cloud only', message: 'Keep your practice only in the cloud?',
-        detail: 'When you close, the program uploads your practice, checks the copy and removes it from this PC. You will need internet to open it. While you work there is a copy on this PC.',
+        detail: 'When you close, the program uploads your practice, checks the copy and removes it from this PC. You will need internet and your account to open it: if you lose access to that account or your recovery code, you lose the records. While you work there is a copy on this PC.',
         previous: count => `\n\nEarlier practices remain on this PC (${count}). You can remove them from File › Earlier practices.`, confirm: 'Use the cloud only',
       },
       disconnect: {
         title: 'Work on this PC only', message: 'Disconnect this PC from the cloud?',
-        detail: 'Your practice stays on this PC and is no longer copied. The copies already in your account are not deleted: you can remove them yourself from Google Drive or OneDrive.', confirm: 'Disconnect',
+        detail: 'Your practice stays on this PC and is no longer copied. The copies already in your account are not deleted: you can remove them yourself from your cloud account.', confirm: 'Disconnect',
       },
       chooseLocal: {
         title: 'Choose a version', message: 'Continue with the practice open on this PC?',
@@ -269,6 +270,7 @@ const TEXTS = {
       errorTitle: 'Practice backup', failed: 'The operation could not be completed. Your data is kept.',
     },
     recovery: { onlyLogin: 'Recovery is only available from the sign-in screen of the program.' },
+    google: { onlyAccount: 'Continue with Google is only available when signing in, creating your account or in Security.' },
     invalidPdfName: 'Invalid document name.',
     pdfOnlyMain: 'Save the PDF from the main EscuchaInterna window.',
   },

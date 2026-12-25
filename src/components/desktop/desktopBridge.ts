@@ -33,6 +33,12 @@ export interface CloudStatus {
   copies: { id: string; createdAt: string; thisDevice: boolean }[];
 }
 
+export interface GoogleIdentity {
+  ticket: string;
+  email: string;
+  files: boolean;
+}
+
 export interface DesktopBridge {
   cloudStatus?: () => Promise<CloudStatus>;
   connectCloud?: (provider: CloudProvider, mode: CloudMode) => Promise<CloudStatus>;
@@ -47,6 +53,13 @@ export interface DesktopBridge {
   savePdf?: (name?: string) => Promise<{ canceled: boolean; fileName?: string }>;
   recoverLocalAccount?: (email: string) => Promise<void>;
   chooseConsentFolder?: (owner: string) => Promise<string | null>;
+  /** Este instalador puede preguntarle a Google quién es la persona. */
+  googleAvailable?: () => Promise<boolean>;
+  /** Abre el navegador. `ticket` va firmado para el servidor local; `files`: también dio permiso de Drive. */
+  identifyWithGoogle?: (files: boolean) => Promise<GoogleIdentity>;
+  cancelGoogle?: () => Promise<void>;
+  /** Con la cuenta recién creada, guarda su copia en Drive con el permiso que acaba de dar. */
+  saveInGoogleDrive?: () => Promise<void>;
   driveStatus?: () => Promise<{ folders: string[] }>;
   synchronizationStatus: () => Promise<SynchronizationStatus>;
   connectSynchronization: () => Promise<SynchronizationStatus>;

@@ -2,6 +2,7 @@ import { RegisterPractitioner } from '../application/register-practitioner/Regis
 import { LoginUser } from '../application/login-user/LoginUser';
 import { RequestPasswordReset } from '../application/request-password-reset/RequestPasswordReset';
 import { ResetPassword } from '../application/reset-password/ResetPassword';
+import { GoogleAccess } from '../application/google-access/GoogleAccess';
 import { ChangePassword } from '../application/change-password/ChangePassword';
 import { RequestEmailVerification } from '../application/request-email-verification/RequestEmailVerification';
 import { VerifyEmail } from '../application/verify-email/VerifyEmail';
@@ -17,6 +18,7 @@ import { CreateReception } from '../application/create-reception/CreateReception
 import { SetReceptionConsultorios } from '../application/set-reception-consultorios/SetReceptionConsultorios';
 import { ScryptPasswordHasher } from './ScryptPasswordHasher';
 import { SqliteUserAccountRepository } from './persistence/SqliteUserAccountRepository';
+import { SqliteGoogleIdentityRepository } from './persistence/SqliteGoogleIdentityRepository';
 import { SqliteSubscriptionRepository } from './persistence/SqliteSubscriptionRepository';
 import { SqlitePasswordResetTokenRepository } from './persistence/SqlitePasswordResetTokenRepository';
 import { SqliteEmailVerificationTokenRepository } from './persistence/SqliteEmailVerificationTokenRepository';
@@ -58,6 +60,7 @@ export function createIdentityUseCases() {
     requestPasswordReset: new RequestPasswordReset(accounts, tokens, new OutboxPasswordResetNotifier()),
     requestDesktopPasswordReset: new RequestPasswordReset(accounts, tokens, new DesktopPasswordResetNotifier()),
     resetPassword: new ResetPassword(accounts, tokens, hasher),
+    googleAccess: new GoogleAccess(accounts, new SqliteGoogleIdentityRepository(), hasher),
     changePassword: new ChangePassword(accounts, hasher),
     requestEmailVerification: new RequestEmailVerification(
       accounts,

@@ -25,6 +25,18 @@ La llave es el código de recuperación (6 grupos de 5, unos 145 bits), creado e
 
 El servicio ve el número de archivos, su tamaño y su fecha. No ve nombres, expedientes ni correos.
 
+## Continuar con Google
+
+Sirve para crear la cuenta y para entrar. La cuenta sigue siendo local: Google solo confirma quién es la persona.
+
+- El programa abre el navegador (PKCE, `nonce`, vuelta a un puerto local), pide `openid email` y comprueba emisor, destinatario, vencimiento, `nonce` y correo verificado. Se guardan el identificador de la cuenta de Google y su correo, en `google_identities`.
+- Al crear la cuenta se puede marcar «Guardar también una copia cifrada en mi Google Drive»: se pide además `drive.file` y la conexión reutiliza ese permiso, que solo vive en memoria 15 minutos y sirve una vez.
+- Que el correo coincida no basta: una cuenta que ya existe pide su contraseña una vez antes de vincularse. También se vincula o se quita en Configuración → Seguridad.
+- La contraseña de reserva es obligatoria: es la entrada sin internet. La verificación en dos pasos se sigue pidiendo.
+- El programa entrega el resultado a la página firmado con `SESSION_SECRET`, con origen, vencimiento de 15 minutos y un solo uso (`google-identity.cjs`, `desktopGoogleIdentity.ts`).
+
+OneDrive está programado pero aparcado: sin su identificador no se ofrece, y los textos de ayuda hablan solo de Google Drive.
+
 ## Registrar el programa (quien publica el instalador)
 
 El repositorio no trae identificadores. Sin ellos el instalador se construye igual y no ofrece la conexión directa.
