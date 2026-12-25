@@ -23,7 +23,10 @@ import { totpEnabled, verifyUserTotp } from '@/shared/infrastructure/auth/totp';
 import { getDatabaseAdapter } from '@/shared/infrastructure/persistence/SqliteAdapter';
 import { rememberAccount } from '@/shared/infrastructure/auth/rememberedAccount';
 import { requestLanguage } from '@/shared/infrastructure/i18n/requestLanguage';
+import { consumeGoogleTicket, readGoogleTicket } from '@/shared/infrastructure/auth/desktopGoogleIdentity';
+import { GoogleAccountInUseError } from '@/contexts/identity/domain/errors/GoogleAccountInUseError';
 import { loginErrorText, loginTexts } from './loginTexts';
+import { googleTexts } from './googleTexts';
 
 export interface AuthFormState {
   error?: string;
@@ -65,6 +68,11 @@ export async function loginAction(_prev: AuthFormState, formData: FormData): Pro
 
   await clearLoginAttempts(email);
 
+  return enter(userId, email, remember);
+}
+
+/** La identidad ya está comprobada (contraseña o Google): falta el segundo factor, si lo tiene. */
+async function enter(userId: string, email: string, remember: boolean): Promise<never> {
   // Segundo factor: con TOTP activo NO se crea sesión todavía; se emite un
   // reto temporal firmado (5 min) y se pide el código.
   if (await totpEnabled(userId)) {
@@ -75,6 +83,51 @@ export async function loginAction(_prev: AuthFormState, formData: FormData): Pro
   await rememberAccount(email, remember);
   await createSession(userId, remember);
   redirect(await destinationFor(userId));
+}
+
+export interface GoogleArrivalState extends AuthFormState {
+  /** Lo que falta: confirmar la contraseña de la cuenta que ya existe, o crear una. */
+  step?: 'vincular' | 'crear';
+}
+
+/** Vuelve del navegador con la respuesta de Google. Si ya abre una cuenta de esta PC, entra. */
+export async function continueWithGoogleAction(ticket: string, remember: boolean): Promise<GoogleArrivalState> {
+  const language = await requestLanguage();
+  const identity = readGoogleTicket(ticket);
+  if (!identity) return { error: googleTexts[language].expired };
+  let arrival;
+  try { arrival = await createIdentityUseCases().googleAccess.arrive(identity); }
+  catch (error) { return { error: loginErrorText(error, language, error instanceof AccountSuspendedError ? 'AccountSuspendedError' : null) }; }
+  if (arrival.step !== 'entrar') return { step: arrival.step };
+  consumeGoogleTicket(identity);
+  return enter(arrival.userId, arrival.email, remember === true);
+}
+
+/** La cuenta ya existía: su contraseña, una vez, demuestra que es de la misma persona. */
+export async function linkGoogleAction(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
+  const language = await requestLanguage();
+  const texts = loginTexts[language];
+  const identity = readGoogleTicket(formData.get('googleTicket'));
+  if (!identity) return { error: googleTexts[language].expired };
+  const lock = await lockStatus(identity.email);
+  if (lock.locked) return { error: texts.locked(lock.minutesLeft) };
+
+  const identityCases = createIdentityUseCases();
+  let userId: string;
+  try {
+    ({ userId } = await identityCases.loginUser.login(identity.email, String(formData.get('password') ?? '')));
+    await getDatabaseAdapter().transaction(() => identityCases.googleAccess.link(userId, identity));
+  } catch (error) {
+    if (error instanceof InvalidCredentialsError) {
+      const after = await registerFailedAttempt(identity.email);
+      return { error: after.locked ? texts.locked(after.minutesLeft) : googleTexts[language].wrongPassword };
+    }
+    if (error instanceof GoogleAccountInUseError) return { error: googleTexts[language].inUse };
+    return { error: loginErrorText(error, language, error instanceof AccountSuspendedError ? 'AccountSuspendedError' : null) };
+  }
+  consumeGoogleTicket(identity);
+  await clearLoginAttempts(identity.email);
+  return enter(userId, identity.email, formData.get('rememberAccount') === 'yes');
 }
 
 export async function verifyTotpAction(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {

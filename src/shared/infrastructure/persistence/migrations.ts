@@ -1592,6 +1592,21 @@ const MIGRATIONS: Migration[] = [
        )`,
     ],
   },
+  {
+    version: 65,
+    statements: [
+      // ===== «Continuar con Google» en el programa de PC =====
+      // Una cuenta de Google abre una sola cuenta local. `subject` es el identificador estable
+      // que da Google (el correo puede cambiar y solo se guarda para mostrarlo). La contraseña
+      // local sigue existiendo: es la que abre sin internet.
+      `CREATE TABLE google_identities (
+         owner_user_id TEXT PRIMARY KEY,
+         subject TEXT NOT NULL UNIQUE,
+         email TEXT NOT NULL,
+         linked_at TEXT NOT NULL
+       )`,
+    ],
+  },
 ];
 
 export function runMigrations(db: DatabaseSync): void {

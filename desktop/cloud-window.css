@@ -1,0 +1,17 @@
+:root{color-scheme:light;font-family:system-ui,sans-serif;color:#15352e;background:#f8faf9}
+[hidden]{display:none!important}
+body{margin:0}main{padding:28px}h1{font-size:23px;margin:0 0 12px}p,li,label{font-size:15px;line-height:1.5}p{margin:0}
+#sheet{margin:20px 0;padding:20px;border:1px solid #78978c;border-radius:10px;background:white;text-align:center}
+#code{font:600 22px/1.6 ui-monospace,Consolas,monospace;letter-spacing:.04em;user-select:text}
+#account{color:#476c5d;overflow-wrap:anywhere}#account:empty{display:none}
+ul{margin:0 0 20px;padding-left:20px}li{margin-bottom:8px}
+#sure{display:flex;gap:10px;align-items:center;margin-top:20px;font-weight:600}#sure input{width:20px;height:20px;flex:none}
+#entry label{display:block;margin:20px 0 8px;font-weight:600}
+input[type=text]{box-sizing:border-box;width:100%;padding:12px;border:1px solid #78978c;border-radius:8px;font:18px ui-monospace,Consolas,monospace;text-transform:uppercase}
+.actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.end{justify-content:flex-end;margin-top:16px}
+button{border:1px solid #476c5d;border-radius:8px;padding:11px 18px;font-size:15px;cursor:pointer;background:white;color:inherit}
+button[type=submit]{background:#175a49;color:white}button:disabled{opacity:.5;cursor:default}
+.link{border:0;background:none;text-decoration:underline;padding:11px 0;margin-right:auto}
+#error{color:#a51f34;min-height:22px;margin-top:8px}#saved{font-size:14px}
+progress{width:100%;margin-top:18px;accent-color:#175a49}
+@media print{.actions,#sure,#form{display:none!important}main{padding:40px}#code{font-size:26px}}

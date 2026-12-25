@@ -5,7 +5,10 @@ import { useActionState, useState } from 'react';
 import { LogoMark, Wordmark } from '@/components/Logo';
 import { Button, Input } from '@/components/ui';
 import { useLanguage } from '@/components/language/LanguageProvider';
-import { loginAction, type AuthFormState } from './actions';
+import type { GoogleIdentity } from '@/components/desktop/desktopBridge';
+import { continueWithGoogleAction, loginAction, type AuthFormState } from './actions';
+import { GoogleButton, LinkGoogleForm, OrWithEmail, carryGoogle, useGoogle } from './GoogleAccess';
+import { googleTexts } from './googleTexts';
 import { loginTexts } from './loginTexts';
 
 const INITIAL: AuthFormState = {};
@@ -16,7 +19,28 @@ export function LoginCard({ desktopEdition = false, emptyInstallation = false, r
   const [recovering, setRecovering] = useState(false);
   const [recoveryError, setRecoveryError] = useState('');
   // El inglés es del programa de PC; la web se lee siempre en español.
-  const texts = loginTexts[useLanguage().language];
+  const { language } = useLanguage();
+  const texts = loginTexts[language];
+  const google = useGoogle();
+  const [remember, setRemember] = useState(!!rememberedEmail);
+  const [linking, setLinking] = useState<GoogleIdentity | null>(null);
+  const [googleError, setGoogleError] = useState('');
+  const [entering, setEntering] = useState(false);
+
+  async function continueWithGoogle(): Promise<void> {
+    setGoogleError('');
+    try {
+      const identity = await google.ask();
+      if (!identity) return;
+      setEntering(true);
+      const result = await continueWithGoogleAction(identity.ticket, remember);
+      if (result?.step === 'vincular') setLinking(identity);
+      else if (result?.step === 'crear') { carryGoogle(identity); window.location.assign('/registro'); return; }
+      else if (result?.error) setGoogleError(result.error);
+      else return;
+      setEntering(false);
+    } catch { setGoogleError(googleTexts[language].failed); setEntering(false); }
+  }
 
   async function recoverAccount(): Promise<void> {
     if (emptyInstallation) { setRecoveryError(texts.recovery.empty); return; }
@@ -54,6 +78,12 @@ export function LoginCard({ desktopEdition = false, emptyInstallation = false, r
         </div>
       ) : null}
 
+      {linking ? <LinkGoogleForm google={linking} remember={remember} onBack={() => setLinking(null)} /> : <>
+      {google.available ? <>
+        <GoogleButton waiting={google.waiting} disabled={pending || recovering || entering} label={entering ? googleTexts[language].entering : undefined} onClick={() => void continueWithGoogle()} onCancel={google.cancel} />
+        {googleError ? <p role="alert" className="mt-2 text-sm text-danger">{googleError}</p> : null}
+        <OrWithEmail />
+      </> : null}
       <form action={dispatch} className="space-y-3">
         <Input
           type="email"
@@ -75,7 +105,7 @@ export function LoginCard({ desktopEdition = false, emptyInstallation = false, r
           autoComplete="current-password"
         />
         <label className="flex cursor-pointer items-start gap-2 rounded-lg bg-bg p-3 text-sm text-ink">
-          <input type="checkbox" name="rememberAccount" value="yes" defaultChecked={!!rememberedEmail} className="mt-0.5 h-4 w-4 accent-primary" />
+          <input type="checkbox" name="rememberAccount" value="yes" checked={remember} onChange={event => setRemember(event.target.checked)} className="mt-0.5 h-4 w-4 accent-primary" />
           <span>{texts.remember}<span className="mt-0.5 block text-xs text-ink-soft">{texts.rememberHint}</span></span>
         </label>
         {state.error ? <p role="alert" className="text-sm text-danger">{state.error}</p> : null}
@@ -98,6 +128,7 @@ export function LoginCard({ desktopEdition = false, emptyInstallation = false, r
           </Link>
         </p>
       </div>
+      </>}
       {desktopEdition ? <p className="mt-4 border-t border-line pt-4 text-center text-xs text-ink-soft">{texts.localNote}</p> : null}
     </div>
   );

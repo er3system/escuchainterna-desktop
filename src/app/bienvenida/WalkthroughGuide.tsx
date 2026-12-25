@@ -7,6 +7,9 @@ import { LogoMark, Wordmark } from '@/components/Logo';
 import { LanguageChoice } from '@/components/language/LanguageChoice';
 import { useLanguage } from '@/components/language/LanguageProvider';
 import { bridgeErrorMessage, type DesktopBridge, type SynchronizationStatus } from '@/components/desktop/desktopBridge';
+import { CloudPanel } from '@/components/desktop/CloudPanel';
+import { cloudTexts } from '@/components/desktop/cloudTexts';
+import { offersCloud, useCloud } from '@/components/desktop/useCloud';
 import { finishWalkthroughAction, skipWalkthroughAction } from './actions';
 import { GOOGLE_DRIVE_DOWNLOAD_URL, walkthroughTexts } from './walkthroughTexts';
 import {
@@ -78,6 +81,7 @@ export function WalkthroughGuide({ consultationConfigured }: { consultationConfi
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [canOpenFolder, setCanOpenFolder] = useState(false);
+  const { cloud, refresh: refreshCloud } = useCloud();
   const heading = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
 
@@ -135,9 +139,12 @@ export function WalkthroughGuide({ consultationConfigured }: { consultationConfi
   const index = WALKTHROUGH_STEPS.indexOf(step);
   const drive = driveState(folders);
   const proposed = proposedBackupFolder(folders);
-  const backup = backupState(status);
+  const inCloud = Boolean(cloud?.connected && cloud.savedAt);
+  const backup = inCloud ? 'copia-guardada' : backupState(status);
+  const cloudOffered = offersCloud(cloud);
   const savedAt = savedCopyDate(status);
   const formatDate = (value: string) => new Intl.DateTimeFormat(language, { dateStyle: 'long', timeStyle: 'short' }).format(new Date(value));
+  const stepName = (key: WalkthroughStep) => (key === 'drive' && cloudOffered ? t.nube.stepName : t.stepNames[key]);
   const outside = available === false ? <Notice tone="warn" icon={<Laptop size={22} />}>{t.outsideProgram}</Notice> : null;
 
   return (
@@ -160,9 +167,9 @@ export function WalkthroughGuide({ consultationConfigured }: { consultationConfi
                 <span className={`block h-2 rounded-full ${done || current ? 'bg-accent-strong' : 'bg-line'}`} />
                 <span className={`mt-2 hidden break-words text-sm leading-snug sm:block ${current ? 'font-semibold text-ink' : 'text-ink-soft'}`}>
                   {done ? <Check size={14} aria-hidden="true" className="mr-1 inline text-accent-strong" /> : null}
-                  {t.stepNames[key]}
+                  {stepName(key)}
                 </span>
-                <span className="sr-only sm:hidden">{t.stepNames[key]}</span>
+                <span className="sr-only sm:hidden">{stepName(key)}</span>
               </li>
             );
           })}
@@ -171,7 +178,7 @@ export function WalkthroughGuide({ consultationConfigured }: { consultationConfi
 
       <section aria-labelledby="walkthrough-title" className="rounded-card border border-line bg-surface p-6 shadow-card sm:p-9">
         <h1 id="walkthrough-title" ref={heading} tabIndex={-1} className="font-display text-3xl font-bold leading-tight tracking-tight outline-none sm:text-4xl">
-          {t[step].title}
+          {step === 'drive' && cloudOffered ? t.nube.title : t[step].title}
         </h1>
 
         <div className="mt-5 space-y-6 text-base leading-relaxed">
@@ -180,7 +187,7 @@ export function WalkthroughGuide({ consultationConfigured }: { consultationConfi
               <p className="text-lg text-ink-soft">{t.idioma.lead}</p>
               <LanguageChoice large />
               <ul className="space-y-2">
-                {t.idioma.points.map((point) => (
+                {(cloudOffered ? t.nube.points : t.idioma.points).map((point) => (
                   <li key={point} className="flex gap-3"><Check size={20} aria-hidden="true" className="mt-1 shrink-0 text-accent-strong" />{point}</li>
                 ))}
               </ul>
@@ -202,7 +209,7 @@ export function WalkthroughGuide({ consultationConfigured }: { consultationConfi
               <div>
                 <h2 className="mb-3 text-lg font-semibold">{t.motivo.howTitle}</h2>
                 <ul className="space-y-4">
-                  {t.motivo.how.map((item, position) => {
+                  {(cloudOffered ? t.nube.how : t.motivo.how).map((item, position) => {
                     const Icon = [LockKeyhole, Cloud, MousePointerClick][position] ?? ShieldCheck;
                     return (
                       <li key={item.title} className="flex gap-4">
@@ -218,7 +225,15 @@ export function WalkthroughGuide({ consultationConfigured }: { consultationConfi
 
           {step === 'drive' ? (
             <>
-              <p className="text-lg text-ink-soft">{t.drive.lead}</p>
+              {cloudOffered && cloud ? <CloudPanel cloud={cloud} refresh={refreshCloud} /> : <p className="text-lg text-ink-soft">{t.drive.lead}</p>}
+              {cloudOffered ? (inCloud ? null : (
+                <details>
+                  <summary className="cursor-pointer font-semibold">{cloudTexts[language].folderTitle}</summary>
+                  <p className="mt-3 text-ink-soft">{t.nube.folder}</p>
+                  <button type="button" className={`${SECONDARY} mt-4`} disabled={busy} onClick={() => go('carpeta')}><FolderOpen size={18} aria-hidden="true" /> {t.nube.useFolder}</button>
+                </details>
+              )) : (
+                <>
               {outside}
               {available && drive === 'comprobando' ? <Notice live tone="info" icon={<RefreshCw size={22} />}>{t.drive.checking}</Notice> : null}
               {available && drive === 'encontrado' ? (
@@ -245,6 +260,8 @@ export function WalkthroughGuide({ consultationConfigured }: { consultationConfi
                   <Notice tone="info" icon={<Usb size={22} />} title={t.drive.otherTitle}><p>{t.drive.other}</p></Notice>
                 </>
               ) : null}
+                </>
+              )}
             </>
           ) : null}
 
@@ -347,7 +364,7 @@ export function WalkthroughGuide({ consultationConfigured }: { consultationConfi
               {backup === 'copia-guardada' ? (
                 <div>
                   <h2 className="mb-2 text-lg font-semibold">{t.cierre.keepTitle}</h2>
-                  <p>{t.cierre.keep}</p>
+                  <p>{inCloud ? t.nube.keep : t.cierre.keep}</p>
                 </div>
               ) : null}
               {consultationConfigured ? <p>{t.cierre.nextConfigured[0]}</p> : <NumberedSteps title={t.cierre.nextTitle} steps={t.cierre.nextNew} />}
@@ -359,7 +376,7 @@ export function WalkthroughGuide({ consultationConfigured }: { consultationConfi
 
         <div className="mt-8 flex flex-wrap items-center gap-3 border-t border-line pt-6">
           {index > 0 ? (
-            <button type="button" className={SECONDARY} disabled={busy} onClick={() => go(stepBefore(step))}>
+            <button type="button" className={SECONDARY} disabled={busy} onClick={() => go(step === 'cierre' && inCloud ? 'drive' : stepBefore(step))}>
               <ArrowLeft size={18} aria-hidden="true" /> {t.back}
             </button>
           ) : null}
@@ -371,12 +388,12 @@ export function WalkthroughGuide({ consultationConfigured }: { consultationConfi
             </form>
           ) : (
             <div className="ml-auto flex flex-wrap items-center justify-end gap-3">
-              {(step === 'carpeta' || step === 'copia') && backup !== 'copia-guardada' ? (
+              {(step === 'carpeta' || step === 'copia' || (step === 'drive' && cloudOffered)) && backup !== 'copia-guardada' ? (
                 <button type="button" className={QUIET} disabled={busy} onClick={() => go('cierre')}>{t.later}</button>
               ) : null}
-              {step === 'idioma' || step === 'motivo' || step === 'drive' || (step === 'carpeta' && backup !== 'sin-carpeta') || (step === 'copia' && backup === 'copia-guardada') ? (
-                <button type="button" className={PRIMARY} disabled={busy} onClick={() => go(stepAfter(step))}>
-                  {step === 'idioma' ? t.idioma.start : step === 'drive' && available && drive === 'no-encontrado' ? t.drive.continueWithout : t.next}
+              {step === 'idioma' || step === 'motivo' || (step === 'drive' && (!cloudOffered || inCloud)) || (step === 'carpeta' && backup !== 'sin-carpeta') || (step === 'copia' && backup === 'copia-guardada') ? (
+                <button type="button" className={PRIMARY} disabled={busy} onClick={() => go(step === 'drive' && inCloud ? 'cierre' : stepAfter(step))}>
+                  {step === 'idioma' ? t.idioma.start : step === 'drive' && available && drive === 'no-encontrado' && !cloudOffered ? t.drive.continueWithout : t.next}
                   <ArrowRight size={18} aria-hidden="true" />
                 </button>
               ) : null}

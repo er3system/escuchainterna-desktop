@@ -12,10 +12,54 @@ export interface SynchronizationStatus {
   revisions: { id: string; createdAt: string; thisDevice: boolean }[];
 }
 
+export type CloudProvider = 'google' | 'microsoft';
+/** `mixto`: PC y nube. `nube`: la consulta se quita de la PC al cerrar. Sin conexión, solo PC. */
+export type CloudMode = 'mixto' | 'nube';
+export type CloudState = 'al-dia' | 'subir' | 'traer' | 'elegir' | 'sin-conexion' | 'reconectar' | 'llena' | 'actualizar' | 'error';
+
+export interface CloudStatus {
+  /** Nubes registradas en este instalador. */
+  available: CloudProvider[];
+  connected: boolean;
+  /** Esperando el permiso en el navegador. */
+  connecting: boolean;
+  working: boolean;
+  provider?: CloudProvider;
+  account?: string;
+  mode?: CloudMode;
+  savedAt?: string | null;
+  state: CloudState;
+  message: string;
+  copies: { id: string; createdAt: string; thisDevice: boolean }[];
+}
+
+export interface GoogleIdentity {
+  ticket: string;
+  email: string;
+  files: boolean;
+}
+
 export interface DesktopBridge {
+  cloudStatus?: () => Promise<CloudStatus>;
+  connectCloud?: (provider: CloudProvider, mode: CloudMode) => Promise<CloudStatus>;
+  cancelCloud?: () => Promise<CloudStatus>;
+  reconnectCloud?: () => Promise<CloudStatus>;
+  setCloudMode?: (mode: CloudMode) => Promise<CloudStatus>;
+  syncCloud?: () => Promise<CloudStatus>;
+  /** El identificador de una copia, o `esta-pc` para seguir con la consulta abierta. */
+  chooseCloudCopy?: (id: string) => Promise<CloudStatus>;
+  disconnectCloud?: () => Promise<CloudStatus>;
+  showCloudCode?: () => Promise<CloudStatus>;
   savePdf?: (name?: string) => Promise<{ canceled: boolean; fileName?: string }>;
   recoverLocalAccount?: (email: string) => Promise<void>;
   chooseConsentFolder?: (owner: string) => Promise<string | null>;
+  /** Este instalador puede preguntarle a Google quién es la persona. */
+  googleAvailable?: () => Promise<boolean>;
+  /** Abre el navegador. `ticket` va firmado para el servidor local; `files`: también dio permiso de Drive. */
+  identifyWithGoogle?: (files: boolean) => Promise<GoogleIdentity>;
+  cancelGoogle?: () => Promise<void>;
+  /** Con la cuenta recién creada, guarda su copia en Drive con el permiso que acaba de dar. */
+  saveInGoogleDrive?: () => Promise<void>;
   driveStatus?: () => Promise<{ folders: string[] }>;
   synchronizationStatus: () => Promise<SynchronizationStatus>;
   connectSynchronization: () => Promise<SynchronizationStatus>;

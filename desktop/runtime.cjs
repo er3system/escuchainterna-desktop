@@ -10,14 +10,43 @@ function validateDatabase(resources, databasePath) {
   if (result.status !== 0) throw new Error('La base de datos del respaldo está dañada o no pertenece a EscuchaInterna. La consulta actual se conserva.');
 }
 
+// Logical content ignores WAL layout, VACUUM and checkpoint artifacts. The
+// read transaction produces one consistent view without exposing rows to logs.
+const FINGERPRINT_SCRIPT = `const {DatabaseSync}=require('node:sqlite');const {createHash}=require('node:crypto');const db=new DatabaseSync(process.argv[1],{readOnly:true});const hash=createHash('sha256');const stringify=v=>JSON.stringify(v,(_,x)=>typeof x==='bigint'?x.toString():x);db.exec('BEGIN');for(const table of db.prepare("SELECT name,sql FROM sqlite_master WHERE type='table' ORDER BY name").all()){hash.update(stringify(table));const name='"'+table.name.replaceAll('"','""')+'"';const statement=db.prepare('SELECT * FROM '+name);statement.setReadBigInts(true);for(const row of statement.all().map(stringify).sort())hash.update(row).update('\\0');}db.exec('COMMIT');db.close();console.log(hash.digest('hex'));`;
+
 function databaseFingerprint(resources, databasePath) {
-  // Logical content ignores WAL layout, VACUUM and checkpoint artifacts. The
-  // read transaction produces one consistent view without exposing rows to logs.
-  const script = `const {DatabaseSync}=require('node:sqlite');const {createHash}=require('node:crypto');const db=new DatabaseSync(process.argv[1],{readOnly:true});const hash=createHash('sha256');const stringify=v=>JSON.stringify(v,(_,x)=>typeof x==='bigint'?x.toString():x);db.exec('BEGIN');for(const table of db.prepare("SELECT name,sql FROM sqlite_master WHERE type='table' ORDER BY name").all()){hash.update(stringify(table));const name='"'+table.name.replaceAll('"','""')+'"';const statement=db.prepare('SELECT * FROM '+name);statement.setReadBigInts(true);for(const row of statement.all().map(stringify).sort())hash.update(row).update('\\0');}db.exec('COMMIT');db.close();console.log(hash.digest('hex'));`;
-  const result = spawnSync(path.join(resources, 'node', 'node.exe'), ['-e', script, databasePath], { windowsHide: true, encoding: 'utf8', timeout: 30_000 });
+  const result = spawnSync(path.join(resources, 'node', 'node.exe'), ['-e', FINGERPRINT_SCRIPT, databasePath], { windowsHide: true, encoding: 'utf8', timeout: 30_000 });
   const value = result.stdout?.trim();
   if (result.status !== 0 || !/^[a-f0-9]{64}$/.test(value)) throw new Error('No se pudo comprobar el estado local de la consulta.');
   return value;
+}
+
+/**
+ * Copia la base de datos en un solo instante, aunque la consulta esté abierta, y devuelve su huella
+ * (la misma que `databaseFingerprint`). No bloquea la ventana.
+ */
+function snapshotDatabase(resources, databasePath, destination) {
+  const script = "const {DatabaseSync}=require('node:sqlite');const db=new DatabaseSync(process.argv[1]);db.exec('PRAGMA busy_timeout=10000');db.prepare('VACUUM INTO ?').run(process.argv[2]);db.close();";
+  const node = path.join(resources, 'node', 'node.exe');
+  const run = args => new Promise((resolve, reject) => {
+    const child = spawn(node, args, { windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'], timeout: 120_000 });
+    let output = '';
+    child.stdout.on('data', chunk => { output += chunk; });
+    child.once('error', reject);
+    child.once('close', code => code === 0 ? resolve(output.trim()) : reject(new Error('No se pudo comprobar el estado local de la consulta.')));
+  });
+  return run(['-e', script, databasePath, destination]).then(() => run(['-e', FINGERPRINT_SCRIPT, destination])).then(value => {
+    if (!/^[a-f0-9]{64}$/.test(value)) throw new Error('No se pudo comprobar el estado local de la consulta.');
+    return value;
+  });
+}
+
+/** Cuántas cuentas tiene la consulta de esta PC: sin ninguna, está vacía. */
+function countAccounts(resources, databasePath) {
+  const script = "const {DatabaseSync}=require('node:sqlite');const db=new DatabaseSync(process.argv[1],{readOnly:true});console.log(db.prepare('SELECT count(*) n FROM users').get().n);db.close();";
+  const result = spawnSync(path.join(resources, 'node', 'node.exe'), ['-e', script, databasePath], { windowsHide: true, encoding: 'utf8', timeout: 30_000 });
+  if (result.status !== 0 || !/^\d+$/.test(result.stdout.trim())) throw new Error('No se pudo comprobar el estado local de la consulta.');
+  return Number(result.stdout.trim());
 }
 
 function runtimeEnvironment({ parent = process.env, resources, workspace, port, secrets, receptionDeviceId }) {
@@ -115,4 +144,4 @@ function stopServer(child) {
   });
 }
 
-module.exports = { runtimeEnvironment, unusedLoopbackPort, startServer, stopServer, onUnexpectedExit, validateDatabase, databaseFingerprint };
+module.exports = { runtimeEnvironment, unusedLoopbackPort, startServer, stopServer, onUnexpectedExit, validateDatabase, databaseFingerprint, snapshotDatabase, countAccounts };

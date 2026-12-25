@@ -326,7 +326,7 @@ try {
   assert.equal(await first.getByRole('button', { name: 'Abrir menú', exact: true }).evaluate(element => element === document.activeElement), true);
   await first.setViewportSize({ width: 1440, height: 940 });
   await first.goto(`${server.origin}/configuracion/sincronizacion`, { waitUntil: 'networkidle' });
-  await first.getByRole('heading', { name: 'Sincronización con Drive', exact: true }).waitFor();
+  await first.getByRole('heading', { name: 'Respaldo y sincronización', exact: true }).waitFor();
   await first.getByText('Abre esta pantalla desde el programa de Windows instalado.', { exact: false }).waitFor();
   await first.goto(`${server.origin}/pacientes/nuevo`, { waitUntil: 'networkidle' });
   await first.locator('#nombre').fill('Paciente ficticio del smoke');
@@ -495,7 +495,7 @@ try {
   server = await runtime.startServer(options);
   await first.goto(`${server.origin}/pacientes/${patient.id}`, { waitUntil: 'networkidle' });
   await first.getByText('Texto ficticio para comprobar el cifrado', { exact: true }).waitFor();
-  assert.equal(errors.length, 0, 'No debe haber errores de JavaScript en el navegador');
+  assert.equal(errors.length, 0, `No debe haber errores de JavaScript en el navegador: ${JSON.stringify(errors)}`);
   const result = { ok: true, appearancePalettes: 4, appearanceModes: 3, contrastAA: true, distinctSurfaces: true, sectionColors: true, fewerButtons: true, massEmailWithoutBookingLink: true, noAiWithoutPersonalKey: true, appearancePersistence: true, systemThemeUpdates: true, reducedMotion: true, quickNavigation: true, mobileKeyboardNavigation: true, originalPublications: true, localBookSearchAndPagination: true, offlineBookReader: true, registration: true, noSubscription: true, patientCreation: true, clinicalEncryption: true, anonymousDenied: true, ownerIsolation: true, persistedAfterRestart: true, browserErrors: errors };
   Object.assign(result, { emptyInstallationNotice: true, directSessionEntry: true, dailyActions: true, compactOnboarding: true, simpleMenu: true, settingsInThreeBlocks: true, noPublicLinks: true, noPlatformAdmin: true, pcHelp: true, bookReturnContext: true, outOfRangePagination: true, mobileQuickActions: true, noFloatingAssistant: true });
   Object.assign(result, { consentAutomaticReception: true, consentNativeSelectionProof: true, consentCodeSuggestion: true, consentManualReview: true, consentEncryptedOriginal: true, consentSignedDateSeparate: true, consentOwnerIsolation: true });

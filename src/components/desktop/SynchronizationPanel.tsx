@@ -7,9 +7,28 @@ import { Button, Card } from '@/components/ui';
 import { useLanguage } from '@/components/language/LanguageProvider';
 import { bridgeErrorMessage, type DesktopBridge, type SynchronizationStatus } from './desktopBridge';
 import { synchronizationTexts } from './synchronizationTexts';
+import { cloudTexts } from './cloudTexts';
+import { CloudPanel } from './CloudPanel';
+import { offersCloud, useCloud } from './useCloud';
 
 /** `tour`: enlaza el recorrido de bienvenida (solo donde ya hay sesión iniciada). */
 export function SynchronizationPanel({ tour = false }: { tour?: boolean }) {
+  const { language } = useLanguage();
+  const { cloud, refresh } = useCloud();
+  if (!cloud || !offersCloud(cloud)) return <FolderSynchronizationPanel tour={tour} />;
+  return (
+    <div className="space-y-5">
+      <CloudPanel cloud={cloud} refresh={refresh} showCode={tour} />
+      <details className="rounded-card border border-line bg-surface p-5">
+        <summary className="cursor-pointer font-semibold">{cloudTexts[language].folderTitle}</summary>
+        <div className="mt-5"><FolderSynchronizationPanel tour={tour} /></div>
+      </details>
+    </div>
+  );
+}
+
+/** Copia manual en una carpeta: Google Drive para escritorio, una memoria USB u otra nube. */
+function FolderSynchronizationPanel({ tour = false }: { tour?: boolean }) {
   const { language } = useLanguage();
   const texts = synchronizationTexts[language];
   const [available, setAvailable] = useState<boolean | null>(null);

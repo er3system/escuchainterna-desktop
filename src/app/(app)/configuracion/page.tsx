@@ -144,7 +144,7 @@ export default async function ConfiguracionPage() {
   const professorView = role === 'professor';
   const links = [
     { href: '/configuracion/apariencia', icon: Palette, title: 'Apariencia', description: 'Modo día, noche o automático, paletas de color y movimiento a tu ritmo.' },
-    ...(desktopEdition ? [{ href: '/configuracion/sincronizacion', icon: Cloud, title: 'Sincronización con Drive', description: 'Versiones cifradas para continuar tu consulta en otra PC.' }] : []),
+    ...(desktopEdition ? [{ href: '/configuracion/sincronizacion', icon: Cloud, title: 'Respaldo y sincronización', description: 'Versiones cifradas para continuar tu consulta en otra PC.' }] : []),
     ...(assistantView ? ASSISTANT_LINKS : professorView ? PROFESSOR_LINKS : SETTINGS_LINKS),
   ]
     .filter((link) => !desktopEdition || link.href !== '/configuracion/suscripcion')

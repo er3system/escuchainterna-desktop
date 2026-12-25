@@ -1,6 +1,6 @@
 {
   "name": "escuchainterna",
-  "version": "0.9.2",
+  "version": "0.10.0",
   "private": true,
   "description": "EscuchaInterna — plataforma de gestión de consulta para psicólogos: agenda, pacientes, expedientes con historia clínica, diagnóstico CIE-11, pagos, marketing y biblioteca.",
   "scripts": {
@@ -20,8 +20,8 @@
     "db:encrypt-integrations": "tsx bin/encrypt-integration-configs.ts",
     "empaquetar:hostinger": "node scripts/empaquetar-hostinger.mjs",
     "desktop:build": "node scripts/desktop-build.mjs",
-    "desktop:package": "electron-builder --config desktop/electron-builder.cjs --win nsis --x64",
-    "desktop:dir": "electron-builder --config desktop/electron-builder.cjs --win --x64 --dir",
+    "desktop:package": "node scripts/desktop-cloud-clients.mjs && electron-builder --config desktop/electron-builder.cjs --win nsis --x64",
+    "desktop:dir": "node scripts/desktop-cloud-clients.mjs && electron-builder --config desktop/electron-builder.cjs --win --x64 --dir",
     "desktop:smoke": "node scripts/desktop-smoke.mjs",
     "desktop:pdf-smoke": "node scripts/desktop-pdf-smoke.mjs",
     "desktop:export-smoke": "node scripts/desktop-export-smoke.mjs",

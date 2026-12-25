@@ -1,5 +1,7 @@
 # Sincronización cifrada con Google Drive
 
+> Para conectar la cuenta desde el navegador, sin carpeta: `docs/desktop-cloud.md`.
+
 Disponible desde la versión 0.3.0 de Windows. Es una transferencia explícita de versiones completas entre instalaciones, a través de Google Drive para escritorio. No mantiene dos bases SQLite abiertas en la nube ni fusiona pacientes o notas campo por campo.
 
 ## Uso
@@ -15,7 +17,7 @@ Las claves personales de Resend, OpenAI y Anthropic también forman parte de las
 Los catálogos instalados en `catalogos` desde 0.5.0 quedan fuera del espacio clínico: instala sus archivos aparte en cada PC. La base conserva el índice de biblioteca y los favoritos, pero recibir una consulta no descarga sus libros. Esto evita incluir varios GB de lectura en cada versión cifrada.
 
 1. Instala Google Drive para escritorio y crea una carpeta exclusiva, por ejemplo `Mi unidad/EscuchaInterna`. Usa una carpeta reflejada o marca la carpeta como **Disponible sin conexión** en ambas PCs. Espera a que Drive termine de descargar sus archivos.
-2. Abre **Configuración → Sincronización con Drive** o **Archivo → Sincronización con Google Drive**. Selecciona la carpeta y elige una contraseña de al menos 12 caracteres. En la otra PC usa la misma carpeta y contraseña. No es tu contraseña de Google ni la de inicio de sesión de EscuchaInterna.
+2. Abre **Ajustes → Respaldo y sincronización** o **Archivo → Respaldo y sincronización**. Selecciona la carpeta y elige una contraseña de al menos 12 caracteres. En la otra PC usa la misma carpeta y contraseña. No es tu contraseña de Google ni la de inicio de sesión de EscuchaInterna.
 3. En la primera PC, guarda los formularios y pulsa **Publicar cambios**. La app detiene brevemente el servidor, comprueba SQLite y escribe una versión cifrada. Google Drive realiza la subida; espera a que su estado indique que terminó.
 4. En la otra PC, espera a Drive, pulsa **Actualizar estado** y **Recibir versión seleccionada** antes de trabajar. En una instalación vacía usa **Continuar desde otra PC** en la bienvenida; no necesitas crear otra cuenta. Inicia sesión con la cuenta de la consulta recibida.
 5. Al cambiar de equipo, repite publicar, esperar a Drive y recibir. Conserva también respaldos independientes desde el menú Archivo.

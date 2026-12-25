@@ -1,12 +1,16 @@
 'use client';
 
 import Link from 'next/link';
-import { useActionState, useState } from 'react';
+import { useActionState, useEffect, useState } from 'react';
 import { UserCheck } from 'lucide-react';
 import { LogoMark, Wordmark } from '@/components/Logo';
 import { PhoneInput } from '@/components/PhoneInput';
 import { Button, Input } from '@/components/ui';
 import { useLanguage } from '@/components/language/LanguageProvider';
+import type { GoogleIdentity } from '@/components/desktop/desktopBridge';
+import { continueWithGoogleAction } from '../login/actions';
+import { GoogleButton, LinkGoogleForm, OrWithEmail, receiveGoogle, useGoogle } from '../login/GoogleAccess';
+import { googleTexts } from '../login/googleTexts';
 import { registerAction, type RegisterFormState } from './actions';
 import { registerTexts } from './registerTexts';
 
@@ -16,7 +20,40 @@ export function RegisterCard({ referralCode = '', desktopEdition = false }: { re
   const [state, dispatch, pending] = useActionState(registerAction, INITIAL);
   const [phone, setPhone] = useState({ dialCode: '+57', number: '' });
   // El inglés es del programa de PC; la web se lee siempre en español.
-  const texts = registerTexts[useLanguage().language];
+  const { language } = useLanguage();
+  const texts = registerTexts[language];
+  const googleText = googleTexts[language];
+  const access = useGoogle();
+  const [google, setGoogle] = useState<GoogleIdentity | null>(null);
+  const [linking, setLinking] = useState(false);
+  const [drive, setDrive] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const [googleError, setGoogleError] = useState('');
+
+  useEffect(() => { const carried = receiveGoogle(); if (carried) setGoogle(carried); }, []);
+
+  // La cuenta ya está creada: si Drive falla o se cancela, el recorrido de bienvenida lo vuelve a ofrecer.
+  useEffect(() => {
+    if (!state.created) return;
+    void Promise.resolve(window.escuchaDesktop?.saveInGoogleDrive?.()).catch(() => {}).then(() => window.location.assign('/onboarding'));
+  }, [state.created]);
+
+  async function continueWithGoogle(): Promise<void> {
+    setGoogleError('');
+    try {
+      const identity = await access.ask(drive);
+      if (!identity) return;
+      setChecking(true);
+      const result = await continueWithGoogleAction(identity.ticket, true);
+      if (result?.error) setGoogleError(result.error);
+      else if (result?.step) { setGoogle(identity); setLinking(result.step === 'vincular'); }
+      else return;
+      setChecking(false);
+    } catch { setGoogleError(googleText.failed); setChecking(false); }
+  }
+
+  // El formulario se vacía al enviarse; mientras Drive guarda, solo se dice que la cuenta ya existe.
+  const saving = !!state.created;
 
   return (
     <div className="w-full max-w-md rounded-card border border-line bg-surface p-8 shadow-card">
@@ -38,7 +75,27 @@ export function RegisterCard({ referralCode = '', desktopEdition = false }: { re
         ) : null}
       </div>
 
+      {google && linking ? <LinkGoogleForm google={google} remember onBack={() => { setGoogle(null); setLinking(false); }} /> : saving ? <div data-google-saving role="status" className="rounded-lg border border-line bg-bg p-4 text-center text-sm text-ink">
+        <p className="font-semibold">{googleText.create.saving}</p>
+        <p className="mt-1 text-ink-soft">{googleText.create.savingNote}</p>
+      </div> : <>
+      {access.available && !google ? <>
+        <GoogleButton waiting={access.waiting} disabled={pending || checking} label={checking ? googleText.entering : undefined} onClick={() => void continueWithGoogle()} onCancel={access.cancel} />
+        <label className="mt-3 flex cursor-pointer items-start gap-2 rounded-lg bg-bg p-3 text-sm text-ink">
+          <input type="checkbox" checked={drive} disabled={access.waiting || checking} onChange={event => setDrive(event.target.checked)} className="mt-0.5 h-4 w-4 accent-primary" />
+          <span>{googleText.saveInDrive}<span className="mt-0.5 block text-xs text-ink-soft">{googleText.saveInDriveHint}</span></span>
+        </label>
+        {googleError ? <p role="alert" className="mt-2 text-sm text-danger">{googleError}</p> : null}
+        <OrWithEmail />
+      </> : null}
+      {google ? <div data-google-create className="mb-4 rounded-lg border border-line bg-bg p-3 text-sm text-ink">
+        <p className="font-semibold">{googleText.create.title}</p>
+        <p className="mt-1 break-words text-ink-soft">{googleText.create.lead(google.email)}</p>
+        <button type="button" disabled={pending} onClick={() => setGoogle(null)} className="mt-1 text-xs font-medium text-primary underline dark:text-accent-2">{googleText.create.useEmail}</button>
+      </div> : null}
       <form action={dispatch} className="space-y-3">
+        {google ? <input type="hidden" name="googleTicket" value={google.ticket} /> : null}
+        {google?.files ? <input type="hidden" name="guardarEnDrive" value="yes" /> : null}
         {/* Código de referido oculto (v3 §11) */}
         {referralCode ? <input type="hidden" name="ref" value={referralCode} /> : null}
         <div>
@@ -54,7 +111,7 @@ export function RegisterCard({ referralCode = '', desktopEdition = false }: { re
             autoComplete="name"
           />
         </div>
-        <div>
+        {google ? null : <div>
           <label className="mb-1 block text-xs font-medium text-ink-soft" htmlFor="registro-email">
             {texts.email}
           </label>
@@ -66,10 +123,10 @@ export function RegisterCard({ referralCode = '', desktopEdition = false }: { re
             placeholder={texts.emailPlaceholder}
             autoComplete="email"
           />
-        </div>
+        </div>}
         <div>
           <label className="mb-1 block text-xs font-medium text-ink-soft" htmlFor="registro-password">
-            {texts.password}{' '}
+            {google ? googleText.create.password : texts.password}{' '}
             <span className="font-normal">{texts.passwordHint}</span>
           </label>
           <Input
@@ -81,6 +138,7 @@ export function RegisterCard({ referralCode = '', desktopEdition = false }: { re
             placeholder={texts.passwordPlaceholder}
             autoComplete="new-password"
           />
+          {google ? <p className="mt-1 text-xs text-ink-soft">{googleText.create.passwordNote}</p> : null}
         </div>
         {desktopEdition ? null : <div>
           <span className="mb-1 block text-xs font-medium text-ink-soft">Celular (con indicativo del país)</span>
@@ -115,7 +173,9 @@ export function RegisterCard({ referralCode = '', desktopEdition = false }: { re
           {pending ? texts.submitting : texts.submit}
         </Button>
       </form>
+      </>}
 
+      {saving ? null : <>
       {desktopEdition ? <>
         <p className="mt-4 rounded-lg bg-bg p-3 text-xs text-ink-soft">{texts.localNote}</p>
         {/* La copia en Drive la guía el recorrido de bienvenida; aquí solo queda traer una consulta que ya existe. */}
@@ -128,6 +188,7 @@ export function RegisterCard({ referralCode = '', desktopEdition = false }: { re
           {texts.signIn}
         </Link>
       </p>
+      </>}
     </div>
   );
 }
