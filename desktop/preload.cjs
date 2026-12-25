@@ -14,6 +14,16 @@ contextBridge.exposeInMainWorld('escuchaDesktop', Object.freeze({
   publishSynchronization: () => ipcRenderer.invoke('desktop:sync-publish'),
   receiveSynchronization: id => typeof id === 'string' && id.length === 36 ? ipcRenderer.invoke('desktop:sync-receive', id) : invalid('Versión inválida.', 'Invalid version.'),
   disconnectSynchronization: () => ipcRenderer.invoke('desktop:sync-disconnect'),
+  // Google Drive y OneDrive conectados desde el navegador.
+  cloudStatus: () => ipcRenderer.invoke('desktop:cloud-status'),
+  connectCloud: (provider, mode) => ipcRenderer.invoke('desktop:cloud-connect', { provider: String(provider), mode: String(mode) }),
+  cancelCloud: () => ipcRenderer.invoke('desktop:cloud-cancel'),
+  reconnectCloud: () => ipcRenderer.invoke('desktop:cloud-reconnect'),
+  setCloudMode: mode => ipcRenderer.invoke('desktop:cloud-mode', String(mode)),
+  syncCloud: () => ipcRenderer.invoke('desktop:cloud-sync'),
+  chooseCloudCopy: id => ipcRenderer.invoke('desktop:cloud-choose', String(id)),
+  disconnectCloud: () => ipcRenderer.invoke('desktop:cloud-disconnect'),
+  showCloudCode: () => ipcRenderer.invoke('desktop:cloud-code'),
 }));
 
 // La barra de la ventana sigue el tema de la consulta: modo (Día/Noche/automático) y colores de la paleta.

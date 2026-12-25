@@ -1,13 +1,17 @@
-const { app, BrowserWindow, Menu, dialog, shell, safeStorage, ipcMain, session: electronSession } = require('electron');
+const { app, BrowserWindow, Menu, dialog, shell, safeStorage, ipcMain, utilityProcess, session: electronSession } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { spawn, spawnSync } = require('node:child_process');
-const { startServer, stopServer, onUnexpectedExit, validateDatabase, databaseFingerprint } = require('./runtime.cjs');
+const { startServer, stopServer, onUnexpectedExit, validateDatabase, databaseFingerprint, snapshotDatabase, countAccounts } = require('./runtime.cjs');
 const { isLocalUrl, isAllowedRendererRequest, externalWebsite, isSynchronizationSender } = require('./security.cjs');
 const { loadSecrets, encodeBackup, decodeBackup, restoreBackup, rollbackRestoration, writeAtomicFile } = require('./storage.cjs');
 const { FolderSynchronization, workspaceFingerprint, hasChannel } = require('./synchronization.cjs');
 const { driveFolders } = require('./drive.cjs');
+const { CloudConsultation } = require('./cloud.cjs');
+const { CloudDesk } = require('./cloud-desk.cjs');
+const { cloudClients } = require('./cloud-clients.cjs');
+const { codeWindow, waitWindow, returnPage } = require('./cloud-window.cjs');
 const { randomUUID } = require('node:crypto');
 const { isConsentFolderSender, signConsentFolderSelection } = require('./consent-folder.cjs');
 const { isAccountRecoverySender, requestAccountRecovery } = require('./account-recovery.cjs');
@@ -42,6 +46,7 @@ let quitting = false, busy = false;
 let closing = null, closeConfirmed = false, discardAccepted = false;
 let recovering = null;
 let updatePreferences, updating = false;
+let desk, leaving = false, installing = false;
 const restartBudget = createRestartBudget();
 // Idioma de menús y diálogos: lo informa la consulta (`<html lang>`); hasta entonces, el recordado o el de Windows.
 let language = 'es';
@@ -50,15 +55,18 @@ const said = (error, fallback) => translateError(error?.message, language) || fa
 const lock = app.requestSingleInstanceLock();
 if (!lock) app.quit();
 app.on('second-instance', () => { if (window) { if (window.isMinimized()) window.restore(); window.show(); window.focus(); } });
-app.on('window-all-closed', () => app.quit());
+// Al abrir y al cerrar hay avisos de espera sin ventana principal: su cierre no termina el programa.
+app.on('window-all-closed', () => { if (window) app.quit(); });
 app.on('before-quit', event => {
   if (quitting) return;
-  if (busy) { event.preventDefault(); return; }
   event.preventDefault();
+  if (busy || leaving) return;
   if (window && !window.isDestroyed() && !closeConfirmed) { void requestClose(); return; }
-  quitting = true;
+  leaving = true;
   const flush = window && !window.isDestroyed() ? contents.session.cookies.flushStore() : Promise.resolve();
-  flush.catch(() => {}).then(() => stopServer(server?.child)).finally(() => app.quit());
+  // Con el servidor parado sale la última copia a la nube, si hay una conectada. Al instalar una
+  // actualización no: el programa vuelve a abrirse enseguida.
+  flush.catch(() => {}).then(() => desk?.idle()).then(() => stopServer(server?.child)).then(() => installing || smoke ? undefined : desk?.closing()).catch(() => {}).finally(() => { quitting = true; app.quit(); });
 });
 
 /**
@@ -96,7 +104,7 @@ async function launchServer(preferredPort) {
 // El servidor se cerró solo. En el mismo puerto la pantalla abierta sigue sirviendo y conserva
 // lo escrito; solo si el puerto ya no está libre hay que volver a cargarla.
 async function recoverServer() {
-  if (quitting || !window || window.isDestroyed()) return;
+  if (quitting || leaving || !window || window.isDestroyed()) return;
   const { port, origin } = server;
   for (;;) {
     if (restartBudget.take()) {
@@ -115,6 +123,7 @@ async function recoverServer() {
 /** Para el servidor en marcha; si se estaba recuperando, espera a que termine. */
 async function stopCurrentServer() {
   await recovering;
+  await desk?.idle();
   await stopServer(server?.child);
 }
 
@@ -152,7 +161,7 @@ function passwordDialog({ restoring = false, synchronizing = false, confirm = fa
 async function restart(returnPath = '/') {
   secrets = loadSecrets(workspace, safeStorage);
   await launchServer();
-  await contents.loadURL(`${server.origin}${returnPath === '/bienvenida' ? returnPath : '/'}`);
+  await contents.loadURL(`${server.origin}${['/bienvenida', '/configuracion/sincronizacion'].includes(returnPath) ? returnPath : '/'}`);
 }
 
 function senderPath(event) {
@@ -317,6 +326,83 @@ function configureSynchronizationIPC() {
   });
 }
 
+/** Copia y cifra la consulta en otro proceso, para no detener la ventana. */
+function packConsultation(data) {
+  return new Promise((resolve, reject) => {
+    const child = utilityProcess.fork(path.join(__dirname, 'cloud-pack.cjs'), [], { serviceName: 'EscuchaInterna copia', stdio: 'ignore' });
+    let answered = false;
+    child.once('message', answer => { answered = true; resolve(answer); child.kill(); });
+    child.once('exit', () => { if (!answered) reject(new Error(t().cloud.packFailed)); });
+    child.postMessage(data);
+  });
+}
+
+const visibleWindow = () => window && !window.isDestroyed() && window.isVisible() ? window : null;
+
+function createDesk() {
+  const userData = app.getPath('userData');
+  // Sesión propia, sin cookies ni caché, como la de las actualizaciones.
+  const request = (url, options) => electronSession.fromPartition('nube', { cache: false }).fetch(url, options);
+  const cloud = new CloudConsultation({ configFile: path.join(userData, 'cloud.bin'), safeStorage, clients: cloudClients(), fetch: request, version: app.getVersion() });
+  return new CloudDesk({
+    cloud, userData, workspace, safeStorage, secrets: () => secrets,
+    database: { snapshot: (from, to) => snapshotDatabase(resources, from, to), fingerprint: file => databaseFingerprint(resources, file), validate: file => validateDatabase(resources, file), accounts: file => countAccounts(resources, file) },
+    runJob: packConsultation,
+    ask: async options => {
+      const settings = { defaultId: 0, cancelId: 0, noLink: true, ...options };
+      const parent = visibleWindow();
+      return (await (parent ? dialog.showMessageBox(parent, settings) : dialog.showMessageBox(settings))).response;
+    },
+    codeWindow: options => codeWindow({ ...options, parent: visibleWindow(), language, dialog, labels: t().cloud }),
+    wait: (message, button) => waitWindow({ message, button, language }),
+    openBrowser: url => shell.openExternal(url),
+    page: ok => returnPage(ok, language),
+    focus: () => { if (window && !window.isDestroyed()) { window.show(); window.focus(); } },
+    // Lo mismo que al recibir de una carpeta: guardar lo escrito, parar y volver a abrir.
+    pause: async () => {
+      if (busy) throw new Error(t().busy);
+      busy = true;
+      try {
+        if (!(await saveBeforeLeaving())) { busy = false; return false; }
+        window.setEnabled(false);
+        contents.stop();
+        await stopCurrentServer();
+        return true;
+      } catch (error) { busy = false; window.setEnabled(true); throw error; }
+    },
+    resume: async returnPath => {
+      try { await stopServer(server?.child); await restart(returnPath); }
+      finally { busy = false; if (!window.isDestroyed()) window.setEnabled(true); }
+    },
+    openScreen: () => openScreen('/configuracion/sincronizacion'),
+    texts: () => ({ ...t().cloud, cancel: t().cancel }),
+    said: error => said(error, t().sync.failed),
+  });
+}
+
+function configureCloudIPC() {
+  const operations = {
+    'desktop:cloud-status': () => desk.status(),
+    'desktop:cloud-connect': (value, event) => desk.connect({ provider: value?.provider, mode: value?.mode }, senderPath(event)),
+    'desktop:cloud-cancel': () => desk.cancel(),
+    'desktop:cloud-reconnect': async () => { await desk.reconnect(); return desk.syncNow(); },
+    'desktop:cloud-mode': value => desk.setMode(value),
+    'desktop:cloud-sync': () => desk.syncNow(),
+    'desktop:cloud-choose': (value, event) => desk.choose(value, senderPath(event)),
+    'desktop:cloud-disconnect': () => desk.disconnect(),
+    // El código abre todas las copias: solo se enseña con la sesión de la consulta iniciada.
+    'desktop:cloud-code': async (_value, event) => {
+      if (senderPath(event) !== '/configuracion/sincronizacion') throw new Error(t().sync.onlySyncScreen);
+      await desk.showCode();
+      return desk.status();
+    },
+  };
+  for (const [channel, operation] of Object.entries(operations)) handle(channel, (event, value) => {
+    if (!isSynchronizationSender(event, contents, server.origin)) throw new Error(t().sync.onlySyncScreen);
+    return operation(value, event);
+  });
+}
+
 async function backup(restoring) {
   if (busy) return;
   busy = true;
@@ -451,7 +537,7 @@ async function installUpdate(installer, notice) {
       child.once('error', reject);
       child.once('spawn', () => { child.unref(); resolve(); });
     });
-    busy = false; closeConfirmed = true;
+    busy = false; closeConfirmed = true; installing = true;
     app.quit();
   } catch (error) {
     if (stopped) await restart();
@@ -554,6 +640,9 @@ async function smokeCheck() {
   const restored = loadSecrets(workspace, safeStorage);
   if (restored.DATA_ENCRYPTION_KEY !== secrets.DATA_ENCRYPTION_KEY || fs.readFileSync(upload, 'utf8') !== 'respaldo local') throw new Error('El respaldo no recuperó claves y archivos.');
   await restart();
+  // La copia para la nube se prepara con la consulta abierta y en el proceso aparte del paquete.
+  const cloudPack = await desk.pack(null, 'smoke-cloud-code-2026');
+  const cloudPacked = decodeBackup(cloudPack.backup, 'smoke-cloud-code-2026').files.some(file => file.path === 'escuchainterna.db') && (await desk.pack(cloudPack.fingerprint, 'smoke-cloud-code-2026')).backup === null;
   const deniedOutsideSync = await contents.executeJavaScript("window.escuchaDesktop.synchronizationStatus().then(()=>false,()=>true)");
   await contents.loadURL(`${server.origin}/registro`);
   const deniedRecoveryOutsideLogin = await contents.executeJavaScript("window.escuchaDesktop.recoverLocalAccount('nobody@example.test').then(()=>false,()=>true)");
@@ -574,8 +663,8 @@ async function smokeCheck() {
   await contents.loadURL(`${server.origin}/sincronizacion`);
   const syncBridge = await contents.executeJavaScript('window.escuchaDesktop.synchronizationStatus()');
   const chromeOk = windowChrome.menus.join(',') === [t().menu.file, t().menu.edit, t().menu.view, t().menu.help].join(',') && windowChrome.bar.height === TITLE_BAR_HEIGHT && windowChrome.consultation.y === TITLE_BAR_HEIGHT && !windowChrome.nativeMenuBar && windowChrome.followsTheme && windowChrome.isolated;
-  const result = { ok: chromeOk && preferences.sandbox && !preferences.nodeIntegration && preferences.contextIsolation && renderer.require === 'undefined' && renderer.process === 'undefined' && health.engine === 'sqlite' && counts.users === 0 && counts.patients === 0 && deniedOutsideSync && syncRestored && passwordProtected && syncBridge.connected && !syncBridge.pending && deniedRecoveryOutsideLogin && recoveryBridge.available && recoveryBridge.remember,
-    electron: process.versions.electron, electronNode: process.versions.node, health, counts, renderer, windowChrome, screenshots, security: { sandbox: preferences.sandbox, nodeIntegration: preferences.nodeIntegration, contextIsolation: preferences.contextIsolation }, backupRestored: true, accountRecovery: { nativeBridge: recoveryBridge.available, rememberAccount: recoveryBridge.remember, rejectedOtherScreen: deniedRecoveryOutsideLogin }, synchronization: { encryptedRoundTrip: syncRestored, dpapiProtectedPassword: passwordProtected, nativeBridge: syncBridge.connected, rejectedOtherScreen: deniedOutsideSync } };
+  const result = { ok: chromeOk && preferences.sandbox && !preferences.nodeIntegration && preferences.contextIsolation && renderer.require === 'undefined' && renderer.process === 'undefined' && health.engine === 'sqlite' && counts.users === 0 && counts.patients === 0 && deniedOutsideSync && cloudPacked && syncRestored && passwordProtected && syncBridge.connected && !syncBridge.pending && deniedRecoveryOutsideLogin && recoveryBridge.available && recoveryBridge.remember,
+    electron: process.versions.electron, electronNode: process.versions.node, health, counts, renderer, windowChrome, screenshots, security: { sandbox: preferences.sandbox, nodeIntegration: preferences.nodeIntegration, contextIsolation: preferences.contextIsolation }, backupRestored: true, cloudPacked, accountRecovery: { nativeBridge: recoveryBridge.available, rememberAccount: recoveryBridge.remember, rejectedOtherScreen: deniedRecoveryOutsideLogin }, synchronization: { encryptedRoundTrip: syncRestored, dpapiProtectedPassword: passwordProtected, nativeBridge: syncBridge.connected, rejectedOtherScreen: deniedOutsideSync } };
   fs.writeFileSync(path.join(app.getPath('userData'), 'desktop-smoke.json'), JSON.stringify(result, null, 2));
   if (!result.ok) throw new Error('La verificación empaquetada no pasó.');
   app.quit();
@@ -584,6 +673,9 @@ async function smokeCheck() {
 if (lock) app.whenReady().then(async () => {
   resources = app.isPackaged ? process.resourcesPath : path.join(__dirname, '..', '.desktop-build', 'resources');
   workspace = workspaceDirectory(app.getPath('userData'));
+  language = systemLanguage([app.getLocale(), ...app.getPreferredSystemLanguages()]);
+  desk = createDesk();
+  if (!smoke && !(await desk.opening())) { quitting = true; app.quit(); return; }
   secrets = loadSecrets(workspace, safeStorage);
   synchronization = new FolderSynchronization({ configFile: path.join(app.getPath('userData'), 'synchronization.bin'), workspace, safeStorage });
   updatePreferences = new UpdatePreferences(path.join(app.getPath('userData'), 'updates.json'), writeAtomicFile);
@@ -633,6 +725,7 @@ if (lock) app.whenReady().then(async () => {
   configureMenu();
   chrome.refresh();
   configureSynchronizationIPC();
+  configureCloudIPC();
   handle('desktop:save-pdf', async (event, suggestedName) => {
     if (!isPdfExportSender(event, contents, server.origin)) throw new Error(t().pdfOnlyMain);
     if (suggestedName !== undefined && (typeof suggestedName !== 'string' || suggestedName.length > 240)) throw new Error(t().invalidPdfName);
@@ -649,6 +742,7 @@ if (lock) app.whenReady().then(async () => {
   const recoveryArgument = !smoke && process.argv.find(value => value.startsWith('--recover-local-account='));
   if (recoveryArgument) await recoverLocalAccount(recoveryArgument.slice('--recover-local-account='.length));
   if (smoke && !exportSmoke) await smokeCheck();
+  if (!smoke) desk.start();
   // Una vez por apertura, y nunca antes de que la consulta esté lista.
   if (!smoke && updatePreferences.read().automatic) setTimeout(() => { if (!busy && !quitting && window && !window.isDestroyed()) void lookForUpdate(false); }, 10_000);
 }).catch(async error => {

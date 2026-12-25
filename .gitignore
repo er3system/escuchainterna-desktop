@@ -43,6 +43,10 @@ release/
 *.eichannel
 *.eibackup
 synchronization.bin
+*.eicloud
+cloud.bin
+# identificadores de Google y Microsoft de quien publica el instalador
+desktop/cloud-clients.json
 
 # paquetes de despliegue (se generan con npm run empaquetar:hostinger)
 output/pdf/

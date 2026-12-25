@@ -3,7 +3,7 @@ import { translations } from '@/shared/domain/language';
 /** Pantalla «Respaldo y sincronización» del programa de PC. Módulo puro. */
 export const synchronizationTexts = translations(
   {
-    pageTitle: 'Sincronización con Drive',
+    pageTitle: 'Respaldo y sincronización',
     settingsSubtitle: 'Continúa en otra PC conservando tu consulta local y tus versiones cifradas.',
     initialSubtitle: 'Conecta esta instalación o continúa una consulta desde otra PC.',
     back: 'Volver a mi consulta',
@@ -48,7 +48,7 @@ export const synchronizationTexts = translations(
     note: 'Se sincronizan todas las cuentas, expedientes, adjuntos y claves de esta instalación dentro de archivos cifrados. El límite actual es 256 MiB por consulta. Conserva la contraseña: no podemos recuperarla. Drive realiza la entrega; comprueba que termine antes de cambiar de PC. La base de datos activa permanece fuera de Drive.',
   },
   {
-    pageTitle: 'Sync with Drive',
+    pageTitle: 'Backup and sync',
     settingsSubtitle: 'Continue on another PC while keeping your local practice and your encrypted versions.',
     initialSubtitle: 'Connect this installation or continue a practice from another PC.',
     back: 'Back to my practice',

@@ -3,7 +3,7 @@ module.exports = {
   directories: { app: 'desktop', output: 'release' },
   electronVersion: require('../package.json').devDependencies.electron,
   asar: true, npmRebuild: false,
-  files: ['main.cjs', 'runtime.cjs', 'security.cjs', 'storage.cjs', 'synchronization.cjs', 'drive.cjs', 'consent-folder.cjs', 'account-recovery.cjs', 'pdf-export.cjs', 'data-location.cjs', 'pending-work.cjs', 'server-recovery.cjs', 'window-appearance.cjs', 'window-chrome.cjs', 'texts.cjs', 'updates.cjs', 'update-channel.json', 'titlebar*', 'preload.cjs', 'password*', 'package.json', '!node_modules/**'],
+  files: ['main.cjs', 'runtime.cjs', 'security.cjs', 'storage.cjs', 'synchronization.cjs', 'drive.cjs', 'cloud.cjs', 'cloud-desk.cjs', 'cloud-oauth.cjs', 'cloud-providers.cjs', 'cloud-pack.cjs', 'cloud-clients.cjs', 'cloud-clients.json', 'cloud-window.cjs', 'cloud-window.css', 'cloud-preload.cjs', 'cloud-code*', 'cloud-wait*', 'consent-folder.cjs', 'account-recovery.cjs', 'pdf-export.cjs', 'data-location.cjs', 'pending-work.cjs', 'server-recovery.cjs', 'window-appearance.cjs', 'window-chrome.cjs', 'texts.cjs', 'updates.cjs', 'update-channel.json', 'titlebar*', 'preload.cjs', 'password*', 'package.json', '!node_modules/**'],
   extraResources: [
     { from: '.desktop-build/resources', to: '.', filter: ['**/*', '!**/.env*', '!**/*.db', '!**/*.db-wal', '!**/*.db-shm', '!**/uploads/**'] },
     { from: 'LICENSE', to: 'LICENSE' },

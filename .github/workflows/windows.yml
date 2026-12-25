@@ -34,6 +34,10 @@ jobs:
       - run: npx playwright install chromium
       - run: node scripts/desktop-e2e.mjs
       - run: npm run desktop:package
+        env:
+          ESCUCHAINTERNA_GOOGLE_CLIENT_ID: ${{ secrets.ESCUCHAINTERNA_GOOGLE_CLIENT_ID }}
+          ESCUCHAINTERNA_GOOGLE_CLIENT_SECRET: ${{ secrets.ESCUCHAINTERNA_GOOGLE_CLIENT_SECRET }}
+          ESCUCHAINTERNA_MICROSOFT_CLIENT_ID: ${{ secrets.ESCUCHAINTERNA_MICROSOFT_CLIENT_ID }}
       - run: npm run desktop:smoke
       - name: Actualizar desde la versión anterior sin perder cuentas ni pacientes
         run: node scripts/desktop-update-smoke.mjs

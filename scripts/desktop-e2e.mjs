@@ -326,7 +326,7 @@ try {
   assert.equal(await first.getByRole('button', { name: 'Abrir menú', exact: true }).evaluate(element => element === document.activeElement), true);
   await first.setViewportSize({ width: 1440, height: 940 });
   await first.goto(`${server.origin}/configuracion/sincronizacion`, { waitUntil: 'networkidle' });
-  await first.getByRole('heading', { name: 'Sincronización con Drive', exact: true }).waitFor();
+  await first.getByRole('heading', { name: 'Respaldo y sincronización', exact: true }).waitFor();
   await first.getByText('Abre esta pantalla desde el programa de Windows instalado.', { exact: false }).waitFor();
   await first.goto(`${server.origin}/pacientes/nuevo`, { waitUntil: 'networkidle' });
   await first.locator('#nombre').fill('Paciente ficticio del smoke');
