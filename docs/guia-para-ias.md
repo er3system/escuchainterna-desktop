@@ -1,6 +1,6 @@
 # Guía para agentes de IA y colaboradores
 
-Esta guía describe EscuchaInterna para PC 0.10.0 y el showcase público. Está pensada para continuar el desarrollo, instalar una copia de prueba y ayudar a configurar Google con el usuario. El código actual y sus pruebas tienen prioridad sobre este documento.
+Esta guía describe EscuchaInterna para PC 0.10.1 y el showcase público. Está pensada para continuar el desarrollo, instalar una copia de prueba y ayudar a configurar Google con el usuario. El código actual y sus pruebas tienen prioridad sobre este documento.
 
 Para guardar PDF sin impresora virtual, consulta [la exportación nativa](desktop-pdf-export.md). Conserva separadas las acciones de guardar e imprimir; verifica con `npm run desktop:export-smoke` en un perfil aislado.
 
@@ -66,7 +66,7 @@ El E2E usa datos ficticios y un espacio temporal. Revisa su `result.json`, las c
 | Google Calendar | `docs/desktop-google-calendar.md`, `src/app/(app)/configuracion/google-calendar/` |
 | Datos y migraciones | `src/shared/infrastructure/persistence/SqliteConnection.ts`, `migrations.ts` |
 | Exportación pública desde un checkout privado | `scripts/export-open-source.mjs` |
-| Manual PDF reproducible | `scripts/build-user-manual.py` |
+| Manual PDF reproducible | `docs/manual/manual.html` y `scripts/build-user-manual.mjs` |
 
 Usa `rg` para localizar los símbolos antes de abrir muchos archivos. No deduzcas una ruta de datos de un nombre de usuario ni de una captura.
 
@@ -119,6 +119,6 @@ Ejecuta typecheck, tests y build. Si cambia UI pública, `node scripts/showcase-
 
 En la entrega, separa lo implementado, lo instalado, lo publicado y lo probado con Google real. Nombra los pasos que aún requieren al usuario o acceso externo. Nunca conviertas una advertencia de permisos o una tarea pendiente en una afirmación de éxito.
 
-Para regenerar el manual: instala `reportlab` y `pypdf` en tu entorno Python y ejecuta `python scripts/build-user-manual.py`. El resultado es `output/pdf/manual-escuchainterna.pdf`; el script comprueba las diez páginas y copia el archivo a `public/manual-escuchainterna.pdf`. Renderiza las páginas y revisa cortes, enlaces y legibilidad antes de publicar. La captura utilizada es ficticia y está versionada; no la sustituyas por una consulta real.
+Para regenerar el manual: edita `docs/manual/manual.html` y ejecuta `node scripts/build-user-manual.mjs` (necesita Chromium de Playwright e internet para las letras). El script toma la versión de `package.json`, numera el índice, comprueba que ningún texto se salga de su página y escribe `public/manual-escuchainterna.pdf`. Mira las páginas antes de publicar. Las capturas son ficticias; no las sustituyas por una consulta real.
 
 Referencias del proyecto: [manual de usuarios](../public/manual-escuchainterna.pdf), [contribución](../CONTRIBUTING.md), [seguridad](../SECURITY.md), [recepción](desktop-consent-reception.md), [sincronización](desktop-sync.md), [Calendar](desktop-google-calendar.md).

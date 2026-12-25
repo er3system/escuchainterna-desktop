@@ -20,6 +20,7 @@ contextBridge.exposeInMainWorld('escuchaDesktop', Object.freeze({
   receiveSynchronization: id => typeof id === 'string' && id.length === 36 ? ipcRenderer.invoke('desktop:sync-receive', id) : invalid('Versión inválida.', 'Invalid version.'),
   disconnectSynchronization: () => ipcRenderer.invoke('desktop:sync-disconnect'),
   // Google Drive y OneDrive conectados desde el navegador.
+  cloudSummary: () => ipcRenderer.invoke('desktop:cloud-summary'),
   cloudStatus: () => ipcRenderer.invoke('desktop:cloud-status'),
   connectCloud: (provider, mode) => ipcRenderer.invoke('desktop:cloud-connect', { provider: String(provider), mode: String(mode) }),
   cancelCloud: () => ipcRenderer.invoke('desktop:cloud-cancel'),

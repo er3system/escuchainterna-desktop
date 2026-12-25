@@ -372,7 +372,7 @@ export default function PrivacidadPlataformaPage() {
           <LegalP>
             Consulta también nuestros{' '}
             <Link
-              href="/legal/terminos"
+              href="/legal/terminos/plataforma"
               className="font-semibold text-primary hover:text-primary-dark dark:text-accent-2 dark:hover:text-accent-2"
             >
               Términos y condiciones

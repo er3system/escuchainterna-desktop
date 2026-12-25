@@ -121,6 +121,17 @@ try {
   await first.getByRole('heading', { name: 'Recordatorios y conexión', exact: true }).waitFor();
   await first.getByText('El programa no ejecuta recordatorios cuando está cerrado.', { exact: false }).waitFor();
   await first.goto(`${server.origin}/inicio`, { waitUntil: 'networkidle' });
+  // Los dibujos que pide el CSS viajan dentro del programa: hasta la 0.10.0 el instalador salía sin ellos.
+  const artwork = [...new Set([...fs.readFileSync(path.join(root, 'src', 'app', 'globals.css'), 'utf8').matchAll(/url\('(\/[^']+)'\)/g)].map(match => match[1]))];
+  assert.ok(artwork.length >= 4);
+  // Sin sesión, porque la portada también los usa.
+  const visitor = await browser.newContext(SPANISH);
+  for (const file of artwork) {
+    const image = await visitor.request.get(`${server.origin}${file}`);
+    assert.equal(image.status(), 200, `Falta ${file} en el programa`);
+    assert.equal(image.headers()['content-type'], 'image/webp', `${file} no es un dibujo`);
+  }
+  await visitor.close();
   await first.screenshot({ path: path.join(evidence, 'inicio-diario.png'), fullPage: true });
   await first.goto(`${server.origin}/configuracion/integraciones`, { waitUntil: 'networkidle' });
   await first.getByRole('heading', { name: 'Conexiones', exact: true }).waitFor();

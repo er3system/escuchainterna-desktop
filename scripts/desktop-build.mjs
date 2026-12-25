@@ -86,6 +86,8 @@ function anonymizePublicFixtures(directory) {
 }
 anonymizePublicFixtures(path.join(source, 'src'));
 for (const file of ['public/icons', 'public/logo.svg', 'public/manifest.webmanifest', 'public/offline.html', 'public/sw.js']) copyAllowed(file);
+// Los dibujos que usa el programa (globals.css). Los demás de esa carpeta son de la portada web.
+for (const name of ['franja', 'franja-noche', 'rama', 'rama-noche']) copyAllowed(`public/ilustraciones/${name}.webp`);
 // Original datasets are deliberately outside the distribution. Empty catalogs let
 // contributors add independently licensed data without an application dependency.
 fs.mkdirSync(path.join(source, 'data', 'cie11'), { recursive: true });

@@ -147,6 +147,8 @@ test('elegir la de esta PC la convierte en la vigente para todas', async t => {
   await pc.desk.syncNow(); await other.desk.syncNow();
   other.answers = [1]; await other.desk.choose('esta-pc');
   assert.equal(other.desk.status().state, 'al-dia');
+  // La barra de la consulta solo recibe la nube y si la copia está al día: ni cuenta ni copias.
+  assert.deepEqual(other.desk.summary(), { provider: other.desk.status().provider, saved: true });
   assert.equal((await pc.desk.syncNow()).state, 'traer');
   pc.answers = [1]; await pc.desk.choose(pc.desk.status().copies[0].id);
   assert.deepEqual(pc.patients(), ['Ana', 'Carla']);
@@ -261,6 +263,7 @@ test('una PC con el programa sin actualizar no recibe una consulta más nueva', 
   const old = computer('B', { version: '0.9.9' }); old.answerCode = () => code;
   await assert.rejects(old.desk.connect({ provider: 'google', mode: 'mixto' }), /Actualiza el programa/);
   assert.equal(old.desk.status().connected, false);
+  assert.equal(old.desk.summary(), null);
 });
 
 test('OneDrive recibe las copias grandes por partes', async t => {

@@ -18,5 +18,6 @@ export const DESKTOP_LEGAL_VERSIONS = {
 
 /** Aviso de la web pública que presenta el programa (sin cuentas ni datos clínicos). */
 export const SHOWCASE_LEGAL_VERSIONS = {
-  privacy: '24 de diciembre de 2026',
+  terms: '25 de diciembre de 2026',
+  privacy: '25 de diciembre de 2026',
 } as const;

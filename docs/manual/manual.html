@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Escucha Interna · Manual de uso {{version}}</title>
+<style>
+{{fonts}}
+@page { size: A4; margin: 0 }
+* { box-sizing: border-box; margin: 0 }
+:root { --tinta: #1b2a41; --suave: #4d5b70; --hoja: #2f5d46; --claro: #e4ebdf; --linea: #d5d9d5 }
+body { font: 400 10.6pt/1.55 Commissioner, sans-serif; color: var(--tinta); -webkit-print-color-adjust: exact }
+section { position: relative; width: 210mm; height: 297mm; padding: 21mm 20mm 24mm; overflow: hidden; break-after: page; background: #fff }
+section:last-child { break-after: auto }
+h1, h2 { font-family: Rosarivo, serif; font-weight: 400; line-height: 1.12; letter-spacing: -.01em }
+h1 { font-size: 27pt; margin-bottom: 3.5mm }
+h2 { font-size: 15.5pt; margin: 7.5mm 0 2.5mm }
+.lead { font-size: 11.8pt; color: var(--suave); margin-bottom: 7mm; max-width: 150mm }
+p + p { margin-top: 2.2mm }
+b { font-weight: 700 }
+a { color: var(--hoja); font-weight: 600; text-underline-offset: 2px }
+ol { list-style: none; padding: 0; counter-reset: paso }
+ol li { counter-increment: paso; position: relative; padding: 0 0 3.6mm 11mm }
+ol li::before { content: counter(paso); position: absolute; left: 0; top: -.6mm; font: 400 16pt/1.2 Rosarivo, serif; color: var(--hoja) }
+dl { border-top: .3mm solid var(--tinta) }
+dl div { display: grid; grid-template-columns: 47mm 1fr; gap: 5mm; padding: 2.7mm 0; border-bottom: .2mm solid var(--linea) }
+dt { font-weight: 700 }
+dd { color: var(--suave) }
+.nota { background: var(--claro); border-radius: 2mm; padding: 4.5mm 5.5mm; margin-top: 6mm }
+.nota b:first-child { display: block; margin-bottom: 1mm }
+figure { margin: 0 0 6mm }
+figure img { display: block; width: 100%; border: .25mm solid var(--suave); border-radius: 2mm }
+figcaption { font-size: 8.8pt; color: var(--suave); margin-top: 1.8mm }
+.dos { display: grid; grid-template-columns: 1fr 62mm; gap: 9mm; align-items: start }
+footer { position: absolute; left: 20mm; right: 20mm; bottom: 11mm; display: flex; justify-content: space-between; border-top: .2mm solid var(--linea); padding-top: 2.4mm; font-size: 8.5pt; color: var(--suave) }
+kbd { font: 600 9.5pt Commissioner, sans-serif; border: .25mm solid var(--linea); border-radius: 1mm; padding: .2mm 1.6mm }
+.portada { padding-top: 30mm }
+.portada .marca { font: 400 15pt Rosarivo, serif; margin-bottom: 25mm }
+.portada h1 { font-size: 46pt; margin-bottom: 7mm }
+.portada .lead { max-width: 105mm; font-size: 13pt }
+.portada .version { font-size: 10pt; color: var(--suave) }
+.portada img { position: absolute; right: 0; bottom: 0; width: 210mm }
+.franja { position: absolute; left: 0; right: 0; bottom: 19.2mm; height: 32mm; background: url('{{franja}}') left bottom / auto 100% repeat-x }
+</style></head><body>
+
+<section class="portada">
+  <p class="marca">Escucha Interna</p>
+  <h1>Manual para<br>no perderte</h1>
+  <p class="lead">Cómo instalar el programa, crear tu cuenta, guardar una copia en tu Google Drive y llevar tu consulta sin enredos.</p>
+  <p class="version">Versión {{version}} para Windows · {{fecha}}</p>
+  <img src="{{plantas}}" alt="Helechos, hojas y flores dibujados con tinta y pintados con acuarela">
+</section>
+
+<section>
+  <h1>Qué hay aquí</h1>
+  <p class="lead">No hace falta leerlo entero. Busca lo que necesitas ahora y vuelve cuando te haga falta otra cosa.</p>
+  <dl>{{indice}}</dl>
+  <div class="nota"><b>Lo más importante, en tres líneas</b>El programa es gratuito y funciona sin internet. Tu consulta vive en tu PC, así que conviene tener una copia fuera: conecta tu Google Drive o haz un respaldo de vez en cuando. Y guarda bien tu código de recuperación, porque nadie puede recuperarlo por ti.</div>
+  <div class="franja"></div>
+</section>
+
+<section data-titulo="Empezar" data-resumen="Instalar el programa y crear tu cuenta, con Google o con tu correo.">
+  <h1>Empezar</h1>
+  <p class="lead">Son unos minutos. No tienes que instalar nada más.</p>
+  <div class="dos"><div>
+  <ol>
+    <li><b>Descarga el instalador.</b> Está en <a href="https://escuchainterna.com">escuchainterna.com</a>, en el botón «Descargar gratis». Es para Windows de 64 bits.</li>
+    <li><b>Ábrelo.</b> Como el instalador todavía no lleva firma comercial, Windows puede mostrar un aviso azul. Si lo bajaste de la web, pulsa «Más información» y «Ejecutar de todas formas».</li>
+    <li><b>Crea tu cuenta.</b> Pulsa «Crear cuenta local» y elige «Continuar con Google» o escribe tu correo.</li>
+    <li><b>Pon una contraseña de reserva.</b> Google necesita internet. Con esta contraseña entras también cuando no lo haya.</li>
+    <li><b>Marca la copia en Drive, si la quieres.</b> En ese mismo paso puedes pedir una copia cifrada en tu Google Drive. También puedes hacerlo después.</li>
+    <li><b>Completa tu perfil.</b> En Ajustes › Perfil van tus datos, y en Ajustes › Agendas y horarios, tus horas y precios.</li>
+  </ol></div>
+  <figure><img src="{{registro}}" alt="Pantalla para crear la cuenta, con el botón Continuar con Google"><figcaption>La cuenta se crea en tu PC, también si entras con Google.</figcaption></figure></div>
+  <h2>Si ya usabas el programa en otra PC</h2>
+  <p>No crees otra cuenta. En la primera pantalla pulsa «Continuar desde otra PC» y sigue la página {{p:Seguir en otra PC}}.</p>
+  <h2>Si olvidas tu contraseña</h2>
+  <p>Escribe tu correo en la pantalla de entrada y pulsa «¿Olvidaste tu contraseña?». Eliges una nueva ahí mismo, sin correos de por medio. Por eso conviene que tu usuario de Windows sea solo tuyo.</p>
+</section>
+
+<section data-titulo="Moverte por el programa" data-resumen="El menú, el buscador, los atajos y cómo cambiar los colores.">
+  <h1>Moverte por el programa</h1>
+  <p class="lead">Al abrir ves «Hoy»: quién viene, qué quedó pendiente y qué falta por cobrar.</p>
+  <figure><img src="{{hoy}}" alt="Pantalla Hoy con cinco sesiones de pacientes inventados"><figcaption>«Hoy», con pacientes inventados. Si tu ventana es bajita, la planta del menú se esconde.</figcaption></figure>
+  <dl>
+    <div><dt>El menú</dt><dd>Hoy, Agenda, Pacientes, Cobros y Biblioteca. Abajo están Ajustes y Ayuda.</dd></div>
+    <div><dt><kbd>Ctrl</kbd> + <kbd>K</kbd></dt><dd>Abre un buscador para ir a cualquier sección o acción, como «Nuevo paciente».</dd></div>
+    <div><dt><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd></dt><dd>Guarda en PDF el documento que tienes abierto. Con <kbd>Ctrl</kbd> + <kbd>P</kbd> lo imprimes.</dd></div>
+    <div><dt><kbd>F1</kbd></dt><dd>Abre la guía que viene dentro del programa.</dd></div>
+    <div><dt>Los colores</dt><dd>En Ajustes › Apariencia eliges Día, Noche o Automático, y una paleta: Bosque, Océano, Lavanda o Terracota.</dd></div>
+    <div><dt>El idioma</dt><dd>En Ajustes puedes cambiar entre español e inglés.</dd></div>
+  </dl>
+</section>
+
+<section data-titulo="Pacientes y notas" data-resumen="Crear un paciente, llevar su historia y tomar notas de cada sesión.">
+  <h1>Pacientes y notas</h1>
+  <p class="lead">Cada paciente tiene su expediente, con la historia, las sesiones y los documentos juntos.</p>
+  <ol>
+    <li><b>Crea al paciente.</b> Pulsa «Nuevo paciente» en Hoy o en Pacientes. Si ya tienes una lista, puedes traerla en un archivo CSV desde Ajustes › Importar pacientes.</li>
+    <li><b>Abre su historia clínica.</b> Elige una plantilla y complétala a tu ritmo. Las plantillas se cambian en Ajustes › Plantillas de historia clínica.</li>
+    <li><b>Toma notas de la sesión.</b> En Hoy, cada cita tiene «Tomar notas». Puedes usar un modelo terapéutico y un formato, como SOAP o DAP, o escribir libre. El programa recuerda lo que usaste la última vez con esa persona.</li>
+    <li><b>No te preocupes por guardar a cada rato.</b> La nota se va guardando sola como borrador, y los borradores aparecen en Hoy hasta que los termines.</li>
+    <li><b>Adjunta lo que haga falta.</b> En Archivos van los documentos del paciente. Antes de subir algo, mira que estés en el expediente correcto.</li>
+    <li><b>Saca un PDF cuando lo necesites.</b> Abre el expediente, el informe o el consentimiento y pulsa «Guardar PDF».</li>
+  </ol>
+  <div class="nota"><b>Si trabajas con más gente en la misma PC</b>Cada cuenta ve lo suyo. Alguien de recepción puede ayudarte con datos de contacto, agenda y cobros, pero no entra al contenido clínico.</div>
+</section>
+
+<section data-titulo="Agenda y cobros" data-resumen="Citas, horarios, pagos pendientes y recordatorios.">
+  <h1>Agenda y cobros</h1>
+  <p class="lead">Funcionan sin internet. Tú creas las citas y anotas los pagos.</p>
+  <h2>La agenda</h2>
+  <ol>
+    <li><b>Define tus horas.</b> En Ajustes › Agendas y horarios pones los tipos de sesión, cuánto duran, qué cuestan y cuándo atiendes.</li>
+    <li><b>Agenda una sesión.</b> Pulsa «Agendar sesión», elige paciente, día y hora, y guarda.</li>
+    <li><b>Muévela o cancélala.</b> Abre la cita desde el calendario, en la vista de día o de semana.</li>
+  </ol>
+  <h2>Los cobros</h2>
+  <p>En Cobros ves lo pagado y lo pendiente. Abre una sesión, marca el pago y listo. El programa lleva la cuenta, pero no mueve dinero: que diga «Pagada» significa que tú lo anotaste.</p>
+  <h2>Los recordatorios</h2>
+  <p>Para avisar a tus pacientes por correo necesitas conectar un servicio de envío (página {{p:Conexiones opcionales}}) y activarlos en Ajustes › Recordatorios por correo. Solo salen mientras el programa está abierto.</p>
+  <div class="nota"><b>Tu Google Calendar</b>Desde la Agenda puedes conectarlo. La forma sencilla es pegar la dirección secreta en formato iCal de tu calendario: así la Agenda marca como «Ocupado» tus compromisos personales. La misma pantalla te dice dónde encontrarla.</div>
+</section>
+
+<section data-titulo="Tu copia en Google Drive" data-resumen="Dónde vive tu consulta y qué hacer con el código de recuperación.">
+  <h1>Tu copia en Google Drive</h1>
+  <p class="lead">La conectas una vez, desde el navegador. No tienes que instalar Drive ni elegir carpetas.</p>
+  <figure style="width:118mm"><img src="{{nube}}" alt="Ajustes, Respaldo y sincronización, con las tres opciones y Copia al día"><figcaption>Ajustes › Respaldo y sincronización, con una cuenta de prueba.</figcaption></figure>
+  <ol>
+    <li><b>Elige dónde quieres tu consulta.</b> «En esta PC y en la nube» es la recomendada: trabajas con o sin internet y la copia se sube sola. «Solo en la nube» la quita de la PC al cerrar y necesita internet para abrir. «Solo en esta PC» no sube nada.</li>
+    <li><b>Pulsa «Conectar con Google Drive».</b> Se abre tu navegador. Entra con tu cuenta y da permiso. El programa solo ve los archivos que guarda él mismo, no el resto de tu Drive.</li>
+    <li><b>Guarda tu código de recuperación.</b> Son seis grupos de letras y números. Imprímelo o ponlo donde tienes tus contraseñas, pero fuera de esta PC.</li>
+    <li><b>Mira que diga «Copia al día».</b> Desde ahí el programa copia tus cambios cada diez minutos y al cerrar. «Copiar ahora» lo hace al momento.</li>
+  </ol>
+  <div class="nota"><b>El código es la única llave</b>La copia sale cifrada de tu PC: ni Google ni yo podemos leerla. Si pierdes la PC y también el código, nadie podrá abrirla. Mientras tengas la PC, puedes volver a verlo en «Ver mi código de recuperación».</div>
+</section>
+
+<section data-titulo="Seguir en otra PC" data-resumen="Llevar tu consulta a otro equipo y hacer respaldos con contraseña.">
+  <h1>Seguir en otra PC</h1>
+  <p class="lead">Con tu copia en Drive, cambiar de equipo es entrar con la misma cuenta y tu código.</p>
+  <ol>
+    <li><b>Espera a «Copia al día» en la primera PC</b> y cierra el programa.</li>
+    <li><b>Instala Escucha Interna en la otra</b> y pulsa «Continuar desde otra PC».</li>
+    <li><b>Conecta la misma cuenta de Google</b> y escribe tu código de recuperación. Tu consulta llega completa, con tus cuentas y archivos.</li>
+    <li><b>Entra como siempre,</b> con tu correo y la contraseña que ya tenías.</li>
+  </ol>
+  <p>Trabaja en una PC a la vez. Si escribes en las dos sin que se copien, el programa te pide elegir una versión: no junta los expedientes por su cuenta.</p>
+  <h2>Un respaldo con contraseña</h2>
+  <p>Sirve aunque no uses Drive. En el menú de arriba, pulsa Archivo › Crear respaldo cifrado y guarda el archivo en una memoria o donde prefieras. Para recuperarlo está Archivo › Restaurar respaldo. La contraseña de ese archivo es la que tú pongas, y tampoco se puede recuperar.</p>
+  <h2>Cuando hay una versión nueva</h2>
+  <p>El programa te avisa y te pregunta antes de descargar y antes de instalar. Guarda lo que tengas escrito, hace una copia de tu consulta y se cierra para instalar. Si en unos minutos no se abre solo, ábrelo tú. También puedes buscarla en Ayuda › Buscar actualizaciones.</p>
+  <div class="nota"><b>¿Prefieres una carpeta?</b>En Respaldo y sincronización sigue estando «Otra forma: usar una carpeta», para quien ya usa Drive para escritorio. Ahí publicas y recibes las versiones a mano, con una contraseña de al menos 12 caracteres. El tamaño máximo de una consulta es de 256 MB en los dos casos.</div>
+</section>
+
+<section data-titulo="Consentimientos firmados" data-resumen="Recibir documentos de tus pacientes y revisarlos antes de archivar.">
+  <h1>Consentimientos firmados</h1>
+  <p class="lead">Tu paciente entrega el documento firmado, el programa lo recoge y tú lo revisas antes de archivarlo.</p>
+  <ol>
+    <li><b>Elige una carpeta para recibirlos.</b> Pulsa <kbd>Ctrl</kbd> + <kbd>K</kbd>, abre «Consentimientos recibidos» y pulsa «Conectar carpeta». Tiene que ser privada y distinta de la de tus copias.</li>
+    <li><b>Prepara la recepción.</b> En el expediente del paciente pulsa «Preparar recepción». Te da un código que sirve para saber de quién es el documento.</li>
+    <li><b>Recibe el archivo.</b> Ponlo en la carpeta con ese código en el nombre, así: CODIGO__firmado.pdf. Sirven PDF, PNG, JPG y WebP de hasta 20 MB.</li>
+    <li><b>Revísalo.</b> Con el programa abierto, aparece solo en la bandeja. Ábrelo, confirma el paciente y la fecha de la firma, y pulsa «Confirmar y archivar».</li>
+  </ol>
+  <h2>Que lo suban ellos con un formulario</h2>
+  <p>También puedes usar un Google Forms que deje los documentos en tu Drive. Se prepara una sola vez y lleva un rato, porque hay que copiar un pequeño programa en tu cuenta de Google. La <a href="https://github.com/er3system/escuchainterna-desktop/blob/main/docs/desktop-consent-reception.md">guía paso a paso</a> lo explica entero. Para esta carpeta sí necesitas Drive para escritorio, y tu paciente tendrá que entrar con una cuenta de Google.</p>
+  <div class="nota"><b>El código no prueba quién firmó</b>Solo sugiere de quién es el documento. Por eso la última palabra es tuya. Ten en cuenta también que los archivos de esa carpeta se pueden leer en Drive: lo que va cifrado es la copia que guarda el programa.</div>
+</section>
+
+<section data-titulo="Conexiones opcionales" data-resumen="Correo, inteligencia artificial, y tus libros en la Biblioteca.">
+  <h1>Conexiones opcionales</h1>
+  <p class="lead">Todo lo demás funciona sin ellas. Están en Ajustes › Conexiones y usan tus propias cuentas.</p>
+  <dl>
+    <div><dt>Correo · Resend</dt><dd>Envía recordatorios y correos a tus pacientes. Pide una clave de Resend y una dirección con tu propio dominio.</dd></div>
+    <div><dt>IA · OpenAI</dt><dd>Activa el chat del asistente. La suscripción de ChatGPT no sirve aquí: hace falta una clave de su API.</dd></div>
+    <div><dt>IA · Anthropic</dt><dd>Activa el chat y las herramientas clínicas, como ayudarte con notas e informes.</dd></div>
+    <div><dt>Google Calendar</dt><dd>Muestra tus compromisos en la Agenda y, si quieres, lleva tus sesiones a Google.</dd></div>
+  </dl>
+  <div class="nota"><b>Antes de conectar algo</b>Esos servicios reciben los datos que les envías y pueden cobrarte. Lee lo que dice cada pantalla y cuenta con el consentimiento de tus pacientes cuando haga falta. Tus claves se guardan cifradas y también viajan en tus copias.</div>
+  <h2>Tus libros</h2>
+  <p>El programa no trae libros ni el catálogo CIE-11. Puedes añadir los tuyos:</p>
+  <ol style="margin-top:3mm">
+    <li>Pulsa Archivo › Abrir carpeta de catálogos y copia tus libros dentro de «biblioteca».</li>
+    <li>Cierra y abre el programa. En Biblioteca › Libros de esta PC, pulsa «Actualizar índice».</li>
+    <li>Si cambias de PC, cópialos aparte: no van en la copia de tu consulta.</li>
+  </ol>
+</section>
+
+<section data-titulo="Si algo no sale" data-resumen="Los tropiezos más comunes y dónde pedir ayuda.">
+  <h1>Si algo no sale</h1>
+  <p class="lead">Casi siempre es una de estas cosas.</p>
+  <dl>
+    <div><dt>No puedo entrar con Google</dt><dd>Revisa tu internet o entra con tu correo y tu contraseña de reserva. Si creaste la cuenta con correo, vincula Google en Ajustes › Seguridad.</dd></div>
+    <div><dt>Dice «Tu cuenta pide permiso otra vez»</dt><dd>En Respaldo y sincronización pulsa «Dar permiso» y termina en el navegador.</dd></div>
+    <div><dt>Dice «Tu nube no tiene espacio»</dt><dd>Libera espacio en tu Drive y pulsa «Copiar ahora». Tu consulta sigue en la PC.</dd></div>
+    <div><dt>Hay cambios en dos PCs</dt><dd>Elige con cuál seguir. La otra versión se conserva un tiempo, por si necesitas mirar algo.</dd></div>
+    <div><dt>Abro y no está mi cuenta</dt><dd>Mira que sea tu usuario de Windows de siempre. Si es otra PC, usa «Continuar desde otra PC».</dd></div>
+    <div><dt>No encuentro a un paciente</dt><dd>Quita los filtros de Pacientes antes de crearlo otra vez.</dd></div>
+    <div><dt>El correo no sale</dt><dd>Sin un servicio de correo conectado, los mensajes quedan anotados pero no se envían.</dd></div>
+  </dl>
+  <h2>Pedir ayuda</h2>
+  <p>Cuéntalo en <a href="https://github.com/er3system/escuchainterna-desktop/issues">GitHub</a> con la versión (está en Ayuda › Acerca de EscuchaInterna), qué hacías y qué salió. Antes de mandar una captura, tapa nombres, correos y todo lo que sea de tus pacientes.</p>
+  <p>Si el programa te sirve, puedes <a href="https://ko-fi.com/laroc">invitarme un café en Ko-fi</a>. Es voluntario y no cambia nada de lo que puedes usar.</p>
+  <div class="franja" style="height:25mm"></div>
+</section>
+</body></html>
