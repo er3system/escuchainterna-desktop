@@ -14,7 +14,8 @@ module.exports = {
     oneClick: false, perMachine: false, allowToChangeInstallationDirectory: true, createDesktopShortcut: true, createStartMenuShortcut: true, deleteAppDataOnUninstall: false, license: 'LICENSE',
     // Solo afecta a la instalación con ventanas (casilla de la última página). Al actualizar, lo abre --force-run.
     runAfterFinish: true,
-    installerIcon: 'desktop/instalador/icono.ico', uninstallerIcon: 'desktop/instalador/icono.ico',
+    // Sin uninstallerIcon: usa este mismo y, si se indica, Windows registra un .ico donde debe ir el programa.
+    installerIcon: 'desktop/instalador/icono.ico',
     installerSidebar: 'desktop/instalador/lateral.bmp', uninstallerSidebar: 'desktop/instalador/lateral-quitar.bmp', installerHeader: 'desktop/instalador/cabecera.bmp',
     include: 'desktop/instalador/instalador.nsh', installerLanguages: ['es_ES', 'en_US'],
   },

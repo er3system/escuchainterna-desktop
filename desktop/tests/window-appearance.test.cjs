@@ -73,6 +73,10 @@ test('las ventanas propias viajan completas en el instalador y no piden nada a i
   }
 });
 
+test('Windows registra el programa, y no un .ico suelto, como icono de la instalación', () => {
+  assert.equal(require('../electron-builder.cjs').nsis.uninstallerIcon, undefined);
+});
+
 test('el título es texto corto y nunca queda vacío', () => {
   assert.equal(pageTitle('Agenda · EscuchaInterna'), 'Agenda · EscuchaInterna');
   assert.equal(pageTitle('  \n\t '), 'EscuchaInterna');
