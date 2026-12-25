@@ -33,7 +33,7 @@ export interface CreateAgendaInput {
   } | null;
 }
 
-const DEFAULT_COLOR = '#5B5BD6';
+const DEFAULT_COLOR = '#3F7F7B';
 const DEFAULT_DURATION_MINUTES = 60;
 const DEFAULT_SLOT_INTERVAL_MINUTES = 60;
 const DEFAULT_MIN_BOOKING_HOURS = 8;

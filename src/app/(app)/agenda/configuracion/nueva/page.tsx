@@ -22,7 +22,7 @@ export default async function NuevaAgendaPage() {
 
   const initial: AgendaFormInitial = {
     name: '',
-    color: '#5B5BD6',
+    color: '#3F7F7B',
     slug: '',
     durationMinutes: 60,
     slotIntervalMinutes: 60,

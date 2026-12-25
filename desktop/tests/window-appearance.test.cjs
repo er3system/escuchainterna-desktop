@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const {
-  TITLE_BAR_HEIGHT, DEFAULTS, contrast, normalizeAppearance, sameAppearance, loadAppearance,
+  TITLE_BAR_HEIGHT, WINDOW_BUTTONS_HEIGHT, DEFAULTS, contrast, normalizeAppearance, sameAppearance, loadAppearance,
   windowLayout, pageTitle, isTitleBarSender, menuRequest, createAltTap,
 } = require('../window-appearance.cjs');
 
@@ -53,6 +53,24 @@ test('la barra va arriba y la consulta ocupa el resto; en pantalla completa, tod
   assert.deepEqual(windowLayout(2560, 1440, true), { bar: { x: 0, y: 0, width: 2560, height: 0 }, consultation: { x: 0, y: 0, width: 2560, height: 1440 } });
   assert.deepEqual(windowLayout(300, 20).consultation, { x: 0, y: 20, width: 300, height: 0 });
   assert.deepEqual(windowLayout(-5, -5).consultation, { x: 0, y: 0, width: 0, height: 0 });
+});
+
+test('los botones de Windows dejan ver la línea inferior de la barra', () => {
+  assert.equal(WINDOW_BUTTONS_HEIGHT, TITLE_BAR_HEIGHT - 1);
+});
+
+test('las ventanas propias viajan completas en el instalador y no piden nada a internet', () => {
+  const folder = path.resolve(__dirname, '..');
+  const patterns = require('../electron-builder.cjs').files.filter(pattern => !pattern.startsWith('!'));
+  const travels = file => patterns.some(pattern => pattern === file || (pattern.endsWith('/**') ? file.startsWith(pattern.slice(0, -2)) : pattern.endsWith('*') && file.startsWith(pattern.slice(0, -1))));
+  for (const page of ['titlebar.html', 'password.html', 'cloud-code.html', 'cloud-wait.html', 'acerca.html']) {
+    const used = [page, ...[...fs.readFileSync(path.join(folder, page), 'utf8').matchAll(/(?:href|src)="([^"]+)"/g)].map(match => match[1])];
+    for (const sheet of used.filter(file => file.endsWith('.css'))) used.push(...[...fs.readFileSync(path.join(folder, sheet), 'utf8').matchAll(/url\('([^']+)'\)/g)].map(match => match[1]));
+    for (const file of used) {
+      assert.ok(fs.existsSync(path.join(folder, file)), `${page} usa ${file}, que no existe`);
+      assert.ok(travels(file), `${file} no está en la lista del instalador`);
+    }
+  }
 });
 
 test('el título es texto corto y nunca queda vacío', () => {

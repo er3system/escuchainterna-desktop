@@ -59,8 +59,10 @@ const TEXTS = {
       failed: 'No se pudo actualizar', failedDetail: 'Tu consulta sigue como estaba. Comprueba la conexión a internet y vuelve a intentarlo desde Ayuda › Buscar actualizaciones.',
     },
     about: {
-      detail: workspace => `Aplicación local de código abierto. Los datos de la consulta se guardan en esta PC y las actualizaciones no los mueven.\n\nCarpeta de datos: ${workspace}`,
-      previous: (count, latest) => `\n\nConsultas anteriores conservadas junto a ella: ${count} (la más reciente: ${latest}).`,
+      version: version => `Versión ${version}`, close: 'Cerrar',
+      lead: 'Un programa libre para llevar tu consulta. Todo se guarda en esta PC y las actualizaciones no lo mueven.',
+      where: workspace => `Tu consulta está en ${workspace}`,
+      previous: (count, latest) => `\nTambién se ${count === 1 ? 'conserva una consulta anterior' : `conservan ${count} consultas anteriores`} (la más reciente: ${latest}).`,
     },
     pdf: { title: 'Guardar PDF', failed: 'No se pudo guardar el PDF. Inténtalo de nuevo.', filter: 'Documento PDF' },
     connect: {
@@ -186,8 +188,10 @@ const TEXTS = {
       failed: 'The update could not be completed', failedDetail: 'Your practice is unchanged. Check your internet connection and try again from Help › Check for updates.',
     },
     about: {
-      detail: workspace => `Open-source local application. Your practice data is stored on this PC and updates do not move it.\n\nData folder: ${workspace}`,
-      previous: (count, latest) => `\n\nEarlier practices kept next to it: ${count} (most recent: ${latest}).`,
+      version: version => `Version ${version}`, close: 'Close',
+      lead: 'A free program for running your practice. Everything is stored on this PC and updates do not move it.',
+      where: workspace => `Your practice is in ${workspace}`,
+      previous: (count, latest) => `\n${count === 1 ? 'One earlier practice is' : `${count} earlier practices are`} kept as well (the latest: ${latest}).`,
     },
     pdf: { title: 'Save PDF', failed: 'The PDF could not be saved. Please try again.', filter: 'PDF document' },
     connect: {

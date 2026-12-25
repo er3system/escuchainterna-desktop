@@ -1,19 +1,20 @@
 /* Barra de la ventana. Los colores llegan del tema de la consulta (Día/Noche y paleta);
    estos valores son la paleta «Bosque» en Día, por si la página aún no informó. */
-:root { --bar: #edf1e7; --surface: #ffffff; --ink: #25302d; --ink-soft: #596660; --line: #dce3da; --accent: #73936a; --buttons: 140px; color-scheme: light; }
+@font-face { font-family: Commissioner; src: url('letras/Commissioner.woff2') format('woff2'); font-weight: 400 700; font-display: block; }
+:root { --bar: #fbfcfa; --surface: #ffffff; --ink: #1b2a3d; --ink-soft: #4c5a6b; --line: #d3dad2; --accent: #8fa67a; --buttons: 140px; color-scheme: light; }
 :root[data-theme='dark'] { color-scheme: dark; }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; overflow: hidden; background: var(--bar); }
-body { color: var(--ink); font: 13px/1 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif; -webkit-font-smoothing: antialiased; user-select: none; }
-#bar { display: flex; align-items: center; gap: 2px; height: 100%; padding: 0 var(--buttons) 0 12px; border-bottom: 1px solid var(--line);
-  background-image: linear-gradient(155deg, color-mix(in srgb, var(--surface) 30%, transparent), transparent 50%); -webkit-app-region: drag; }
-#mark { flex: none; width: 20px; height: 20px; margin-right: 8px; color: var(--accent); }
-#menus { display: flex; flex: none; align-items: center; gap: 1px; }
-#menus button { height: 28px; padding: 0 10px; border: 0; border-radius: 7px; background: transparent; color: var(--ink); font: inherit; font-weight: 500; letter-spacing: .01em; cursor: default; -webkit-app-region: no-drag; }
-#menus button:hover { background: color-mix(in srgb, var(--ink) 9%, transparent); }
-#menus button[aria-expanded='true'] { background: color-mix(in srgb, var(--ink) 14%, transparent); }
+body { color: var(--ink); font: 13.5px/1 Commissioner, 'Segoe UI', system-ui, sans-serif; -webkit-font-smoothing: antialiased; user-select: none; }
+/* La línea de abajo cruza toda la ventana, también bajo los botones de Windows. */
+#bar { display: flex; align-items: center; height: 100%; padding: 0 var(--buttons) 0 14px; border-bottom: 1px solid var(--line); -webkit-app-region: drag; }
+#mark { flex: none; width: 20px; height: 20px; margin-right: 10px; }
+#menus { display: flex; flex: none; align-items: center; gap: 2px; }
+#menus button { height: 28px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; color: var(--ink); font: inherit; font-weight: 500; cursor: default; -webkit-app-region: no-drag; }
+#menus button:hover { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+#menus button[aria-expanded='true'] { background: color-mix(in srgb, var(--accent) 36%, transparent); }
 #menus button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-#title { flex: 1; min-width: 0; margin: 0; padding: 0 16px; overflow: hidden; color: var(--ink-soft); font-size: 12.5px; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+/* El nombre ya está en el menú lateral y en la barra de tareas; aquí solo lo oye quien usa un lector de pantalla. */
+#title { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* Ventana en segundo plano: la barra se atenúa, como en el resto de Windows. */
-:root[data-inactive] #mark, :root[data-inactive] #menus button, :root[data-inactive] #title { opacity: .58; }
-@media (max-width: 620px) { #title { display: none; } }
+:root[data-inactive] #mark, :root[data-inactive] #menus button { opacity: .62; }

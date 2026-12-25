@@ -1,0 +1,66 @@
+/* Ventanas pequeñas del programa (contraseñas, hoja de recuperación, espera y «Acerca de»).
+   Siguen el modo Día o Noche de la consulta: la ventana principal lo fija en nativeTheme. */
+@font-face { font-family: Rosarivo; src: url('letras/Rosarivo-Regular.ttf') format('truetype'); font-display: block; }
+@font-face { font-family: Commissioner; src: url('letras/Commissioner.woff2') format('woff2'); font-weight: 400 700; font-display: block; }
+:root { --bg: #ffffff; --panel: #f5f8f3; --ink: #1b2a3d; --ink-soft: #4c5a6b; --line: #d3dad2; --field: #7d8b82; --primary: #2f5a44; --primary-hover: #234635; --focus: #2f5a44; --danger: #b3261e; color-scheme: light; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #1d252b; --panel: #141a1e; --ink: #eceff1; --ink-soft: #b1bcc4; --line: #36424a; --field: #7b8a94; --primary: #35694f; --primary-hover: #3f785b; --focus: #b5d3a8; --danger: #ff9d94; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 Commissioner, 'Segoe UI', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+main { padding: 26px 30px 28px; }
+h1 { margin: 0 0 10px; font: 400 27px/1.2 Rosarivo, Georgia, serif; font-synthesis: none; letter-spacing: -.01em; }
+p { margin: 0; }
+main > p { color: var(--ink-soft); }
+label { display: block; margin: 20px 0 7px; font-weight: 600; }
+input[type=text], input[type=password] { width: 100%; padding: 11px 12px; border: 1px solid var(--field); border-radius: 6px; background: var(--bg); color: inherit; font: inherit; font-size: 16px; }
+input[type=text] { font: 18px ui-monospace, Consolas, monospace; text-transform: uppercase; }
+input[type=checkbox] { width: 20px; height: 20px; flex: none; margin: 0; accent-color: var(--primary); }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+input:focus-visible { outline-offset: -1px; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.end { justify-content: flex-end; margin-top: 18px; }
+button { min-height: 42px; padding: 9px 18px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+button:hover { border-color: var(--field); background: var(--panel); }
+button[type=submit] { border-color: var(--primary); background: var(--primary); color: #fff; }
+button[type=submit]:hover { border-color: var(--primary-hover); background: var(--primary-hover); }
+button:disabled { opacity: .5; cursor: default; }
+.link { min-height: 0; margin-right: auto; padding: 9px 0; border: 0; background: none; text-decoration: underline; text-underline-offset: 3px; }
+.link:hover { background: none; }
+#error { min-height: 22px; margin-top: 8px; color: var(--danger); }
+
+/* Hoja de recuperación */
+#sheet { margin: 18px 0; padding: 18px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); text-align: center; }
+#code { font: 600 22px/1.6 ui-monospace, Consolas, monospace; letter-spacing: .04em; user-select: text; }
+#account { color: var(--ink-soft); overflow-wrap: anywhere; }
+#account:empty { display: none; }
+ul { margin: 0 0 18px; padding-left: 20px; }
+li { margin-bottom: 7px; }
+li::marker { color: var(--ink-soft); }
+#sure { display: flex; align-items: center; gap: 10px; }
+#saved { color: var(--ink-soft); font-size: 14px; }
+
+/* Aviso de espera */
+progress { width: 100%; height: 8px; margin-top: 18px; accent-color: var(--focus); }
+
+/* Acerca de */
+#about { display: flex; flex-direction: column; height: 100vh; padding: 0; }
+#about .text { padding: 28px 32px 0; }
+#about .brand { display: flex; align-items: center; gap: 16px; }
+#about .brand svg { flex: none; width: 60px; height: 60px; }
+#about h1 { margin: 0; font-size: 30px; }
+#about .text > p { margin-top: 16px; }
+#version, #where { color: var(--ink-soft); }
+#where { font-size: 14px; white-space: pre-line; overflow-wrap: anywhere; user-select: text; }
+#about .actions { margin-top: 18px; }
+#strip { flex: 1; min-height: 0; margin-top: 14px; background: url('acerca-dia.webp') left bottom / auto min(100%, 130px) repeat-x; }
+@media (prefers-color-scheme: dark) { #strip { background-image: url('acerca-noche.webp'); } }
+
+/* En papel siempre va en claro y sin botones. */
+@media print {
+  :root { --bg: #ffffff; --panel: #ffffff; --ink: #1b2a3d; --ink-soft: #4c5a6b; --line: #7d8b82; }
+  .actions, #sure, #form { display: none !important; }
+  main { padding: 40px; }
+  #code { font-size: 26px; }
+}

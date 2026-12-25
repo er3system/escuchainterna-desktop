@@ -123,7 +123,7 @@ export async function finishOnboardingAction(data: OnboardingData): Promise<Onbo
         await useCases.createAgenda.create(
           new CreateAgendaMessage({
             name: 'Sesión estándar',
-            color: '#5B5BD6',
+            color: '#3F7F7B',
             durationMinutes: 60,
           }),
         );

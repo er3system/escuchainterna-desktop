@@ -1,11 +1,14 @@
-// Ventanas propias de la nube: la hoja con el código de recuperación y el aviso de espera.
-const { BrowserWindow, ipcMain } = require('electron');
+// Ventanas pequeñas del programa: la hoja con el código de recuperación, el aviso de espera y «Acerca de».
+const { BrowserWindow, ipcMain, nativeTheme } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
+const { SMALL_WINDOW_BACKGROUND } = require('./window-appearance.cjs');
+
+const smallWindowBackground = () => nativeTheme.shouldUseDarkColors ? SMALL_WINDOW_BACKGROUND.dark : SMALL_WINDOW_BACKGROUND.light;
 
 function smallWindow(file, { parent, width, height, title, query, closable = true }) {
-  const view = new BrowserWindow({ ...(parent ? { parent, modal: true } : {}), show: false, width, height, useContentSize: true, resizable: false, minimizable: false, maximizable: false, closable, title, autoHideMenuBar: true,
+  const view = new BrowserWindow({ ...(parent ? { parent, modal: true } : {}), show: false, width, height, useContentSize: true, resizable: false, minimizable: false, maximizable: false, closable, title, autoHideMenuBar: true, backgroundColor: smallWindowBackground(),
     webPreferences: { preload: path.join(__dirname, 'cloud-preload.cjs'), sandbox: true, nodeIntegration: false, contextIsolation: true, partition: 'nube-ventanas', webviewTag: false } });
   view.setMenu(null);
   view.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
@@ -62,6 +65,15 @@ function waitWindow({ message, button = '', language, delay = 700 }) {
   return { pressed, close: () => { clearTimeout(timer); if (view && !view.isDestroyed()) view.destroy(); } };
 }
 
+/** «Acerca de»: versión y carpeta de datos. `texts` son las frases ya en el idioma del programa. */
+function aboutWindow({ parent, language, texts, openFolder }) {
+  const view = smallWindow('acerca.html', { parent, width: 520, height: 470, title: texts.title, query: { lang: language, ...texts } });
+  listen(view, 'acerca.html', message => {
+    if (message?.type === 'folder') openFolder();
+    else if (message?.type === 'cancel') view.close();
+  });
+}
+
 const RETURN_TEXTS = {
   es: { ok: ['Listo', 'Tu cuenta ya dio permiso. Cierra esta pestaña y vuelve a EscuchaInterna.'], no: ['No se dio el permiso', 'Tu consulta no cambió. Vuelve a EscuchaInterna si quieres intentarlo otra vez.'] },
   en: { ok: ['Done', 'Your account gave permission. Close this tab and go back to EscuchaInterna.'], no: ['Permission was not given', 'Your practice did not change. Go back to EscuchaInterna if you want to try again.'] },
@@ -69,7 +81,7 @@ const RETURN_TEXTS = {
 /** Lo que ve la persona en su navegador al terminar. */
 function returnPage(ok, language) {
   const [title, text] = RETURN_TEXTS[language === 'en' ? 'en' : 'es'][ok ? 'ok' : 'no'];
-  return `<!doctype html><html lang="${language === 'en' ? 'en' : 'es'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${title} · EscuchaInterna</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f8faf9;color:#15352e;font-family:system-ui,sans-serif}main{max-width:440px;padding:32px}h1{font-size:28px;margin:0 0 12px}p{font-size:18px;line-height:1.5;margin:0}</style></head><body><main><h1>${title}</h1><p>${text}</p></main></body></html>`;
+  return `<!doctype html><html lang="${language === 'en' ? 'en' : 'es'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${title} · EscuchaInterna</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f5f8f3;color:#1b2a3d;font-family:'Segoe UI',system-ui,sans-serif;color-scheme:light dark}main{max-width:440px;margin:24px;padding:36px;border:1px solid #d3dad2;border-radius:8px;background:#fff}h1{font:400 32px/1.2 Rosarivo,Georgia,serif;margin:0 0 12px}p{font-size:18px;line-height:1.5;margin:0;color:#4c5a6b}@media(prefers-color-scheme:dark){body{background:#141a1e;color:#eceff1}main{background:#1d252b;border-color:#36424a}p{color:#b1bcc4}}</style></head><body><main><h1>${title}</h1><p>${text}</p></main></body></html>`;
 }
 
-module.exports = { codeWindow, waitWindow, returnPage };
+module.exports = { smallWindowBackground, codeWindow, waitWindow, aboutWindow, returnPage };

@@ -1,12 +1,16 @@
+/** La hoja que escucha: sus nervios son ondas. Los mismos trazos que desktop/instalador/icono.svg. */
 export function LogoMark({ size = 28 }: { size?: number }) {
   return (
-    <svg viewBox="0 0 88 88" width={size} height={size} aria-hidden="true">
-      <g fill="none" stroke="var(--color-accent)" strokeLinecap="round">
-        <path className="echo-arc" style={{ ['--echo-base' as string]: '1' }} d="M44 14 a30 30 0 0 1 0 60" strokeWidth="7" />
-        <path className="echo-arc" style={{ ['--echo-base' as string]: '0.75' }} d="M38 24 a20 20 0 0 1 0 40" strokeWidth="6" opacity="0.75" />
-        <path className="echo-arc" style={{ ['--echo-base' as string]: '0.5' }} d="M32 34 a10 10 0 0 1 0 20" strokeWidth="5" opacity="0.5" />
+    <svg viewBox="0 0 96 96" width={size} height={size} aria-hidden="true" className="shrink-0">
+      <rect width="96" height="96" rx="20" fill="var(--color-primary)" />
+      <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M26 74C12 41 36 15 81 14C82 59 58 84 26 74Z" fill="#f5f8f3" />
+        <path d="M26 74C38 61 58 39 81 14C82 59 58 84 26 74Z" fill="var(--color-accent-2)" />
+        <path d="M15 85C32 66 48 49 68 28" stroke="var(--color-primary)" strokeWidth="4" />
+        <path d="M15 85L25 74.5" stroke="#f5f8f3" strokeWidth="5" />
+        <path className="echo-arc" style={{ ['--echo-base' as string]: '1' }} d="M29.5 53C40 50 49.5 59 47 70.5" stroke="var(--color-primary)" strokeWidth="3.6" />
+        <path className="echo-arc" style={{ ['--echo-base' as string]: '1' }} d="M38 36C54 32 68 45 64.5 61.5" stroke="var(--color-primary)" strokeWidth="3.6" />
       </g>
-      <circle cx="22" cy="44" r="7" fill="var(--color-accent)" />
     </svg>
   );
 }

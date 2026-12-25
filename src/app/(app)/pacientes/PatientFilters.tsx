@@ -112,7 +112,7 @@ export function PatientFilters({
   };
 
   return (
-    <div className="mb-4 rounded-card border border-line bg-surface p-4 shadow-card">
+    <div className="mb-5">
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative min-w-56 flex-1">
           <Search
@@ -128,14 +128,15 @@ export function PatientFilters({
           />
         </div>
 
-        {/* Toggle del panel (siempre visible; en móvil es el control principal). */}
+        {/* Los filtros se abren al pedirlos; los que estén puestos se ven siempre debajo. */}
         <button
           type="button"
           onClick={() => setOpen((value) => !value)}
           aria-expanded={open}
+          aria-controls="filtros-pacientes"
           className={`inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition ${
             open || activeFilterCount > 0
-              ? 'border-primary bg-primary-light text-primary'
+              ? 'border-accent-strong bg-primary-light text-ink'
               : 'border-line bg-surface text-ink-soft hover:bg-bg'
           }`}
         >
@@ -153,8 +154,7 @@ export function PatientFilters({
         </span>
       </div>
 
-      {/* Panel de filtros: colapsable en móvil (hidden), siempre visible en md+. */}
-      <div className={`${open ? 'grid' : 'hidden'} mt-4 gap-3 md:grid md:grid-cols-2 lg:grid-cols-3`}>
+      <div id="filtros-pacientes" className={`${open ? 'grid' : 'hidden'} mt-4 gap-3 rounded-card border border-line bg-bg p-4 sm:grid-cols-2 lg:grid-cols-3`}>
         <FilterField label="Estado">
           <select
             value={archivados}
@@ -240,7 +240,7 @@ export function PatientFilters({
       </div>
 
       {hasAnyFilter ? (
-        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-3">
+        <div className="mt-3 flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1 text-xs font-medium text-ink-soft">
             <Filter size={13} />
             Activos:

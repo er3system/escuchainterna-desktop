@@ -2,6 +2,7 @@
 // vista y qué mensajes atiende. No importa Electron para poder probarse con node:test.
 const TITLE_BAR_HEIGHT = 40;
 const WINDOW_BUTTONS_WIDTH = 140; // minimizar · maximizar · cerrar, dibujados por Windows
+const WINDOW_BUTTONS_HEIGHT = TITLE_BAR_HEIGHT - 1; // deja ver la línea inferior de la barra
 const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
 const MODES = ['system', 'light', 'dark'];
 const COLORS = ['bar', 'surface', 'bg', 'ink', 'inkSoft', 'line', 'accent'];
@@ -11,6 +12,9 @@ const DEFAULTS = Object.freeze({
   light: Object.freeze({ mode: 'system', dark: false, bar: '#fbfcfa', surface: '#ffffff', bg: '#f5f8f3', ink: '#1b2a3d', inkSoft: '#4c5a6b', line: '#d3dad2', accent: '#8fa67a' }),
   dark: Object.freeze({ mode: 'system', dark: true, bar: '#171d22', surface: '#1d252b', bg: '#141a1e', ink: '#eceff1', inkSoft: '#b1bcc4', line: '#36424a', accent: '#93b58a' }),
 });
+
+/** Fondo de las ventanas pequeñas (el de ventanas.css), para que no destellen en blanco al abrir de Noche. */
+const SMALL_WINDOW_BACKGROUND = Object.freeze({ light: '#ffffff', dark: '#1d252b' });
 
 function channels(hex) {
   const value = hex.length === 4 ? [...hex.slice(1)].map(digit => digit + digit).join('') : hex.slice(1);
@@ -107,4 +111,4 @@ function createAltTap() {
   };
 }
 
-module.exports = { TITLE_BAR_HEIGHT, WINDOW_BUTTONS_WIDTH, DEFAULTS, contrast, normalizeAppearance, sameAppearance, loadAppearance, windowLayout, pageTitle, isTitleBarSender, menuRequest, createAltTap };
+module.exports = { TITLE_BAR_HEIGHT, WINDOW_BUTTONS_WIDTH, WINDOW_BUTTONS_HEIGHT, SMALL_WINDOW_BACKGROUND, DEFAULTS, contrast, normalizeAppearance, sameAppearance, loadAppearance, windowLayout, pageTitle, isTitleBarSender, menuRequest, createAltTap };
