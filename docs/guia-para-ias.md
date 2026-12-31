@@ -38,7 +38,7 @@ npm run desktop:build
 npm run desktop:start
 ```
 
-El constructor prepara `.desktop-build/resources` sin `.env`, bases operativas ni catálogos privados. Descarga Node desde la distribución oficial y comprueba su SHA-256. `desktop:start` puede abrir el espacio normal del usuario: para pruebas con operaciones sobre datos, usa los runners aislados siguientes, no una instalación real.
+El constructor prepara `.desktop-build/resources` sin `.env`, bases operativas ni catálogos privados. El servidor y las operaciones sobre la base usan el Node que trae Electron (`ELECTRON_RUN_AS_NODE`), así que no se empaqueta otro; el constructor comprueba que ofrece `node:sqlite`. `desktop:start` puede abrir el espacio normal del usuario: para pruebas con operaciones sobre datos, usa los runners aislados siguientes, no una instalación real.
 
 ```powershell
 npm run desktop:e2e

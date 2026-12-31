@@ -170,7 +170,7 @@ function senderPath(event) {
 }
 
 function consultationFingerprint() {
-  return workspaceFingerprint(workspace, databaseFingerprint(resources, path.join(workspace, 'escuchainterna.db')));
+  return workspaceFingerprint(workspace, databaseFingerprint(path.join(workspace, 'escuchainterna.db')));
 }
 
 async function connectSynchronization() {
@@ -260,9 +260,9 @@ async function synchronize(receiving, id, returnPath = '/') {
     window.setEnabled(false);
     contents.stop();
     await stopCurrentServer(); stopped = true;
-    validateDatabase(resources, path.join(workspace, 'escuchainterna.db'));
+    validateDatabase(path.join(workspace, 'escuchainterna.db'));
     let result;
-    if (receiving) previous = restoreBackup(workspace, incoming.payload, safeStorage, database => validateDatabase(resources, database));
+    if (receiving) previous = restoreBackup(workspace, incoming.payload, safeStorage, database => validateDatabase(database));
     else result = synchronization.publish(secrets, consultationFingerprint());
     const baseline = consultationFingerprint();
     await restart(returnPath); stopped = false;
@@ -347,7 +347,7 @@ function createDesk() {
   const cloud = new CloudConsultation({ configFile: path.join(userData, 'cloud.bin'), safeStorage, clients: cloudClients(), fetch: request, version: app.getVersion() });
   return new CloudDesk({
     cloud, userData, workspace, safeStorage, secrets: () => secrets,
-    database: { snapshot: (from, to) => snapshotDatabase(resources, from, to), fingerprint: file => databaseFingerprint(resources, file), validate: file => validateDatabase(resources, file), accounts: file => countAccounts(resources, file) },
+    database: { snapshot: (from, to) => snapshotDatabase(from, to), fingerprint: file => databaseFingerprint(file), validate: file => validateDatabase(file), accounts: file => countAccounts(file) },
     runJob: packConsultation,
     ask: async options => {
       const settings = { defaultId: 0, cancelId: 0, noLink: true, ...options };
@@ -457,7 +457,7 @@ async function backup(restoring) {
     // Prevent edits while a closed SQLite database and its WAL are copied.
     await contents.loadURL('about:blank');
     await stopCurrentServer(); stopped = true;
-    if (restoring) previous = restoreBackup(workspace, payload, safeStorage, database => validateDatabase(resources, database));
+    if (restoring) previous = restoreBackup(workspace, payload, safeStorage, database => validateDatabase(database));
     else {
       const encrypted = encodeBackup(workspace, secrets, password);
       writeAtomicFile(selected, encrypted);
@@ -550,7 +550,7 @@ async function installUpdate(installer, notice) {
     contents.stop();
     await contents.loadURL('about:blank');
     await stopCurrentServer(); stopped = true;
-    const validate = database => validateDatabase(resources, database);
+    const validate = database => validateDatabase(database);
     validate(path.join(workspace, 'escuchainterna.db'));
     copyBeforeUpdate({ userData: app.getPath('userData'), workspace, version: app.getVersion(), validateDatabase: validate });
     await contents.session.cookies.flushStore();
@@ -653,7 +653,7 @@ async function smokeCheck() {
   const windowChrome = { menus: titleBar.menus, title: titleBar.title, bar: chrome.titleBar.view.getBounds(), consultation: chrome.consultationView.getBounds(), nativeMenuBar: window.isMenuBarVisible(),
     followsTheme: chrome.titleBar.state().appearance.bar === pageBar, isolated: titleBar.require === 'undefined' && titleBar.process === 'undefined' && titleBar.bridge === 'onOpen,onState,openMenu,ready,release' };
   const screenshots = { titleBar: await capture(chrome.titleBar.contents, 'desktop-smoke-titlebar.png'), consultation: await capture(contents, 'desktop-smoke.png') };
-  const dbQuery = spawnSync(path.join(resources, 'node', 'node.exe'), ['-e', "const {DatabaseSync}=require('node:sqlite'); const db=new DatabaseSync(process.argv[1]); console.log(JSON.stringify({users:db.prepare('SELECT COUNT(*) n FROM users').get().n,patients:db.prepare('SELECT COUNT(*) n FROM patients').get().n})); db.close()", path.join(workspace, 'escuchainterna.db')], { encoding: 'utf8', windowsHide: true });
+  const dbQuery = spawnSync(process.execPath, ['-e', "const {DatabaseSync}=require('node:sqlite'); const db=new DatabaseSync(process.argv[1]); console.log(JSON.stringify({users:db.prepare('SELECT COUNT(*) n FROM users').get().n,patients:db.prepare('SELECT COUNT(*) n FROM patients').get().n})); db.close()", path.join(workspace, 'escuchainterna.db')], { encoding: 'utf8', windowsHide: true, env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' } });
   if (dbQuery.status !== 0) throw new Error('No se pudo inspeccionar la base temporal.');
   const counts = JSON.parse(dbQuery.stdout);
   await contents.loadURL('about:blank');
@@ -662,7 +662,7 @@ async function smokeCheck() {
   fs.mkdirSync(path.dirname(upload), { recursive: true }); fs.writeFileSync(upload, 'respaldo local');
   const encrypted = encodeBackup(workspace, secrets, 'smoke-password-unique-2026');
   const payload = decodeBackup(encrypted, 'smoke-password-unique-2026');
-  restoreBackup(workspace, payload, safeStorage, database => validateDatabase(resources, database));
+  restoreBackup(workspace, payload, safeStorage, database => validateDatabase(database));
   const restored = loadSecrets(workspace, safeStorage);
   if (restored.DATA_ENCRYPTION_KEY !== secrets.DATA_ENCRYPTION_KEY || fs.readFileSync(upload, 'utf8') !== 'respaldo local') throw new Error('El respaldo no recuperó claves y archivos.');
   await restart();
@@ -677,11 +677,11 @@ async function smokeCheck() {
   const sharedFolder = `${app.getPath('userData')}.drive`; fs.mkdirSync(sharedFolder);
   synchronization.connect(sharedFolder, 'smoke-sync-password-2026');
   await stopServer(server.child);
-  validateDatabase(resources, path.join(workspace, 'escuchainterna.db'));
+  validateDatabase(path.join(workspace, 'escuchainterna.db'));
   const published = synchronization.publish(secrets, consultationFingerprint());
   const incoming = synchronization.incoming(published.id);
   fs.writeFileSync(upload, 'cambio local de prueba');
-  restoreBackup(workspace, incoming.payload, safeStorage, database => validateDatabase(resources, database));
+  restoreBackup(workspace, incoming.payload, safeStorage, database => validateDatabase(database));
   synchronization.acknowledge(incoming, consultationFingerprint());
   const syncRestored = fs.readFileSync(upload, 'utf8') === 'respaldo local';
   const passwordProtected = !fs.readFileSync(path.join(app.getPath('userData'), 'synchronization.bin')).includes(Buffer.from('smoke-sync-password-2026'));

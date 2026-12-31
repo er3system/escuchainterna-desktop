@@ -17,10 +17,8 @@ const { fakeCloud } = require('./FakeCloud.cjs');
 
 const CLIENTS = { google: { id: '123456789-prueba.apps.googleusercontent.com', secret: 'secreto-ficticio' }, microsoft: { id: '11111111-2222-4333-8444-555555555555', secret: '' } };
 function office(t, provider) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ei-nube-')), resources = path.join(root, 'resources');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ei-nube-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  fs.mkdirSync(path.join(resources, 'node'), { recursive: true });
-  fs.symlinkSync(process.execPath, path.join(resources, 'node', 'node.exe'));
   const cloud = fakeCloud(provider);
   function computer(name, { patients = null, version = '0.10.0' } = {}) {
     const userData = path.join(root, name), workspace = path.join(userData, 'workspace');
@@ -44,7 +42,7 @@ function office(t, provider) {
     pc.consultation.accounts = options => account({ ...options, wait: async () => {} });
     pc.desk = new CloudDesk({
       cloud: pc.consultation, userData, workspace, safeStorage, secrets: () => secrets ??= loadSecrets(workspace, safeStorage),
-      database: { snapshot: (from, to) => snapshotDatabase(resources, from, to), fingerprint: value => databaseFingerprint(resources, value), validate: value => validateDatabase(resources, value), accounts: value => countAccounts(resources, value) },
+      database: { snapshot: (from, to) => snapshotDatabase(from, to), fingerprint: value => databaseFingerprint(value), validate: value => validateDatabase(value), accounts: value => countAccounts(value) },
       runJob: async data => packConsultation(structuredClone(data)),
       ask: async options => { pc.asked.push(options); return pc.answers.length ? pc.answers.shift() : 0; },
       codeWindow: async options => { pc.codes.push(options); return options.purpose === 'new' ? 'done' : pc.answerCode(options); },

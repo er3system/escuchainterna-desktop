@@ -4,9 +4,14 @@ const net = require('node:net');
 const { spawn } = require('node:child_process');
 const { spawnSync } = require('node:child_process');
 
-function validateDatabase(resources, databasePath) {
+// El programa trae un solo Node: el de Electron. Con ELECTRON_RUN_AS_NODE el mismo ejecutable se comporta
+// como node.exe, sin ventana. En las pruebas, que corren con Node, es el propio Node.
+const NODE = process.execPath;
+const nodeEnvironment = () => ({ ...process.env, ELECTRON_RUN_AS_NODE: '1' });
+
+function validateDatabase(databasePath) {
   const script = "const {DatabaseSync}=require('node:sqlite');const db=new DatabaseSync(process.argv[1]);const checks=db.prepare('PRAGMA quick_check').all();if(!checks.length||checks.some(r=>r.quick_check!=='ok'))throw Error('integrity');for(const table of ['users','patients','platform_settings'])db.prepare('SELECT count(*) FROM '+table).get();db.exec('PRAGMA wal_checkpoint(TRUNCATE)');db.close();";
-  const result = spawnSync(path.join(resources, 'node', 'node.exe'), ['-e', script, databasePath], { windowsHide: true, stdio: 'ignore', timeout: 30_000 });
+  const result = spawnSync(NODE, ['-e', script, databasePath], { windowsHide: true, stdio: 'ignore', timeout: 30_000, env: nodeEnvironment() });
   if (result.status !== 0) throw new Error('La base de datos del respaldo está dañada o no pertenece a EscuchaInterna. La consulta actual se conserva.');
 }
 
@@ -14,8 +19,8 @@ function validateDatabase(resources, databasePath) {
 // read transaction produces one consistent view without exposing rows to logs.
 const FINGERPRINT_SCRIPT = `const {DatabaseSync}=require('node:sqlite');const {createHash}=require('node:crypto');const db=new DatabaseSync(process.argv[1],{readOnly:true});const hash=createHash('sha256');const stringify=v=>JSON.stringify(v,(_,x)=>typeof x==='bigint'?x.toString():x);db.exec('BEGIN');for(const table of db.prepare("SELECT name,sql FROM sqlite_master WHERE type='table' ORDER BY name").all()){hash.update(stringify(table));const name='"'+table.name.replaceAll('"','""')+'"';const statement=db.prepare('SELECT * FROM '+name);statement.setReadBigInts(true);for(const row of statement.all().map(stringify).sort())hash.update(row).update('\\0');}db.exec('COMMIT');db.close();console.log(hash.digest('hex'));`;
 
-function databaseFingerprint(resources, databasePath) {
-  const result = spawnSync(path.join(resources, 'node', 'node.exe'), ['-e', FINGERPRINT_SCRIPT, databasePath], { windowsHide: true, encoding: 'utf8', timeout: 30_000 });
+function databaseFingerprint(databasePath) {
+  const result = spawnSync(NODE, ['-e', FINGERPRINT_SCRIPT, databasePath], { windowsHide: true, encoding: 'utf8', timeout: 30_000, env: nodeEnvironment() });
   const value = result.stdout?.trim();
   if (result.status !== 0 || !/^[a-f0-9]{64}$/.test(value)) throw new Error('No se pudo comprobar el estado local de la consulta.');
   return value;
@@ -25,11 +30,10 @@ function databaseFingerprint(resources, databasePath) {
  * Copia la base de datos en un solo instante, aunque la consulta esté abierta, y devuelve su huella
  * (la misma que `databaseFingerprint`). No bloquea la ventana.
  */
-function snapshotDatabase(resources, databasePath, destination) {
+function snapshotDatabase(databasePath, destination) {
   const script = "const {DatabaseSync}=require('node:sqlite');const db=new DatabaseSync(process.argv[1]);db.exec('PRAGMA busy_timeout=10000');db.prepare('VACUUM INTO ?').run(process.argv[2]);db.close();";
-  const node = path.join(resources, 'node', 'node.exe');
   const run = args => new Promise((resolve, reject) => {
-    const child = spawn(node, args, { windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'], timeout: 120_000 });
+    const child = spawn(NODE, args, { windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'], timeout: 120_000, env: nodeEnvironment() });
     let output = '';
     child.stdout.on('data', chunk => { output += chunk; });
     child.once('error', reject);
@@ -42,9 +46,9 @@ function snapshotDatabase(resources, databasePath, destination) {
 }
 
 /** Cuántas cuentas tiene la consulta de esta PC: sin ninguna, está vacía. */
-function countAccounts(resources, databasePath) {
+function countAccounts(databasePath) {
   const script = "const {DatabaseSync}=require('node:sqlite');const db=new DatabaseSync(process.argv[1],{readOnly:true});console.log(db.prepare('SELECT count(*) n FROM users').get().n);db.close();";
-  const result = spawnSync(path.join(resources, 'node', 'node.exe'), ['-e', script, databasePath], { windowsHide: true, encoding: 'utf8', timeout: 30_000 });
+  const result = spawnSync(NODE, ['-e', script, databasePath], { windowsHide: true, encoding: 'utf8', timeout: 30_000, env: nodeEnvironment() });
   if (result.status !== 0 || !/^\d+$/.test(result.stdout.trim())) throw new Error('No se pudo comprobar el estado local de la consulta.');
   return Number(result.stdout.trim());
 }
@@ -59,6 +63,7 @@ function runtimeEnvironment({ parent = process.env, resources, workspace, port, 
     if (typeof parent[key] === 'string') env[key] = parent[key];
   }
   return Object.assign(env, {
+    ELECTRON_RUN_AS_NODE: '1',
     NODE_ENV: 'production', APP_ENV: 'desktop', NEXT_TELEMETRY_DISABLED: '1',
     ESCUCHAINTERNA_DESKTOP: '1', HOSTNAME: '127.0.0.1', PORT: String(port),
     APP_URL: `http://127.0.0.1:${port}`, NEXT_PUBLIC_APP_URL: `http://127.0.0.1:${port}`,
@@ -95,12 +100,11 @@ function unusedLoopbackPort() {
 async function startServer(options) {
   // Al recuperar un servidor caído se pide su mismo puerto, para no perder la pantalla abierta.
   const port = options.preferredPort ? await loopbackPort(options.preferredPort).catch(() => unusedLoopbackPort()) : await unusedLoopbackPort();
-  const node = path.join(options.resources, 'node', 'node.exe');
   const cwd = path.join(options.resources, 'server');
-  if (!fs.existsSync(node) || !fs.existsSync(path.join(cwd, 'server.js'))) {
+  if (!fs.existsSync(path.join(cwd, 'server.js'))) {
     throw new Error('Faltan recursos del servidor. Ejecuta npm run desktop:build antes de iniciar.');
   }
-  const child = spawn(node, ['server.js'], {
+  const child = spawn(options.node ?? NODE, ['server.js'], {
     cwd, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'],
     env: runtimeEnvironment({ ...options, port }),
   });

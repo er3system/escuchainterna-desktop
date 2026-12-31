@@ -52,8 +52,7 @@ test('solo se avisa de un cierre del servidor que el programa no pidió', async 
 test('el servidor vuelve al mismo puerto y usa otro si está ocupado', async t => {
   const resources = fs.mkdtempSync(path.join(os.tmpdir(), 'ei-runtime-test-'));
   t.after(() => fs.rmSync(resources, { recursive: true, force: true }));
-  fs.mkdirSync(path.join(resources, 'node')); fs.mkdirSync(path.join(resources, 'server'));
-  fs.copyFileSync(process.execPath, path.join(resources, 'node', 'node.exe'));
+  fs.mkdirSync(path.join(resources, 'server'));
   fs.writeFileSync(path.join(resources, 'server', 'server.js'), "require('node:http').createServer((q,s)=>s.end('{\"status\":\"ok\"}')).listen(+process.env.PORT,'127.0.0.1')");
   const options = { resources, workspace: path.join(resources, 'workspace'), secrets: { SESSION_SECRET: 'a', DATA_ENCRYPTION_KEY: 'b' } };
   const first = await startServer(options);

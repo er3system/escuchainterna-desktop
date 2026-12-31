@@ -1,6 +1,7 @@
 /** Verifica el servidor de escritorio con cuentas ficticias y datos aislados. */
 import fs from 'node:fs';
 import path from 'node:path';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
@@ -25,6 +26,8 @@ fs.writeFileSync(path.join(catalogs, 'data', 'publicaciones-src', 'html', 'publi
 fs.writeFileSync(path.join(catalogs, 'data', 'publicaciones', 'manifest.json'), JSON.stringify([{ id: 'publicacion-prueba', title: 'Publicación original de prueba', summary: 'Material ficticio.', category: 'Temas clínicos', kind: 'tema', country: '', htmlPath: 'data/publicaciones-src/html/publicacion-prueba.html', pdfPath: '', sources: [] }]));
 const options = {
   receptionDeviceId: randomUUID(),
+  // El mismo Node que usa el programa instalado, no el de quien ejecuta la prueba.
+  node: createRequire(import.meta.url)('electron'),
   resources: path.join(buildRoot, 'resources'), workspace,
   secrets: { SESSION_SECRET: randomBytes(32).toString('hex'), DATA_ENCRYPTION_KEY: randomBytes(32).toString('hex') },
 };

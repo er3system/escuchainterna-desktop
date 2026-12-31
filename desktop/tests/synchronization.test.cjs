@@ -155,16 +155,14 @@ test('explicit reconnection repairs a damaged local configuration without touchi
 });
 
 test('logical database fingerprint ignores WAL checkpoint artifacts but detects record mutations', t => {
-  const { root, computer } = fixture(t), first = computer('PC-A');
-  const resources = path.join(root, 'resources'); fs.mkdirSync(path.join(resources, 'node'), { recursive: true });
-  fs.copyFileSync(process.execPath, path.join(resources, 'node', 'node.exe'));
+  const { computer } = fixture(t), first = computer('PC-A');
   const file = path.join(first.workspace, 'escuchainterna.db');
   const db = new DatabaseSync(file); db.exec('PRAGMA journal_mode=WAL;');
-  const earlier = databaseFingerprint(resources, file);
+  const earlier = databaseFingerprint(file);
   db.exec('PRAGMA wal_checkpoint(TRUNCATE);');
-  assert.equal(databaseFingerprint(resources, file), earlier);
+  assert.equal(databaseFingerprint(file), earlier);
   db.prepare('UPDATE patients SET content=?').run('otra nota');
-  assert.notEqual(databaseFingerprint(resources, file), earlier);
+  assert.notEqual(databaseFingerprint(file), earlier);
   db.close();
 });
 
