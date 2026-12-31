@@ -2,7 +2,7 @@
 
 La licencia MIT de este repositorio cubre el código propio. Las dependencias conservan sus licencias originales; los metadatos de `package-lock.json` y los archivos de licencia de cada dependencia forman parte de su atribución.
 
-Electron incluye Chromium y Node.js. El instalador incluye además un runtime oficial de Node.js para ejecutar SQLite y Next.js sin requerir una instalación previa. Su licencia se conserva en los recursos distribuidos.
+Electron incluye Chromium y Node.js. SQLite y Next.js se ejecutan con ese mismo Node.js, sin requerir una instalación previa. Sus licencias se conservan en `LICENSES.chromium.html` y `LICENSE.electron.txt`, junto al programa.
 
 ## Tipografías
 
